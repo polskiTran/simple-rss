@@ -65,24 +65,6 @@ describe('the Digest from a day', () => {
     expect(from.groups.map(({ date }) => date)).toEqual(['2026-08-07', '2026-08-06'])
   })
 
-  it('names a Feed back from a quiet spell of a week or more, with its Cadence to that day', async () => {
-    const service = await startTestService()
-    const user = await claimedDevice(service)
-    await subscribe(service, user, 'Field Notes', daily('notes', '2026-08-08', 3))
-    await subscribe(service, user, 'Old Almanac', [
-      item('almanac-back', '2026-08-07T12:00:00.000Z'),
-      item('almanac-before', '2026-07-26T12:00:00.000Z'),
-    ])
-    await service.wakeScheduler()
-
-    const digest = await digestOf(user, '')
-
-    const yesterday = digest.groups.find(({ date }) => date === '2026-08-07')
-    expect(yesterday?.returns).toHaveLength(1)
-    expect(yesterday?.returns[0]?.quietDays).toBe(12)
-    expect(digest.groups.find(({ date }) => date === '2026-08-08')?.returns).toEqual([])
-  })
-
   it.each([['from=2026-02-30'], ['from=8 August']])('refuses %s', async (query) => {
     const service = await startTestService()
     const user = await claimedDevice(service)

@@ -82,7 +82,6 @@ describe('Subscriptions', () => {
               saved: false,
             },
           ],
-          returns: [],
         },
       ],
       nextFrom: null,

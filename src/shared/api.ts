@@ -384,18 +384,9 @@ const digestItemSchema = z.object({
 })
 export type DigestItem = z.infer<typeof digestItemSchema>
 
-const digestReturnSchema = z.object({
-  feedId: z.number().int().positive(),
-  quietDays: z.number().int().positive(),
-})
-export type DigestReturn = z.infer<typeof digestReturnSchema>
-
-export const QUIET_SPELL_DAYS = 7
-
 const digestGroupSchema = z.object({
   date: dateKeySchema,
   items: z.array(digestItemSchema),
-  returns: z.array(digestReturnSchema),
 })
 export type DigestGroup = z.infer<typeof digestGroupSchema>
 

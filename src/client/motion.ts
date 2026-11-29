@@ -16,7 +16,7 @@ function reduced(): boolean {
 }
 
 export function playUnfold(box: HTMLElement, kept: Element | null, heightBefore: number) {
-  const timing = { duration: duration('--duration-sheet-enter'), easing: token('--ease-out') }
+  const timing = { duration: duration('--duration-enter'), easing: token('--ease-out') }
   if (!reduced()) {
     const to = Math.min(box.offsetHeight, Math.max(heightBefore, heightOnScreen(box)))
     const tone = toneOf(box)
@@ -36,7 +36,7 @@ export async function playFold(box: HTMLElement, kept: Element | null, cut: () =
   const from = Math.min(box.offsetHeight, Math.max(to, heightOnScreen(box)))
   const tone = toneOf(box)
   const closing = box.animate([clipped(from, tone), clipped(to, tone)], {
-    duration: duration('--duration-sheet-exit'),
+    duration: duration('--duration-exit'),
     easing: token('--ease-drawer'),
     fill: 'forwards',
   })
@@ -90,14 +90,14 @@ export function playDayChange(list: HTMLElement, direction: 'older' | 'newer') {
           { opacity: 0, transform: `translateY(${offset})` },
           { opacity: 1, transform: 'none' },
         ],
-    { duration: duration('--duration-sheet-enter'), easing: token('--ease-out') },
+    { duration: duration('--duration-enter'), easing: token('--ease-out') },
   )
 }
 
 export function playArrivals(days: readonly Element[]) {
   days.forEach((day, index) => {
     day.animate([{ opacity: 0 }, { opacity: 1 }], {
-      duration: duration('--duration-sheet-enter'),
+      duration: duration('--duration-enter'),
       delay: Math.min(index, STAGGER_LIMIT) * STAGGER_MS,
       easing: token('--ease-out'),
       fill: 'backwards',

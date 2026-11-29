@@ -84,10 +84,6 @@ _Avoid_: Activity graph, contribution graph, frequency chart
 How often a Feed publishes, read from the last 30 days of its Cadence. A Feed with 90 or more Feed Items in those days is a Firehose, whatever its days; otherwise Rhythm counts the days with at least one Feed Item: Daily from 15 days, Weekly from 4, Monthly from 1, and Inactive with none. It describes the Feed's publishing, not its retrieval — an Inactive Feed may be perfectly available.
 _Avoid_: Frequency, tier, activity level
 
-**Quiet Spell**:
-At least seven installation-timezone days between a Feed's Feed Item and the one before it. The Digest marks the day a Feed comes back from one with how long it was quiet.
-_Avoid_: Hiatus, gap, dormancy
-
 **Digest**:
 The time-grouped collection of Feed Items from the User's Subscriptions.
 _Avoid_: Inbox, reading list

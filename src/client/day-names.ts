@@ -54,11 +54,6 @@ function namedDay(dateKey: DateKey, today: DateKey): string {
   return sameYear(dateKey, today) ? longDay(dateKey) : `${longDay(dateKey)} ${dateKey.slice(0, 4)}`
 }
 
-export function shortHeadingDay(dateKey: DateKey, today: DateKey): string {
-  const day = `${format(dateKey, { weekday: 'short' })} ${Number(dateKey.slice(8, 10))}\u00a0${shortMonth(dateKey)}`
-  return sameYear(dateKey, today) ? day : `${day} ${dateKey.slice(0, 4)}`
-}
-
 export function dayAndTime(dateKey: DateKey, time: string | null, today: DateKey): string {
   const relative = relativeDay(dateKey, today)
   if (!relative) return dayOfYear(dateKey, today)

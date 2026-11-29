@@ -22,8 +22,8 @@
   --x-wash-deep: light-dark(oklch(0.915 0.04 355), oklch(0.345 0.05 355));
   --x-pink: light-dark(oklch(0.84 0.085 355), oklch(0.8 0.095 355));
   --x-pink-ink: oklch(0.27 0.06 355);
-  --duration-sheet-enter: 240ms;
-  --duration-sheet-exit: 180ms;
+  --duration-enter: 240ms;
+  --duration-exit: 180ms;
   --delay-waiting: 400ms;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.2, 0, 0, 1);
@@ -342,12 +342,12 @@
 :is(.x-row, .x-lane-item, .x-card)::after {
   background: var(--x-wash);
   clip-path: inset(0 100% 0 0);
-  transition: clip-path var(--duration-sheet-exit) var(--ease-drawer);
+  transition: clip-path var(--duration-exit) var(--ease-drawer);
 }
 
 :is(.x-row, .x-lane-item, .x-card):has(.x-save[aria-pressed='true'])::after {
   clip-path: inset(0);
-  transition-duration: var(--duration-sheet-enter);
+  transition-duration: var(--duration-enter);
 }
 
 :is(.x-row, .x-card):has(:focus-visible)::after {
@@ -389,7 +389,7 @@
   white-space: nowrap;
   text-overflow: ellipsis;
   color: var(--x-grey);
-  transition: opacity var(--duration-sheet-enter) var(--ease-out);
+  transition: opacity var(--duration-enter) var(--ease-out);
 
   @starting-style {
     opacity: 0;
@@ -641,8 +641,8 @@
 
 .x-reader-body[data-arrived] {
   transition:
-    opacity var(--duration-sheet-enter) var(--ease-out),
-    translate var(--duration-sheet-enter) var(--ease-out);
+    opacity var(--duration-enter) var(--ease-out),
+    translate var(--duration-enter) var(--ease-out);
 
   @starting-style {
     opacity: 0;
@@ -657,7 +657,7 @@
 }
 
 .x-reader-waiting {
-  transition: opacity var(--duration-sheet-enter) var(--ease-out) var(--delay-waiting);
+  transition: opacity var(--duration-enter) var(--ease-out) var(--delay-waiting);
 
   @starting-style {
     opacity: 0;
@@ -669,7 +669,7 @@
 }
 
 .x-reader-settle {
-  transition: opacity var(--duration-sheet-enter) var(--ease-out);
+  transition: opacity var(--duration-enter) var(--ease-out);
 
   @starting-style {
     opacity: 0;
@@ -696,7 +696,7 @@
   padding-top: var(--x-half);
   overflow-y: auto;
   scrollbar-width: none;
-  transition: opacity var(--duration-sheet-enter) var(--ease-out);
+  transition: opacity var(--duration-enter) var(--ease-out);
 
   @starting-style {
     opacity: 0;
@@ -1318,7 +1318,7 @@
   top: 0;
   z-index: 5;
   background: var(--x-paper);
-  transition: opacity var(--duration-sheet-exit) var(--ease-out);
+  transition: opacity var(--duration-exit) var(--ease-out);
 
   @starting-style {
     opacity: 0;

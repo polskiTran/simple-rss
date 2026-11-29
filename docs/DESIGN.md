@@ -79,7 +79,7 @@ failing to load, with Retry.
 
 In the Index layout, days follow as rows: title, Feed, time, with Save
 revealed on hover or keyboard focus (it fades, so it stays in the tab order).
-The end of a Quiet Spell is not shown. A sticky legend at the bottom names the
+A sticky legend at the bottom names the
 columns; the page keeps its height clear when scrolling a focused control into
 view, so Tab never leaves one under it. Show older days pages by whole days
 (ADR 0011).

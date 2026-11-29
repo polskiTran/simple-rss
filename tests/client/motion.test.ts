@@ -11,7 +11,7 @@ describe('the Digest motion', () => {
     ['240ms', 240],
     ['.24s', 240],
   ])('plays for the length a duration token gives as %s', (token, milliseconds) => {
-    document.documentElement.style.setProperty('--duration-sheet-enter', token)
+    document.documentElement.style.setProperty('--duration-enter', token)
     const list = document.createElement('div')
     const animate = vi.spyOn(list, 'animate')
 
