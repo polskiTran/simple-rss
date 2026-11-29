@@ -290,23 +290,16 @@ function digestOf(dataset: Exclude<Dataset, 'demo'>): Digest {
           {
             date: TODAY,
             items: WORST_TODAY.map((seed) => digestItem(seed, TODAY, feeds)),
-            returns: [
-              { feedId: 3, quietDays: 7 },
-              { feedId: 5, quietDays: 59 },
-              { feedId: 6, quietDays: 1_096 },
-            ],
           },
           {
             date: YESTERDAY,
             items: [digestItem({ feed: 3, title: 'One item yesterday', time: '12:00' }, YESTERDAY, feeds)],
-            returns: [],
           },
           {
             date: LAST_YEAR,
             items: [
               digestItem({ feed: 1, title: 'New Year’s Eve, across a year boundary', time: '23:30' }, LAST_YEAR, feeds),
             ],
-            returns: [],
           },
         ],
         nextFrom: day('2025-12-30'),
@@ -316,9 +309,7 @@ function digestOf(dataset: Exclude<Dataset, 'demo'>): Digest {
     case 'one':
       return {
         today: TODAY,
-        groups: [
-          { date: TODAY, items: [digestItem({ feed: 1, title: 'One', time: '09:00' }, TODAY, feeds)], returns: [] },
-        ],
+        groups: [{ date: TODAY, items: [digestItem({ feed: 1, title: 'One', time: '09:00' }, TODAY, feeds)] }],
         nextFrom: null,
       }
     case 'huge':
@@ -330,7 +321,6 @@ function digestOf(dataset: Exclude<Dataset, 'demo'>): Digest {
             items: feeds.map((feed, index) =>
               digestItem({ feed: feed.feedId, title: `${feed.title}: item ${index + 1}`, time: '12:00' }, TODAY, feeds),
             ),
-            returns: [],
           },
         ],
         nextFrom: null,
@@ -561,7 +551,6 @@ function answer(dataset: Exclude<Dataset, 'demo'>, method: string, path: string,
       groups: [from, day('2025-12-29')].map((date) => ({
         date,
         items: [1, 3].map((feed) => digestItem({ feed, title: `An older item, ${date}`, time: '08:00' }, date, feeds)),
-        returns: [],
       })),
       nextFrom: null,
     } satisfies Digest

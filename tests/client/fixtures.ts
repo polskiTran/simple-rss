@@ -130,7 +130,6 @@ export const digestItem = (overrides: Partial<DigestItem> = {}): DigestItem => (
 export const digestGroup = (overrides: Partial<DigestGroup> = {}): DigestGroup => ({
   date: TODAY,
   items: [digestItem()],
-  returns: [],
   ...overrides,
 })
 

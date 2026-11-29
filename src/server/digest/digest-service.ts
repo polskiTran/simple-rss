@@ -1,13 +1,5 @@
-import { and, count, desc, eq, lt, max, or, type SQL } from 'drizzle-orm'
-import {
-  QUIET_SPELL_DAYS,
-  type Digest,
-  type DigestCalendar,
-  type DigestStart,
-  type DigestGroup,
-  type DigestItem,
-  type DigestReturn,
-} from '../../shared/api.js'
+import { and, count, desc, eq, lt, or, type SQL } from 'drizzle-orm'
+import type { Digest, DigestCalendar, DigestStart, DigestGroup, DigestItem } from '../../shared/api.js'
 import type { Clock } from '../clock.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
 import { displayTimeOf } from '../persistence/feed-item-chronology.js'
@@ -15,7 +7,7 @@ import type { InstallationSettingsStore } from '../persistence/installation-sett
 import { LISTED_ITEM_COLUMNS, listedItemOf, type ListedItemRow } from '../persistence/listed-item.js'
 import { effectiveFeedTitle, feedItems, feeds, subscriptions } from '../persistence/schema.js'
 import { dailyCounts, gridDayKeys } from './cadence-window.js'
-import { dateKey, dayKeysIn, daysBetween, dayStartUtc } from '../calendar.js'
+import { dateKey, dayKeysIn } from '../calendar.js'
 import { wholeDayPage } from './whole-day-page.js'
 
 export class DigestService {
@@ -42,7 +34,7 @@ export class DigestService {
     )
 
     const today = dateKey(this.#clock.now(), timezone)
-    const groups = new Map<string, Omit<DigestGroup, 'returns'>>()
+    const groups = new Map<string, DigestGroup>()
     for (const row of fetched) {
       const date = dayOf(row.chronologyAt)
       let group = groups.get(date)
@@ -55,7 +47,7 @@ export class DigestService {
 
     return {
       today,
-      groups: [...groups.values()].map((group) => ({ ...group, returns: this.#returns(group, timezone, dayOf) })),
+      groups: [...groups.values()],
       nextFrom,
     }
   }
@@ -99,25 +91,6 @@ export class DigestService {
       .innerJoin(subscriptions, eq(subscriptions.feedId, feeds.id))
       .where(and(...conditions))
       .orderBy(desc(feedItems.chronologyAt), desc(feedItems.id))
-  }
-
-  #returns(
-    { date, items }: Pick<DigestGroup, 'date' | 'items'>,
-    timezone: string,
-    dayOf: (instant: string) => string,
-  ): DigestReturn[] {
-    const opening = dayStartUtc(date, timezone).toISOString()
-    return [...new Set(items.map((item) => item.feedId))].flatMap((feedId) => {
-      const previous = this.#db
-        .select({ at: max(feedItems.chronologyAt) })
-        .from(feedItems)
-        .where(and(eq(feedItems.feedId, feedId), lt(feedItems.chronologyAt, opening)))
-        .get()?.at
-      if (!previous) return []
-      const quietDays = daysBetween(date, dayOf(previous))
-      if (quietDays < QUIET_SPELL_DAYS) return []
-      return [{ feedId, quietDays }]
-    })
   }
 }
 
