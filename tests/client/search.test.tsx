@@ -151,7 +151,7 @@ describe('the search line in the top bar', () => {
     window.history.replaceState(null, '', '/search?q=field&in=subscriptions')
     render(<App />)
 
-    expect(await screen.findByText('Nothing in your feeds matches.')).toBeDefined()
+    expect(await screen.findByText('Nothing in your Feeds matches.')).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Newest' })).toBeNull()
   })
 

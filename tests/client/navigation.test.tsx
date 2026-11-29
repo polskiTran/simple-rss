@@ -383,7 +383,7 @@ describe('the scope a search takes from its screen', () => {
     const user = userEvent.setup()
     await openedFeed()
 
-    await search('light', 'Search this feed')
+    await search('light', 'Search this Feed')
     const results = await screen.findByRole('region', { name: 'Search results' })
     expect(window.location.pathname + window.location.search).toBe('/search?q=light&feed=1')
     expect(within(results).getByRole('link', { name: 'First light' })).toBeDefined()
@@ -410,7 +410,7 @@ describe('the scope a search takes from its screen', () => {
     const results = await screen.findByRole('region', { name: 'Search results' })
     expect(within(results).getByRole('link', { name: 'First light' })).toBeDefined()
     expect(pressedScope()).toBe('Field Notes')
-    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search this feed' }).value).toBe('light')
+    expect(screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search this Feed' }).value).toBe('light')
     expect(activeTab()).toBe('Feeds')
   })
 
@@ -448,7 +448,7 @@ describe('the scope a search takes from its screen', () => {
     const _user = userEvent.setup()
     await screen.findByText('No Feeds yet.')
 
-    await search('field', 'Search your feeds')
+    await search('field', 'Search your Feeds')
 
     const matched = await screen.findByRole('region', { name: 'Feeds' })
     expect(within(matched).getByRole('link', { name: 'Field Notes' })).toBeDefined()

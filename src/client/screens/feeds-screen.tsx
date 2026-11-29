@@ -41,7 +41,7 @@ export function FeedsScreen({
     setNotice('')
     try {
       await refreshFeed(feedId)
-      setNotice('The Feed answered. Checking works again.')
+      setNotice('The Feed answered.')
     } catch (error) {
       setNotice(retryFailure(error))
     }

@@ -50,8 +50,8 @@ function Unanswered({ kind, onRetry }: { readonly kind: 'unreachable' | 'unavail
       <LedgerRow label="">
         <p className="x-grey">
           {kind === 'unreachable'
-            ? 'Check the connection, then try again. simple also tries again once the connection is back.'
-            : 'Its server answered with an error. Try again in a moment; simple also keeps trying.'}
+            ? 'Check the connection. simple retries once it’s back.'
+            : 'Its server answered with an error. simple keeps retrying.'}
         </p>
       </LedgerRow>
       <LedgerRow label="">

@@ -240,7 +240,7 @@ describe('Reader View', () => {
 
   it.each([
     ['publisher', 'Waiting on the publisher', 'The publisher didn’t answer in time.'],
-    ['parsing', 'Still reading the original webpage', 'Reading the original webpage took too long.'],
+    ['parsing', 'Still reading the Original webpage', 'Reading the Original webpage took too long.'],
   ] as const)(
     'names the %s stage while waiting and once the quiet refetches are spent',
     async (stage, waiting, spent) => {
@@ -290,12 +290,12 @@ describe('Reader View', () => {
       await act(() => vi.advanceTimersByTimeAsync(0))
       await act(() => vi.advanceTimersByTimeAsync(2_000))
       await act(() => vi.advanceTimersByTimeAsync(2_000))
-      expect(screen.getByText(/Reading the original webpage took too long\./)).toBeDefined()
+      expect(screen.getByText(/Reading the Original webpage took too long\./)).toBeDefined()
 
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
       await act(() => vi.advanceTimersByTimeAsync(0))
       expect(screen.getByText('Reading the Original webpage')).toBeDefined()
-      expect(screen.queryByText('Still reading the original webpage')).toBeNull()
+      expect(screen.queryByText('Still reading the Original webpage')).toBeNull()
     } finally {
       vi.useRealTimers()
     }

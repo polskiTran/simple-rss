@@ -157,7 +157,7 @@ function PasswordForm({ onChanged }: { onChanged(status: AuthStatus): void }) {
     event.preventDefault()
     if (saving) return
     if (values.current === '') {
-      refuse('current', 'Enter the password you sign in with now.')
+      refuse('current', 'Enter your current password.')
       return
     }
     const hold = reasonToHold(values.password, values.confirmation)

@@ -26,7 +26,7 @@ test.describe('the search line', () => {
     await openDigest(page, installation)
     const prompts = {
       Digest: 'Search your reading',
-      Feeds: 'Search your feeds',
+      Feeds: 'Search your Feeds',
       Library: 'Search your saves',
       Settings: 'Search your reading',
     } as const
@@ -107,7 +107,7 @@ test.describe('the search line', () => {
     await page.getByRole('main').getByRole('link', { name: 'The Quiet Coast' }).click()
     await expect(page).toHaveURL(`${installation.url}/feeds/2`)
 
-    await search(page, 'notes', 'Search this feed')
+    await search(page, 'notes', 'Search this Feed')
     const scopes = page.getByRole('group', { name: 'Search in' })
     await expect(page).toHaveURL(`${installation.url}/search?q=notes&feed=2`)
     await expect(results(page).getByRole('link', { name: 'Slow water' })).toBeVisible()

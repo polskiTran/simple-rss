@@ -379,9 +379,7 @@ describe('leaving the reader', () => {
     const current = screen.getByLabelText('Current password')
     expect(document.activeElement).toBe(current)
     expect(current.getAttribute('aria-invalid')).toBe('true')
-    expect(current.getAttribute('aria-describedby')).toBe(
-      screen.getByText('Enter the password you sign in with now.').id,
-    )
+    expect(current.getAttribute('aria-describedby')).toBe(screen.getByText('Enter your current password.').id)
     expect(api.requestsTo('POST /api/auth/password')).toHaveLength(0)
   })
 

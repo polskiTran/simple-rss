@@ -6,14 +6,14 @@ const DEADLINE_REFETCH_ATTEMPTS = 2
 
 export const STAGE_NOTES = {
   publisher: 'Waiting on the publisher',
-  parsing: 'Still reading the original webpage',
+  parsing: 'Still reading the Original webpage',
 } as const satisfies Record<ReaderDeadlineStage, string>
 
 const DEFAULT_WAIT_SECONDS = 30
 
 const STAGE_FAILURES = {
   publisher: 'The publisher didn’t answer in time.',
-  parsing: 'Reading the original webpage took too long.',
+  parsing: 'Reading the Original webpage took too long.',
 } as const satisfies Record<ReaderDeadlineStage, string>
 
 export function articleFailure(cause: unknown): string {

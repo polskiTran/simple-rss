@@ -408,7 +408,7 @@ describe('Feed Availability', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Retry Field Notes' }))
 
-    expect(await screen.findByText('The Feed answered. Checking works again.')).toBeDefined()
+    expect(await screen.findByText('The Feed answered.')).toBeDefined()
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry Field Notes' })).toBeNull())
     expect(api.requestsTo('POST /api/feeds/1/refresh')).toHaveLength(1)
   })
