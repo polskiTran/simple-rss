@@ -70,7 +70,7 @@ test.describe('the screens and the top bar', () => {
     await page.getByRole('button', { name: 'Subscribe to Field Notes' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Field Notes' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Edit name and description' }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused()
     await page.keyboard.insertText('Morning Notes')
     await page.getByRole('button', { name: 'Save changes' }).click()

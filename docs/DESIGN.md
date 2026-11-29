@@ -134,19 +134,25 @@ per device:
 
 ## Feed
 
-A ledger: the Feed's name in its Rhythm colour and when it was last checked,
-home page, description, Rhythm with its count over the last 30 days,
-availability, Polling Interval and Reading Source as words, the date
-subscribed, and 26 weeks of Cadence as hard 9px squares, each day with items a
-button that brings that day into view. Its Feed Items follow by day without a
-Feed column.
+A ledger in three groups separated by one and a half units:
 
-Under the Feed's name, a row of actions: Refresh now, Edit name and
-description, Unsubscribe. Edit replaces the row with a Name line and a
-Description field on the page tone; an empty line falls back to what the Feed
-reports, shown as the placeholder. Save changes stays grey until something
-changed; Escape or Cancel leaves the form. Unsubscribe adds a line saying what
-it does and a second press, which unsubscribes and returns to Feeds.
+- **Identity and pulse.** The Feed's name in weight 500 and its Rhythm colour
+  beside its home page link, with Refresh now and Edit at the trailing end; the
+  description below it when present; and one summary line carrying the Rhythm,
+  30-day item count, Feed Availability with when it was last checked, and the
+  date subscribed. Edit turns the name and description lines themselves into
+  fields on the page tone (with Save changes and Cancel in place), keeping the
+  rest of the screen steady; an empty line falls back to what the Feed reports,
+  shown as the placeholder. Save changes stays grey until something changed;
+  Escape or Cancel leaves the form.
+- **Cadence.** 26 weeks of Cadence as hard 9px squares, each day with items a
+  button that brings that day into view.
+- **Subscription.** Polling Interval and Reading Source as words, with
+  Unsubscribe at the trailing end of the Reading Source row. Unsubscribe opens a
+  toned confirmation block below the row saying what it does, with a confirming
+  press (which unsubscribes and returns to Feeds) and Cancel.
+
+Its Feed Items follow by day without a Feed column.
 
 ## Feeds
 

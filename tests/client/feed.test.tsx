@@ -37,13 +37,6 @@ afterEach(() => {
   vi.unstubAllGlobals()
 })
 
-function row(label: string): HTMLElement {
-  const cell = screen.getByText(label, { selector: '.x-c-label' })
-  const ledgerRow = cell.closest<HTMLElement>('.x-ledger-row')
-  if (!ledgerRow) throw new Error(`no ledger row labelled ${label}`)
-  return ledgerRow
-}
-
 function openFeed(path = '/feeds/1') {
   window.history.replaceState(null, '', path)
   return render(<App />)
@@ -61,11 +54,10 @@ describe('opening one Feed', () => {
     const grid = await screen.findByRole('group', { name: '26 weeks of Cadence for Field Notes' })
     expect(window.location.pathname).toBe('/feeds/1')
     expect(screen.getByRole('heading', { level: 1, name: 'Field Notes' })).toBeDefined()
-    const home = within(row('Home page')).getByRole('link', { name: 'journal.example' })
+    const home = screen.getByRole('link', { name: 'journal.example' })
     expect(home.getAttribute('href')).toBe('https://journal.example/')
     expect(home.getAttribute('rel')).toBe('noopener noreferrer')
-    expect(screen.queryByText('Description', { selector: '.x-c-label' })).toBeNull()
-    expect(within(row('Subscribed')).getByText('20 May')).toBeDefined()
+    expect(screen.getByText('Subscribed 20 May')).toBeDefined()
     expect(within(grid).getAllByRole('button')).toHaveLength(2)
 
     expect(screen.getByRole('heading', { level: 2, name: 'Today' })).toBeDefined()
@@ -77,12 +69,12 @@ describe('opening one Feed', () => {
     expect(container.querySelector('.x-plain')?.textContent).not.toContain('Field Notes')
   })
 
-  it('shows the Feed Description in its row when the Feed reports one', async () => {
+  it('shows the Feed Description below the Feed name when the Feed reports one', async () => {
     feedApi().on('GET /api/feeds/1', { body: { ...DETAIL, description: 'Notes from the field' } })
     openFeed()
 
     await screen.findByRole('group', { name: /26 weeks of Cadence/ })
-    expect(within(row('Description')).getByText('Notes from the field')).toBeDefined()
+    expect(screen.getByText('Notes from the field')).toBeDefined()
   })
 
   it('saves and unsaves a retained Feed Item in place, from this Feed', async () => {

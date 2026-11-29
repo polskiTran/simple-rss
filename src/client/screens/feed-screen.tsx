@@ -94,14 +94,18 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
       <div>
         <Ledger>
           <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
-            <h1 className="visually-hidden">Feed</h1>{' '}
             {state.kind === 'loading' ? (
               <span className="x-grey">Loading the Feed</span>
-            ) : missing ? (
-              'That Feed isn’t among your Subscriptions.'
-            ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
-              <LoadFailure subject="The Feed" kind={state.kind} onRetry={retry} />
-            ) : null}
+            ) : (
+              <>
+                <h1 className="visually-hidden">Feed</h1>{' '}
+                {missing ? (
+                  'That Feed isn’t among your Subscriptions.'
+                ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
+                  <LoadFailure subject="The Feed" kind={state.kind} onRetry={retry} />
+                ) : null}
+              </>
+            )}
           </LedgerRow>
         </Ledger>
       </div>
@@ -162,92 +166,124 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
   const rhythm = rhythmOf(recent)
   const today = detail.cadence.at(-1)?.date ?? detail.subscribedDate
   const days = items ? Map.groupBy(items.items, (item) => item.date) : undefined
+  const recentCount = recent.reduce((sum, count) => sum + count, 0)
+  const activeDays = recent.filter((count) => count > 0).length
 
   return (
     <div data-rhythm={rhythm}>
       <Ledger>
-        <LedgerRow
-          label={<BackLink origin={origin} onBack={onBack} />}
-          end={
-            detail.availability.lastCheckedAt
-              ? `Checked ${instantAgo(detail.availability.lastCheckedAt).toLowerCase()}`
-              : 'Not checked yet'
-          }
-        >
-          <h1 className="x-tinted">{detail.title}</h1>
-        </LedgerRow>
-        {editing ? (
-          <DetailsForm
-            detail={detail}
-            onSaved={(details) => {
-              set((current) => ({ ...current, ...details }))
-              onRenamed()
-            }}
-            onDone={() => setEditing(false)}
-          />
-        ) : (
+        <div className="x-feed-group x-feed-identity">
+          {editing ? (
+            <IdentityForm
+              detail={detail}
+              onSaved={(details) => {
+                set((current) => ({ ...current, ...details }))
+                onRenamed()
+              }}
+              onDone={() => setEditing(false)}
+            />
+          ) : (
+            <>
+              <LedgerRow
+                label={<BackLink origin={origin} onBack={onBack} />}
+                actions={
+                  <ActionRow>
+                    <Action busy={refreshing} onClick={refresh}>
+                      {refreshing ? 'Refreshing' : 'Refresh now'}
+                    </Action>
+                    <Action tone="grey" onClick={() => setEditing(true)}>
+                      Edit
+                    </Action>
+                  </ActionRow>
+                }
+              >
+                <div className="x-feed-head">
+                  <h1 className="x-tinted">{detail.title}</h1>
+                  {detail.homePageUrl ? (
+                    <ExternalLink tone="grey" href={detail.homePageUrl}>
+                      {detail.domain}
+                    </ExternalLink>
+                  ) : null}
+                </div>
+              </LedgerRow>
+              {detail.description ? (
+                <LedgerRow label="">
+                  <p className="x-grey">{detail.description}</p>
+                </LedgerRow>
+              ) : null}
+            </>
+          )}
           <LedgerRow label="">
-            <ActionRow>
-              <Action busy={refreshing} onClick={refresh}>
-                {refreshing ? 'Refreshing' : 'Refresh now'}
-              </Action>
-              <Action onClick={() => setEditing(true)}>Edit name and description</Action>
-              <Action aria-expanded={confirming} onClick={() => setConfirming((shown) => !shown)}>
+            <div className="x-feed-meta">
+              <span className="x-tinted">{RHYTHM_LABELS[rhythm]}</span>
+              <span className="x-grey">
+                {counted(recentCount, 'Feed Item')} across {activeDays} of the last 30 days
+              </span>
+              <span className={detail.availability.state === 'unavailable' ? undefined : 'x-grey'}>
+                {availabilitySummary(detail.availability)}
+              </span>
+              <span className="x-grey">Subscribed {dayOfYear(detail.subscribedDate, today)}</span>
+            </div>
+          </LedgerRow>
+        </div>
+
+        <div className="x-feed-group">
+          <LedgerRow label="Cadence" end="26 weeks">
+            <CadenceGrid feedTitle={detail.title} cadence={detail.cadence} onPickDay={showDay} />
+          </LedgerRow>
+        </div>
+
+        <div className="x-feed-group">
+          <LedgerRow label="Polling interval" mobile="side">
+            <Options
+              label="Polling interval"
+              options={POLLING_INTERVAL_MINUTES.map((minutes) => ({
+                value: String(minutes),
+                label: INTERVALS[minutes],
+              }))}
+              value={String(detail.schedule.pollingIntervalMinutes)}
+              onChange={(chosen) => {
+                const minutes = POLLING_INTERVAL_MINUTES.find((offered) => String(offered) === chosen)
+                if (minutes !== undefined)
+                  change(() => intervalOf(feedId, minutes), 'The interval couldn’t be changed.')
+              }}
+            />
+          </LedgerRow>
+          <LedgerRow
+            label="Reading Source"
+            mobile="side"
+            actions={
+              <Action tone="grey" aria-expanded={confirming} onClick={() => setConfirming((shown) => !shown)}>
                 Unsubscribe
               </Action>
-            </ActionRow>
-            {confirming ? (
-              <p>
-                <span className="x-grey">Its Feed Items leave the Digest. Saved ones stay in the Library.</span>{' '}
-                <Action busy={unsubscribing} onClick={unsubscribe}>
-                  {unsubscribing ? 'Unsubscribing' : `Unsubscribe from ${detail.title}`}
-                </Action>
-              </p>
-            ) : null}
-          </LedgerRow>
-        )}
-        {detail.homePageUrl ? (
-          <LedgerRow label="Home page">
-            <ExternalLink href={detail.homePageUrl}>{detail.domain}</ExternalLink>
-          </LedgerRow>
-        ) : null}
-        {detail.description && !editing ? <LedgerRow label="Description">{detail.description}</LedgerRow> : null}
-        <LedgerRow
-          label="Rhythm"
-          end={`${counted(
-            recent.reduce((sum, count) => sum + count, 0),
-            'Feed Item',
-          )} across ${recent.filter((count) => count > 0).length} of the last 30 days`}
-        >
-          <span className="x-tinted">{RHYTHM_LABELS[rhythm]}</span>
-        </LedgerRow>
-        <LedgerRow label="Availability">{availabilityOf(detail.availability)}</LedgerRow>
-        <LedgerRow label="Polling interval">
-          <Options
-            label="Polling interval"
-            options={POLLING_INTERVAL_MINUTES.map((minutes) => ({ value: String(minutes), label: INTERVALS[minutes] }))}
-            value={String(detail.schedule.pollingIntervalMinutes)}
-            onChange={(chosen) => {
-              const minutes = POLLING_INTERVAL_MINUTES.find((offered) => String(offered) === chosen)
-              if (minutes !== undefined) change(() => intervalOf(feedId, minutes), 'The interval couldn’t be changed.')
-            }}
-          />
-        </LedgerRow>
-        <LedgerRow label="Reading Source">
-          <Options
-            label="Reading Source"
-            options={READING_SOURCE_OPTIONS}
-            value={detail.readingSource}
-            onChange={(source: ReadingSource) =>
-              change(() => updateReadingSource(feedId, source), 'The Reading Source couldn’t be changed.')
             }
-          />
-        </LedgerRow>
-        <LedgerRow label="Subscribed">{dayOfYear(detail.subscribedDate, today)}</LedgerRow>
-        <LedgerRow label="Cadence" end="26 weeks">
-          <CadenceGrid feedTitle={detail.title} cadence={detail.cadence} onPickDay={showDay} />
-        </LedgerRow>
-        <Notice aria-live="polite">{notice}</Notice>
+          >
+            <Options
+              label="Reading Source"
+              options={READING_SOURCE_OPTIONS}
+              value={detail.readingSource}
+              onChange={(source: ReadingSource) =>
+                change(() => updateReadingSource(feedId, source), 'The Reading Source couldn’t be changed.')
+              }
+            />
+          </LedgerRow>
+          {confirming ? (
+            <LedgerRow label="">
+              <div className="x-feed-confirm">
+                <p className="x-grey">Its Feed Items leave the Digest. Saved ones stay in the Library.</p>
+                <ActionRow>
+                  <Action busy={unsubscribing} onClick={unsubscribe}>
+                    {unsubscribing ? 'Unsubscribing' : `Unsubscribe from ${detail.title}`}
+                  </Action>
+                  <Action tone="grey" disabled={unsubscribing} onClick={() => setConfirming(false)}>
+                    Cancel
+                  </Action>
+                </ActionRow>
+              </div>
+            </LedgerRow>
+          ) : null}
+          <Notice aria-live="polite">{notice}</Notice>
+        </div>
       </Ledger>
 
       {days === undefined ? (
@@ -289,7 +325,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
   )
 }
 
-function DetailsForm({
+function IdentityForm({
   detail,
   onSaved,
   onDone,
@@ -334,7 +370,20 @@ function DetailsForm({
         if (event.key === 'Escape' && !saving) onDone()
       }}
     >
-      <LedgerRow label={<label htmlFor={`${id}-name`}>Name</label>}>
+      <h1 className="visually-hidden">{detail.title}</h1>
+      <LedgerRow
+        label={<label htmlFor={`${id}-name`}>Name</label>}
+        actions={
+          <ActionRow>
+            <Action type="submit" busy={saving} disabled={!changed}>
+              {saving ? 'Saving' : 'Save changes'}
+            </Action>
+            <Action tone="grey" disabled={saving} onClick={onDone}>
+              Cancel
+            </Action>
+          </ActionRow>
+        }
+      >
         <TextField
           id={`${id}-name`}
           value={title}
@@ -348,22 +397,12 @@ function DetailsForm({
       <LedgerRow label={<label htmlFor={`${id}-description`}>Description</label>}>
         <TextArea
           id={`${id}-description`}
-          rows={3}
+          rows={1}
           value={description}
           placeholder={detail.reportedDescription ?? undefined}
           maxLength={MAX_FEED_DESCRIPTION_LENGTH}
           onChange={(event) => setDescription(event.target.value)}
         />
-      </LedgerRow>
-      <LedgerRow label="">
-        <ActionRow>
-          <Action type="submit" busy={saving} disabled={!changed}>
-            {saving ? 'Saving' : 'Save changes'}
-          </Action>
-          <Action disabled={saving} onClick={onDone}>
-            Cancel
-          </Action>
-        </ActionRow>
         {failure ? <InlineStatus>{failure}</InlineStatus> : null}
       </LedgerRow>
     </form>
@@ -375,10 +414,12 @@ function overrideOf(draft: string): string | null {
   return trimmed === '' ? null : trimmed
 }
 
-function availabilityOf(availability: FeedAvailability): string {
+function availabilitySummary(availability: FeedAvailability): string {
   switch (availability.state) {
     case 'available':
-      return 'Available'
+      return availability.lastCheckedAt
+        ? `Available · checked ${instantAgo(availability.lastCheckedAt).toLowerCase()}`
+        : 'Available'
     case 'unchecked':
       return 'Not checked yet'
     case 'unavailable':

@@ -34,7 +34,7 @@ by `tests/client/design-foundation.test.ts`.
 | `PasswordField` | Labelled password `LedgerRow` with `Show`/`Hide` and refusal line | Shared verbatim by Sign in, Set up, and Change password. |
 | `SubmitRow` | `LedgerRow` with busy-aware submit `Action` and `role="status"` note | Paired with `PasswordField` in authentication and password forms. |
 | `Ledger` | `<header className="x-ledger">` top control/metadata block | Spaced `60px` (`5u`) on desktop, `36px` (`3u`) on mobile. |
-| `LedgerRow` | Twelve-column label / main / side / end ledger row | Pass `mobile="side"` for compact `5.5rem 1fr` phone rows; rows containing fields automatically pad `var(--x-half)`. |
+| `LedgerRow` | Twelve-column label / main / side / end / actions ledger row | Pass `mobile="side"` for compact `5.5rem 1fr` phone rows; `end` hides on mobile while `actions` stays visible below; rows containing fields automatically pad `var(--x-half)`. |
 | `Section` | Twelve-column sticky-labelled group (`x-day x-grid`) | Used for Digest days, Library months/Feeds, Feeds Rhythms, Feed days, and Search groups. |
 | `Row` | Base subgrid row (`x-row`) with `main`, `feed`, and `end` slots | Composed by `ItemRow`, `FeedRow`, and Digest's `Fold` head. |
 | `ItemRow` | Standard Feed Item row with `TitleLink`, optional `FeedLink` & snippet, `SaveAction`, and time | Supports `unsaved` (Library inline undo), highlighted `title`, and `snippet`. |

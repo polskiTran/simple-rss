@@ -32,6 +32,20 @@
   color: var(--x-ink);
   transition: transform var(--duration-press) var(--ease-out);
 
+  &.x-grey {
+    color: var(--x-grey);
+
+    &:focus-visible {
+      color: var(--x-ink);
+    }
+
+    @media (hover: hover) and (pointer: fine) {
+      &:hover {
+        color: var(--x-ink);
+      }
+    }
+  }
+
   &:is([aria-busy='true'], [data-disabled]) {
     color: var(--x-grey);
     text-decoration-line: none;
@@ -111,8 +125,13 @@
     grid-column: 9 / 13;
   }
 
-  & > :is(.x-c-label, .x-c-side, .x-c-end) {
+  & > :is(.x-c-label, .x-c-side, .x-c-end:not(.x-ledger-actions)) {
     color: var(--x-grey);
+  }
+
+  & > .x-ledger-actions {
+    display: flex;
+    justify-content: flex-end;
   }
 
   &:has(.x-field, .x-select) {
@@ -520,8 +539,14 @@
     text-align: left;
   }
 
-  .x-ledger-row > :is(.x-c-side, .x-c-end) {
+  .x-ledger-row > :is(.x-c-side, .x-c-end:not(.x-ledger-actions)) {
     display: none;
+  }
+
+  .x-ledger-row > .x-ledger-actions {
+    grid-column: 1 / -1;
+    justify-content: flex-start;
+    padding-top: var(--x-quarter);
   }
 
   .x-ledger {

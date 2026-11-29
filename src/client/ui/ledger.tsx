@@ -9,12 +9,14 @@ export function LedgerRow({
   label,
   side,
   end,
+  actions,
   mobile = 'stack',
   children,
 }: {
   readonly label: ReactNode
   readonly side?: ReactNode
   readonly end?: ReactNode
+  readonly actions?: ReactNode
   readonly mobile?: 'side' | 'stack'
   readonly children?: ReactNode
 }) {
@@ -24,6 +26,7 @@ export function LedgerRow({
       <div className="x-c-main">{children}</div>
       {side === undefined ? null : <div className="x-c-side">{side}</div>}
       {end === undefined ? null : <div className="x-c-end">{end}</div>}
+      {actions === undefined ? null : <div className="x-c-end x-ledger-actions">{actions}</div>}
     </div>
   )
 }

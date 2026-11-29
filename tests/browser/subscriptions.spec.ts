@@ -124,17 +124,27 @@ test.describe('desktop Feeds and Feed', () => {
     ).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('sets a custom name and description, and clearing them restores the reported values', async ({
+  test('sets a custom name and description in place without shifting Feed Items, and clearing restores them', async ({
     page,
     installation,
   }) => {
     await subscribe(page, installation)
     await openFeed(page)
     await expect(page.getByText('Notes from the field.')).toBeVisible()
-    await page.getByRole('button', { name: 'Edit name and description' }).click()
+    const itemsTopBefore = await page
+      .getByRole('region', { name: 'Today' })
+      .evaluate((el) => el.getBoundingClientRect().top)
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
 
     const name = page.getByRole('textbox', { name: 'Name' })
     const description = page.getByRole('textbox', { name: 'Description' })
+    const itemsTopEditing = await page
+      .getByRole('region', { name: 'Today' })
+      .evaluate((el) => el.getBoundingClientRect().top)
+    expect(Math.abs(itemsTopEditing - itemsTopBefore)).toBeLessThanOrEqual(4)
+    const [nameBox, descBox] = await Promise.all([name.boundingBox(), description.boundingBox()])
+    expect((descBox?.y ?? 0) - ((nameBox?.y ?? 0) + (nameBox?.height ?? 0))).toBeGreaterThanOrEqual(4)
+
     await expect(name).toHaveAttribute('placeholder', 'Field Notes')
     await expect(description).toHaveAttribute('placeholder', 'Notes from the field.')
     await expect(name).toHaveAttribute('maxlength', '512')
@@ -147,7 +157,7 @@ test.describe('desktop Feeds and Feed', () => {
     await expect(page.getByText('read weekly')).toBeVisible()
     await openFeed(page, 'Tech tabloid')
 
-    await page.getByRole('button', { name: 'Edit name and description' }).click()
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
     await expect(name).toHaveValue('Tech tabloid')
     await expect(description).toHaveValue('read weekly')
     await name.fill('')
