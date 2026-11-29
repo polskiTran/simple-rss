@@ -268,6 +268,30 @@ test.describe('a Firehose Feed’s day', () => {
     await expect(title(page, 'Ledger entry 40')).toBeVisible()
   })
 
+  test('sweeps the saved wash across an unfolded row the same way as a plain row', async ({ page, installation }) => {
+    await asFirehose(page)
+    await openDigest(page, installation)
+
+    await page.getByRole('button', { name: '40 Feed Items from Field Notes' }).click()
+    const row = page.locator('.x-fold-body .x-row').first()
+    await expect(row).toBeVisible()
+    await row.evaluate(async () => {
+      await Promise.all(document.getAnimations().map((animation) => animation.finished))
+    })
+
+    await row.hover()
+    await row.locator('.x-save').click()
+    await expect(row).toHaveAttribute('data-saved', '')
+    const running = await row.evaluate((element) =>
+      element
+        .getAnimations({ subtree: true })
+        .some(
+          (animation) => animation.effect instanceof KeyframeEffect && animation.effect.pseudoElement === '::after',
+        ),
+    )
+    expect(running).toBe(true)
+  })
+
   test('unfolds and folds without moving its head or the rows past it', async ({ page, installation }) => {
     await asFirehose(page)
     await openDigest(page, installation)

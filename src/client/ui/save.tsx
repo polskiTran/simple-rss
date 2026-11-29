@@ -4,17 +4,15 @@ import { saveToLibrary, unsaveFromLibrary } from '../api.js'
 
 export const ReportSaveFailure = createContext<(message: string | undefined) => void>(() => {})
 
-export function SaveAction({
+export function useSaveToggle({
   feedItemId,
   title,
   saved,
-  alwaysShown = false,
   onSaved,
 }: {
   readonly feedItemId: number
   readonly title: string
   readonly saved: boolean
-  readonly alwaysShown?: boolean
   onSaved(saved: boolean): void
 }) {
   const [pending, startToggle] = useTransition()
@@ -35,17 +33,48 @@ export function SaveAction({
     })
   }
 
+  return { shown, toggle }
+}
+
+export function SaveButton({
+  title,
+  shown,
+  alwaysShown = false,
+  onToggle,
+}: {
+  readonly title: string
+  readonly shown: boolean
+  readonly alwaysShown?: boolean
+  onToggle(): void
+}) {
   const word = shown ? 'Saved' : 'Save'
   return (
     <Toggle
       className={alwaysShown ? 'x-save x-save-shown' : 'x-save'}
       pressed={shown}
       aria-label={`${word} ${title}`}
-      onPressedChange={toggle}
+      onPressedChange={onToggle}
     >
       {word}
     </Toggle>
   )
+}
+
+export function SaveAction({
+  feedItemId,
+  title,
+  saved,
+  alwaysShown = false,
+  onSaved,
+}: {
+  readonly feedItemId: number
+  readonly title: string
+  readonly saved: boolean
+  readonly alwaysShown?: boolean
+  onSaved(saved: boolean): void
+}) {
+  const { shown, toggle } = useSaveToggle({ feedItemId, title, saved, onSaved })
+  return <SaveButton title={title} shown={shown} alwaysShown={alwaysShown} onToggle={toggle} />
 }
 
 export function withSaved<Item extends { readonly feedItemId: number; readonly saved: boolean }>(

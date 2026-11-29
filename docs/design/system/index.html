@@ -655,12 +655,13 @@ button { cursor: pointer; text-align: start; }
 
 :is(.x-row, .x-lane-item, .x-card)::after {
   background: var(--x-wash);
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path var(--duration-exit) var(--ease-drawer);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-exit) var(--ease-drawer);
 }
 
-:is(.x-row, .x-lane-item, .x-card):has(.x-save[aria-pressed="true"])::after {
-  clip-path: inset(0);
+:is(.x-row, .x-lane-item, .x-card):is([data-saved], :has(.x-save[aria-pressed="true"]))::after {
+  transform: scaleX(1);
   transition-duration: var(--duration-enter);
 }
 
@@ -923,21 +924,21 @@ button { cursor: pointer; text-align: start; }
 
 /* Reduced motion simulator + real preference */
 [data-reduced-motion="on"] :is(.x-row, .x-lane-item, .x-card)::after {
-  clip-path: none;
+  transform: none;
   opacity: 0;
   transition-property: opacity;
 }
-[data-reduced-motion="on"] :is(.x-row, .x-lane-item, .x-card):has(.x-save[aria-pressed="true"])::after {
+[data-reduced-motion="on"] :is(.x-row, .x-lane-item, .x-card):is([data-saved], :has(.x-save[aria-pressed="true"]))::after {
   opacity: 1;
 }
 
 @media (prefers-reduced-motion: reduce) {
   :is(.x-row, .x-lane-item, .x-card)::after {
-    clip-path: none;
+    transform: none;
     opacity: 0;
     transition-property: opacity;
   }
-  :is(.x-row, .x-lane-item, .x-card):has(.x-save[aria-pressed="true"])::after {
+  :is(.x-row, .x-lane-item, .x-card):is([data-saved], :has(.x-save[aria-pressed="true"]))::after {
     opacity: 1;
   }
 }
@@ -1134,7 +1135,7 @@ button { cursor: pointer; text-align: start; }
                   <span class="x-d"><button type="button" class="x-save" aria-pressed="false" data-save-btn>Save</button>09:42</span>
                 </div>
                 <div class="x-row">
-                  <span class="x-t"><a href="#rows" class="x-title" data-page-link="rows">How the clip-path wash reverses mid-flight when clicked twice</a></span>
+                  <span class="x-t"><a href="#rows" class="x-title" data-page-link="rows">How the saved wash reverses mid-flight when clicked twice</a></span>
                   <span class="x-f"><a href="#colors" class="x-feed" data-rhythm="daily" data-page-link="colors">Daring Fireball</a></span>
                   <span class="x-d"><button type="button" class="x-save" aria-pressed="true" data-save-btn>Saved</button>08:15</span>
                 </div>
@@ -1490,7 +1491,7 @@ button { cursor: pointer; text-align: start; }
         </div>
         <div class="ds-stage" style="display: grid; row-gap: calc(var(--x-unit) * 1.5);">
           <div>
-            <div class="x-grey" style="margin-bottom: var(--x-half);">1. Save wash — <span class="x-mono">clip-path: inset(0 100% 0 0) → inset(0)</span> · 240ms in / 180ms out on <span class="x-mono">--ease-drawer</span> (click rapidly to reverse mid-flight)</div>
+            <div class="x-grey" style="margin-bottom: var(--x-half);">1. Save wash — <span class="x-mono">transform: scaleX(0) → scaleX(1)</span> from left · 240ms in / 180ms out on <span class="x-mono">--ease-drawer</span> (click rapidly to reverse mid-flight)</div>
             <div class="x-grid">
               <div class="x-rows" style="grid-column: 1 / -1;">
                 <div class="x-row">
@@ -1528,7 +1529,7 @@ button { cursor: pointer; text-align: start; }
           <div class="ds-spec-row"><span class="x-mono">--duration-enter</span><span class="x-mono">240ms</span><span class="x-grey">Unfold, Save wash sweep, Day change, Reader arrival</span></div>
           <div class="ds-spec-row"><span class="x-mono">--duration-exit</span><span class="x-mono">180ms</span><span class="x-grey">Fold close, Unsave wash retreat (exits faster than enters)</span></div>
           <div class="ds-spec-row"><span class="x-mono">--ease-out</span><span class="x-mono">cubic-bezier(0.23, 1, 0.32, 1)</span><span class="x-grey">Opacity, day shifts, presses, arrivals</span></div>
-          <div class="ds-spec-row"><span class="x-mono">--ease-drawer</span><span class="x-mono">cubic-bezier(0.2, 0, 0, 1)</span><span class="x-grey">Long-travel height folds &amp; full-row clip-path sweeps</span></div>
+          <div class="ds-spec-row"><span class="x-mono">--ease-drawer</span><span class="x-mono">cubic-bezier(0.2, 0, 0, 1)</span><span class="x-grey">Long-travel height folds &amp; full-row saved wash sweeps</span></div>
           <div class="ds-spec-row"><span>Keyboard actions</span><span class="x-mono">0ms (none)</span><span class="x-grey"><span class="x-mono">/</span> search focus, <span class="x-mono">j</span>/<span class="x-mono">k</span> Reader step, <span class="x-mono">Escape</span> back</span></div>
         </div>
       </section>
@@ -2067,10 +2068,13 @@ for (const group of document.querySelectorAll('[data-place-demo]')) {
 }
 
 for (const btn of document.querySelectorAll('[data-save-btn]')) {
+  const host = btn.closest('.x-row, .x-lane-item, .x-card')
+  if (btn.getAttribute('aria-pressed') === 'true') host?.setAttribute('data-saved', '')
   btn.addEventListener('click', () => {
-    const pressed = btn.getAttribute('aria-pressed') === 'true'
-    btn.setAttribute('aria-pressed', String(!pressed))
-    btn.textContent = pressed ? 'Save' : 'Saved'
+    const next = btn.getAttribute('aria-pressed') !== 'true'
+    btn.setAttribute('aria-pressed', String(next))
+    btn.textContent = next ? 'Saved' : 'Save'
+    host?.toggleAttribute('data-saved', next)
   })
 }
 

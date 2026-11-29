@@ -325,12 +325,13 @@
 
 :is(.x-row, .x-lane-item, .x-card)::after {
   background: var(--x-wash);
-  clip-path: inset(0 100% 0 0);
-  transition: clip-path var(--duration-exit) var(--ease-drawer);
+  transform: scaleX(0);
+  transform-origin: left;
+  transition: transform var(--duration-exit) var(--ease-drawer);
 }
 
-:is(.x-row, .x-lane-item, .x-card):has(.x-save[aria-pressed='true'])::after {
-  clip-path: inset(0);
+:is(.x-row, .x-lane-item, .x-card):is([data-saved], :has(.x-save[aria-pressed='true']))::after {
+  transform: scaleX(1);
   transition-duration: var(--duration-enter);
 }
 
@@ -484,12 +485,12 @@
 
 @media (prefers-reduced-motion: reduce) {
   :is(.x-row, .x-lane-item, .x-card)::after {
-    clip-path: none;
+    transform: none;
     opacity: 0;
     transition-property: opacity;
   }
 
-  :is(.x-row, .x-lane-item, .x-card):has(.x-save[aria-pressed='true'])::after {
+  :is(.x-row, .x-lane-item, .x-card):is([data-saved], :has(.x-save[aria-pressed='true']))::after {
     opacity: 1;
   }
 

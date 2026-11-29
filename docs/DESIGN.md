@@ -46,7 +46,7 @@ ship, and a change that improves the product changes both.
   time, and selected text takes the same pink. The wash lies over the hover
   tone, deepening to `--x-wash-deep` under a hovered or focused row. Choosing
   Save sweeps it in from the left over 240ms and Unsave draws it back to the
-  left over 180ms, both on `--ease-drawer` (a `clip-path` transition, so a
+  left over 180ms, both on `--ease-drawer` (a `transform: scaleX()` transition, so a
   second click reverses it from where it stands); it follows the Save word's
   pressed state, so it moves before the Library answers and draws back if the
   save fails. Under reduced motion it fades instead. Dark follows Appearance through `light-dark()`.

@@ -5,7 +5,7 @@ import { rhythmOf } from '../../shared/rhythm.js'
 import type { OlderState } from '../use-resource.js'
 import { Action } from './action.js'
 import { FeedLink, TitleLink } from './links.js'
-import { SaveAction } from './save.js'
+import { SaveButton, useSaveToggle } from './save.js'
 
 export interface ListedItem {
   readonly feedItemId: number
@@ -17,6 +17,7 @@ export interface ListedItem {
 export function Row({
   ref,
   className,
+  saved = false,
   unsaved = false,
   main,
   feed,
@@ -24,13 +25,19 @@ export function Row({
 }: {
   readonly ref?: Ref<HTMLDivElement>
   readonly className?: string
+  readonly saved?: boolean
   readonly unsaved?: boolean
   readonly main: ReactNode
   readonly feed?: ReactNode
   readonly end?: ReactNode
 }) {
   return (
-    <div ref={ref} className={className ? `x-row ${className}` : 'x-row'} data-unsaved={unsaved ? '' : undefined}>
+    <div
+      ref={ref}
+      className={className ? `x-row ${className}` : 'x-row'}
+      data-saved={saved ? '' : undefined}
+      data-unsaved={unsaved ? '' : undefined}
+    >
       <span className="x-t">{main}</span>
       {feed === undefined ? null : <span className="x-f">{feed}</span>}
       {end === undefined ? null : <span className="x-d">{end}</span>}
@@ -57,8 +64,15 @@ export function ItemRow({
   onOpen(feedItemId: number): void
   onSaved(feedItemId: number, saved: boolean): void
 }) {
+  const { shown, toggle } = useSaveToggle({
+    feedItemId: item.feedItemId,
+    title: item.title,
+    saved: item.saved,
+    onSaved: (saved) => onSaved(item.feedItemId, saved),
+  })
   return (
     <Row
+      saved={shown}
       unsaved={unsaved}
       main={
         <>
@@ -71,12 +85,7 @@ export function ItemRow({
       feed={feed}
       end={
         <>
-          <SaveAction
-            feedItemId={item.feedItemId}
-            title={item.title}
-            saved={item.saved}
-            onSaved={(saved) => onSaved(item.feedItemId, saved)}
-          />
+          <SaveButton title={item.title} shown={shown} onToggle={toggle} />
           {time}
         </>
       }

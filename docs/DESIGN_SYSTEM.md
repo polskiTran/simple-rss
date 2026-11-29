@@ -45,7 +45,7 @@ by `tests/client/design-foundation.test.ts`.
 | `Notice` | Full-grid ledger status/feedback line (`x-notice`) | Pass `grey` for quiet empty states or `sticky` for save failures. |
 | `InlineStatus` | Row-level `<p role="status">` feedback line | Replaces ad-hoc `<p>`/`<span>` status elements inside forms and rows. |
 | `LoadFailure` | Calm `"can’t be reached"` / `"didn’t load"` message with `Retry` `Action` | Shared by every async screen state (ADR 0030). |
-| `SaveAction` | Optimistic Save / Saved toggle wrapping Base UI `Toggle` | Drives the row/card/lane `clip-path` pink wash; pass `alwaysShown` in Reader View. |
+| `SaveAction` | Optimistic Save / Saved toggle wrapping Base UI `Toggle` | Drives the row/card/lane `scaleX()` pink wash sweep; pass `alwaysShown` in Reader View. |
 | `ReportSaveFailure` | React context delivering save failure copy to the shell's sticky `Notice` | Provided once in `Shell`. |
 | `withSaved` | Pure helper updating a Feed Item's `saved` flag in list state | Shared across Digest, Feed, and Search screens. |
 | `RoutedLink` | Client-side anchor preserving modifier-key browser navigation | Foundation for `FeedLink`, `TitleLink`, `BackLink`, `ActionLink`, and TopBar places. |
