@@ -110,6 +110,32 @@
         }
       }
     },
+    // Screens compose UI primitives from src/client/ui/ rather than wrapping Base UI
+    // directly, so interaction defaults (focusableWhenDisabled, press states, styling)
+    // stay in one place. Restates the repo-wide undici ban because overrides replace rules.
+    {
+      "includes": ["src/client/screens/**"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "undici": "Outbound HTTP goes through the Retrieval module in src/server/upstream/ (ADR 0005)."
+                },
+                "patterns": [
+                  {
+                    "group": ["@base-ui/react/*"],
+                    "message": "Wrap Base UI primitives inside src/client/ui/ rather than importing them directly from src/client/screens/."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
     // src/ holds no non-null assertions and should not gain any. A test asserting
     // on a value it just produced is a different situation, and reads better for it.
     {

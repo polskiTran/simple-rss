@@ -1,4 +1,3 @@
-import { Button } from '@base-ui/react/button'
 import { use, useEffect, useEffectEvent, useState, useTransition } from 'react'
 import type { SubscriptionSummary } from '../../shared/api.js'
 import { RHYTHM_LABELS, RHYTHMS, rhythmOf } from '../../shared/rhythm.js'
@@ -6,8 +5,8 @@ import { refreshFeed } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
 import { counted } from '../day-names.js'
 import { retryFailure, unavailableNote } from '../feed-language.js'
+import { Action, FeedRow, Ledger, LedgerRow, Legend, Notice, Section, SubscriptionsContext } from '../ui/index.js'
 import { AddFeedRows } from './add-feed.js'
-import { FeedRow, LedgerRow, Notice, SubscriptionsContext } from '../components/ledger.js'
 
 const POLL_INTERVAL_MS = 2_000
 const POLL_ROUNDS = 30
@@ -57,7 +56,7 @@ export function FeedsScreen({
 
   return (
     <div>
-      <header className="x-ledger">
+      <Ledger>
         <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>
           {list === undefined ? (
             <span className="x-grey">Loading the Feeds</span>
@@ -76,31 +75,19 @@ export function FeedsScreen({
           }}
         />
         <Notice aria-live="polite">{notice}</Notice>
-      </header>
+      </Ledger>
 
       {tiers.map(({ rhythm, members }) => (
-        <section key={rhythm} className="x-day x-grid" aria-labelledby={`rhythm-${rhythm}`}>
-          <h2 className="x-day-label x-tinted" id={`rhythm-${rhythm}`} data-rhythm={rhythm}>
-            {RHYTHM_LABELS[rhythm]}
-          </h2>
-          <div className="x-rows">
-            {members.map((feed) => (
-              <FeedRow key={feed.feedId} feed={feed} onOpen={onOpenFeed}>
-                <Availability feed={feed} onRetry={retry} />
-              </FeedRow>
-            ))}
-          </div>
-        </section>
+        <Section key={rhythm} id={`rhythm-${rhythm}`} label={RHYTHM_LABELS[rhythm]} rhythm={rhythm}>
+          {members.map((feed) => (
+            <FeedRow key={feed.feedId} feed={feed} onOpen={onOpenFeed}>
+              <Availability feed={feed} onRetry={retry} />
+            </FeedRow>
+          ))}
+        </Section>
       ))}
 
-      {tiers.length > 0 ? (
-        <div className="x-legend x-grid" aria-hidden="true">
-          <span className="x-c-label">Rhythm</span>
-          <span className="x-legend-title">Feed</span>
-          <span className="x-legend-feed">Site</span>
-          <span className="x-legend-time">30 days</span>
-        </div>
-      ) : null}
+      {tiers.length > 0 ? <Legend label="Rhythm" title="Feed" feed="Site" time="30 days" /> : null}
     </div>
   )
 }
@@ -119,18 +106,15 @@ function Availability({
   return (
     <span className="x-feed-status">
       <span className="x-grey">{unavailableNote(availability)}</span>{' '}
-      <Button
-        className="x-action"
-        focusableWhenDisabled
-        disabled={retrying}
-        aria-busy={retrying}
+      <Action
+        busy={retrying}
         aria-label={`Retry ${feed.title}`}
         onClick={() => {
           if (!retrying) startRetry(() => onRetry(feed.feedId))
         }}
       >
         {retrying ? 'Retrying' : 'Retry'}
-      </Button>
+      </Action>
     </span>
   )
 }

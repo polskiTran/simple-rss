@@ -1,17 +1,22 @@
 import { Toggle } from '@base-ui/react/toggle'
-import { use, useOptimistic, useTransition } from 'react'
+import { createContext, use, useOptimistic, useTransition } from 'react'
 import { saveToLibrary, unsaveFromLibrary } from '../api.js'
-import { ReportSaveFailure } from './save-failure.js'
 
-interface SaveToggleProps {
+export const ReportSaveFailure = createContext<(message: string | undefined) => void>(() => {})
+
+export function SaveAction({
+  feedItemId,
+  title,
+  saved,
+  alwaysShown = false,
+  onSaved,
+}: {
   readonly feedItemId: number
   readonly title: string
   readonly saved: boolean
-  readonly className: string
+  readonly alwaysShown?: boolean
   onSaved(saved: boolean): void
-}
-
-export function SaveToggle({ feedItemId, title, saved, className, onSaved }: SaveToggleProps) {
+}) {
   const [pending, startToggle] = useTransition()
   const [shown, show] = useOptimistic(saved)
   const report = use(ReportSaveFailure)
@@ -32,7 +37,12 @@ export function SaveToggle({ feedItemId, title, saved, className, onSaved }: Sav
 
   const word = shown ? 'Saved' : 'Save'
   return (
-    <Toggle className={className} pressed={shown} aria-label={`${word} ${title}`} onPressedChange={toggle}>
+    <Toggle
+      className={alwaysShown ? 'x-save x-save-shown' : 'x-save'}
+      pressed={shown}
+      aria-label={`${word} ${title}`}
+      onPressedChange={toggle}
+    >
       {word}
     </Toggle>
   )

@@ -1,17 +1,15 @@
-import { Button } from '@base-ui/react/button'
 import { type FormEvent, useRef, useState, useTransition } from 'react'
 import { type AuthStatus, MIN_SETUP_SECRET_LENGTH } from '../../shared/api.js'
 import { ApiError, claimInstallation, signIn } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
 import type { Gate } from '../authentication.js'
 import { afterEdit, describeFailure, type Feedback, noteOf, reasonOn, reasonToHold } from '../password-failure.js'
-import { LedgerRow } from '../components/ledger.js'
-import { PasswordLine, SubmitLine } from '../components/password-lines.js'
+import { Action, Ledger, LedgerRow, PasswordField, SubmitRow } from '../ui/index.js'
 
 export function GateScreen({ gate }: { readonly gate: Gate }) {
   return (
     <main className="x x-page x-gate">
-      <header className="x-ledger">{screenFor(gate)}</header>
+      <Ledger>{screenFor(gate)}</Ledger>
     </main>
   )
 }
@@ -55,15 +53,9 @@ function Unanswered({ kind, onRetry }: { readonly kind: 'unreachable' | 'unavail
         </p>
       </LedgerRow>
       <LedgerRow label="">
-        <Button
-          className="x-action"
-          focusableWhenDisabled
-          disabled={retrying}
-          aria-busy={retrying}
-          onClick={() => startRetry(onRetry)}
-        >
+        <Action busy={retrying} onClick={() => startRetry(onRetry)}>
           {retrying ? 'Retrying' : 'Retry'}
-        </Button>
+        </Action>
       </LedgerRow>
     </>
   )
@@ -105,7 +97,7 @@ function SignIn({ onSignedIn }: { onSignedIn(status: AuthStatus): void }) {
       <LedgerRow label="simple">
         <h1>Sign in</h1>
       </LedgerRow>
-      <PasswordLine
+      <PasswordField
         ref={input}
         label="Password"
         value={password}
@@ -117,9 +109,9 @@ function SignIn({ onSignedIn }: { onSignedIn(status: AuthStatus): void }) {
           setFeedback(afterEdit)
         }}
       />
-      <SubmitLine busy={signingIn} note={noteOf(feedback)}>
+      <SubmitRow busy={signingIn} note={noteOf(feedback)}>
         {signingIn ? 'Signing in' : 'Sign in'}
-      </SubmitLine>
+      </SubmitRow>
     </form>
   )
 }
@@ -172,7 +164,7 @@ function SetUp({ onClaimed, onAlreadyClaimed }: { onClaimed(status: AuthStatus):
   }
 
   const field = (name: SetupField, label: string, autoComplete: string) => (
-    <PasswordLine
+    <PasswordField
       ref={inputs[name]}
       label={label}
       value={values[name]}
@@ -199,9 +191,9 @@ function SetUp({ onClaimed, onAlreadyClaimed }: { onClaimed(status: AuthStatus):
       {field('secret', 'Setup secret', 'off')}
       {field('password', 'Password', 'new-password')}
       {field('confirmation', 'Confirm password', 'new-password')}
-      <SubmitLine busy={claiming} note={noteOf(feedback)}>
+      <SubmitRow busy={claiming} note={noteOf(feedback)}>
         {claiming ? 'Claiming' : 'Claim installation'}
-      </SubmitLine>
+      </SubmitRow>
     </form>
   )
 }

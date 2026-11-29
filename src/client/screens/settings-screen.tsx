@@ -1,15 +1,25 @@
-import { Button } from '@base-ui/react/button'
 import { type FormEvent, useId, useRef, useState, useTransition } from 'react'
 import type { AuthStatus } from '../../shared/api.js'
+import { ApiError, changePassword, fetchInstallationPreferences, signOut, updateInstallationTimezone } from '../api.js'
 import { APPEARANCE_OPTIONS, type Appearance, chooseAppearance, storedAppearance } from '../appearance.js'
 import { useScreenTitle } from '../arrival.js'
-import { ApiError, changePassword, fetchInstallationPreferences, signOut, updateInstallationTimezone } from '../api.js'
-import { useResource } from '../use-resource.js'
+import { VersionNote } from '../components/version-note.js'
 import { afterEdit, describeFailure, type Feedback, noteOf, reasonOn, reasonToHold } from '../password-failure.js'
 import { timezoneFailure, timezoneOptions } from '../timezone.js'
-import { VersionNote } from '../components/version-note.js'
-import { LedgerRow, LoadFailure, Options } from '../components/ledger.js'
-import { PasswordLine, SubmitLine } from '../components/password-lines.js'
+import {
+  Action,
+  ActionLink,
+  ActionRow,
+  InlineStatus,
+  Ledger,
+  LedgerRow,
+  LoadFailure,
+  Options,
+  PasswordField,
+  SelectField,
+  SubmitRow,
+} from '../ui/index.js'
+import { useResource } from '../use-resource.js'
 
 const APPEARANCE_LABELS = { system: 'System', light: 'Light', dark: 'Dark' } as const satisfies Record<
   Appearance,
@@ -38,9 +48,9 @@ export function SettingsScreen({ onAccessChanged }: { onAccessChanged(status: Au
 
   return (
     <div>
-      <header className="x-ledger">
+      <Ledger>
         <h1 className="visually-hidden">Settings</h1>
-        <LedgerRow label="Theme">
+        <LedgerRow label="Theme" mobile="side">
           <Options
             label="Theme"
             options={APPEARANCE_OPTIONS.map((option) => ({ value: option, label: APPEARANCE_LABELS[option] }))}
@@ -53,31 +63,31 @@ export function SettingsScreen({ onAccessChanged }: { onAccessChanged(status: Au
         </LedgerRow>
         <Timezone />
         <LedgerRow label="Export">
-          <span className="x-actions">
-            <a className="x-action" href="/api/subscriptions/export" download="subscriptions.opml">
+          <ActionRow>
+            <ActionLink href="/api/subscriptions/export" download="subscriptions.opml">
               Subscriptions as OPML
-            </a>
-            <a className="x-action" href="/api/export" download="simple-rss-export.json">
+            </ActionLink>
+            <ActionLink href="/api/export" download="simple-rss-export.json">
               Everything as JSON
-            </a>
-          </span>
+            </ActionLink>
+          </ActionRow>
         </LedgerRow>
         <LedgerRow label="Account">
-          <span className="x-actions">
-            <Button className="x-action" aria-expanded={changing} onClick={() => setChanging((shown) => !shown)}>
+          <ActionRow>
+            <Action aria-expanded={changing} onClick={() => setChanging((shown) => !shown)}>
               Change password
-            </Button>
-            <Button className="x-action" focusableWhenDisabled disabled={leaving} aria-busy={leaving} onClick={leave}>
+            </Action>
+            <Action busy={leaving} onClick={leave}>
               {leaving ? 'Signing out' : 'Sign out'}
-            </Button>
-          </span>
-          {leaveFailure ? <p role="status">{leaveFailure}</p> : null}
+            </Action>
+          </ActionRow>
+          {leaveFailure ? <InlineStatus>{leaveFailure}</InlineStatus> : null}
         </LedgerRow>
         {changing ? <PasswordForm onChanged={onAccessChanged} /> : null}
-        <LedgerRow label="Version">
+        <LedgerRow label="Version" mobile="side">
           simple <VersionNote />
         </LedgerRow>
-      </header>
+      </Ledger>
     </div>
   )
 }
@@ -118,29 +128,27 @@ function Timezone() {
 
   return (
     <LedgerRow label={<label htmlFor={id}>Timezone</label>}>
-      <select
+      <SelectField
         id={id}
-        className="x-select"
         value={held}
         aria-busy={saving}
+        options={timezoneOptions(held)}
         onChange={(event) => change(event.target.value)}
-      >
-        {timezoneOptions(held).map((zone) => (
-          <option key={zone} value={zone}>
-            {zone}
-          </option>
-        ))}
-      </select>
-      {failure ? <p role="status">{failure}</p> : null}
+      />
+      {failure ? <InlineStatus>{failure}</InlineStatus> : null}
     </LedgerRow>
   )
 }
 
-type PasswordField = 'current' | 'password' | 'confirmation'
+type PasswordFieldName = 'current' | 'password' | 'confirmation'
 
 function PasswordForm({ onChanged }: { onChanged(status: AuthStatus): void }) {
-  const [values, setValues] = useState<Record<PasswordField, string>>({ current: '', password: '', confirmation: '' })
-  const [feedback, setFeedback] = useState<Feedback<PasswordField>>()
+  const [values, setValues] = useState<Record<PasswordFieldName, string>>({
+    current: '',
+    password: '',
+    confirmation: '',
+  })
+  const [feedback, setFeedback] = useState<Feedback<PasswordFieldName>>()
   const [saving, startSaving] = useTransition()
   const inputs = {
     current: useRef<HTMLInputElement>(null),
@@ -148,7 +156,7 @@ function PasswordForm({ onChanged }: { onChanged(status: AuthStatus): void }) {
     confirmation: useRef<HTMLInputElement>(null),
   }
 
-  const refuse = (field: PasswordField, reason: string) => {
+  const refuse = (field: PasswordFieldName, reason: string) => {
     setFeedback({ field, reason })
     inputs[field].current?.focus()
   }
@@ -177,8 +185,8 @@ function PasswordForm({ onChanged }: { onChanged(status: AuthStatus): void }) {
     })
   }
 
-  const field = (name: PasswordField, label: string, autoComplete: string) => (
-    <PasswordLine
+  const field = (name: PasswordFieldName, label: string, autoComplete: string) => (
+    <PasswordField
       ref={inputs[name]}
       label={label}
       value={values[name]}
@@ -200,9 +208,9 @@ function PasswordForm({ onChanged }: { onChanged(status: AuthStatus): void }) {
       {field('current', 'Current password', 'current-password')}
       {field('password', 'New password', 'new-password')}
       {field('confirmation', 'Confirm new password', 'new-password')}
-      <SubmitLine busy={saving} note={noteOf(feedback)}>
+      <SubmitRow busy={saving} note={noteOf(feedback)}>
         {saving ? 'Changing' : 'Change password'}
-      </SubmitLine>
+      </SubmitRow>
     </form>
   )
 }

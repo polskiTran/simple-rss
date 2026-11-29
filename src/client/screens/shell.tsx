@@ -4,8 +4,6 @@ import { rhythmOf } from '../../shared/rhythm.js'
 import { fetchSubscriptions } from '../api.js'
 import { useArrival } from '../arrival.js'
 import { editable } from '../editable.js'
-import { RoutedLink } from '../components/routed-link.js'
-import { ReportSaveFailure } from '../components/save-failure.js'
 import {
   locationAt,
   type Navigation,
@@ -17,12 +15,12 @@ import {
   sectionPath,
 } from '../routing.js'
 import { SEARCH_SCOPE_COPY } from '../search-scope.js'
+import { Action, Notice, ReportSaveFailure, RoutedLink, SubscriptionsContext, TextField } from '../ui/index.js'
 import { useResource, valueInView } from '../use-resource.js'
 import { DigestScreen } from './digest-screen.js'
 import { FeedScreen } from './feed-screen.js'
 import { FeedsScreen } from './feeds-screen.js'
 import { LibraryScreen } from './library-screen.js'
-import { Notice, SubscriptionsContext } from '../components/ledger.js'
 import { ReaderScreen } from './reader-screen.js'
 import { SearchScreen } from './search-screen.js'
 import { SettingsScreen } from './settings-screen.js'
@@ -54,11 +52,8 @@ export function Shell({ navigation, onAccessChanged }: ShellProps) {
           <TopBar navigation={navigation} />
           <main ref={page}>
             {saveFailure ? (
-              <Notice className="x-save-failure" role="status">
-                {saveFailure}{' '}
-                <button type="button" className="x-action" onClick={() => setSaveFailure(undefined)}>
-                  Dismiss
-                </button>
+              <Notice sticky role="status">
+                {saveFailure} <Action onClick={() => setSaveFailure(undefined)}>Dismiss</Action>
               </Notice>
             ) : null}
             {screen}
@@ -203,9 +198,8 @@ function SearchLine({ navigation }: { readonly navigation: Navigation }) {
         if (draft.trim() !== '') navigation.updateSearch(draft)
       }}
     >
-      <input
+      <TextField
         ref={field}
-        className="x-search"
         type="search"
         aria-label={prompt}
         placeholder={prompt}

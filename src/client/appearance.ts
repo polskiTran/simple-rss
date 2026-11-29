@@ -14,7 +14,8 @@ export function storedAppearance(): Appearance {
 }
 
 export function chooseAppearance(appearance: Appearance): void {
-  if ('startViewTransition' in document) document.startViewTransition(() => applyAppearance(appearance))
+  const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  if ('startViewTransition' in document && !reduced) document.startViewTransition(() => applyAppearance(appearance))
   else applyAppearance(appearance)
   try {
     if (appearance === 'system') localStorage.removeItem(STORAGE_KEY)

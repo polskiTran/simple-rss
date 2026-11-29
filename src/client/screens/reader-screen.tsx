@@ -1,5 +1,4 @@
-import { Button } from '@base-ui/react/button'
-import { lazy, Suspense, useEffect, useEffectEvent, useState } from 'react'
+import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   type DigestStart,
   type FeedContent,
@@ -9,19 +8,29 @@ import {
   type ReadingSource,
   utcDayKey,
 } from '../../shared/api.js'
-import { useScreenTitle } from '../arrival.js'
 import { fetchDigest, fetchReaderItem } from '../api.js'
-import { editable } from '../editable.js'
-import { RoutedLink } from '../components/routed-link.js'
-import { SaveToggle } from '../components/save-toggle.js'
+import { useScreenTitle } from '../arrival.js'
 import { dayTitle } from '../day-names.js'
+import { editable } from '../editable.js'
+import { articleFailure, fetchArticleThroughDeadlines, STAGE_NOTES } from '../reader-article.js'
 import { READING_SOURCE_LABELS, READING_SOURCE_OPTIONS, resolvedReadingSource } from '../reading-source.js'
 import { type Origin, readerPath } from '../routing.js'
 import { storedChoice, useStoredChoice } from '../stored-choice.js'
+import {
+  Action,
+  ActionRow,
+  BackLink,
+  ExternalLink,
+  FeedLink,
+  LinkAction,
+  LoadFailure,
+  Options,
+  RoutedLink,
+  SaveAction,
+  useRhythmOf,
+} from '../ui/index.js'
 import { useResource, valueInView } from '../use-resource.js'
-import { articleFailure, fetchArticleThroughDeadlines, STAGE_NOTES } from '../reader-article.js'
 import { queueAround } from './firehose.js'
-import { BackLink, FeedLink, LoadFailure, Options, useRhythmOf } from '../components/ledger.js'
 
 const loadArticleMarkdown = () => import('../components/article-markdown.js')
 const ArticleMarkdown = lazy(async () => ({
@@ -37,6 +46,7 @@ const TEXT_SIZE_LABELS = { small: 'Small', medium: 'Medium', large: 'Large' } as
 const TEXT_SIZES = ['small', 'medium', 'large'] as const satisfies readonly (typeof TEXT_SIZE.options)[number][]
 
 const QUEUE_LENGTH = 8
+const COPY_RESET_MS = 2_000
 
 interface ReaderScreenProps {
   readonly feedItemId: number
@@ -178,8 +188,8 @@ function OpenReader({
         </div>
         <div className="x-reader-group">
           <div>
-            <SaveToggle
-              className="x-save x-save-shown"
+            <SaveAction
+              alwaysShown
               feedItemId={item.feedItemId}
               title={item.title}
               saved={item.saved}
@@ -188,16 +198,16 @@ function OpenReader({
           </div>
           {item.discussionUrl ? (
             <div>
-              <a className="x-grey x-link" href={item.discussionUrl} target="_blank" rel="noopener noreferrer">
+              <ExternalLink tone="grey" href={item.discussionUrl}>
                 Discussion
-              </a>
+              </ExternalLink>
             </div>
           ) : null}
           {item.link ? (
             <div>
-              <a className="x-grey x-link" href={item.link} target="_blank" rel="noopener noreferrer">
+              <ExternalLink tone="grey" href={item.link}>
                 Open the Original webpage
-              </a>
+              </ExternalLink>
             </div>
           ) : null}
           {item.link ? <CopyLink link={item.link} /> : null}
@@ -252,15 +262,13 @@ function OpenReader({
         ) : null}
         {sourceState.kind === 'unavailable' || sourceState.kind === 'unreachable' ? (
           item.link ? (
-            <p className="x-reader-failed" role="status">
-              {articleFailure(sourceState.error)}{' '}
-              <Button className="x-action" onClick={retrySource}>
-                Retry
-              </Button>{' '}
-              <a className="x-link" href={item.link} target="_blank" rel="noopener noreferrer">
-                Open the Original webpage
-              </a>
-            </p>
+            <div className="x-reader-failed" role="status">
+              <p>{articleFailure(sourceState.error)}</p>
+              <ActionRow>
+                <Action onClick={retrySource}>Retry</Action>
+                <ExternalLink href={item.link}>Open the Original webpage</ExternalLink>
+              </ActionRow>
+            </div>
           ) : null
         ) : null}
       </div>
@@ -269,14 +277,14 @@ function OpenReader({
 
       {following ? (
         <RoutedLink
-          className="x-legend x-grid x-reader-next"
+          className="x-grid x-reader-next"
           href={readerPath(following.feedItemId)}
           onNavigate={() => onStep(following.feedItemId)}
         >
           <span className="x-c-label">Next</span>
           <span className="x-c-main">{following.title}</span>
           <span
-            className="x-c-side x-feed"
+            className="x-c-side x-tinted"
             data-rhythm={following.feedId === undefined ? 'inactive' : rhythmOf(following.feedId)}
           >
             {following.feedTitle}
@@ -297,16 +305,24 @@ function daysAround({ date, today }: Pick<ReaderItem, 'date' | 'today'>): Digest
 
 function CopyLink({ link }: { readonly link: string }) {
   const [copied, setCopied] = useState(false)
+  const timer = useRef<number>(undefined)
+  useEffect(() => () => window.clearTimeout(timer.current), [])
   return (
     <div>
-      <Button
-        className="x-grey x-link"
+      <LinkAction
         onClick={() => {
-          void navigator.clipboard?.writeText(link).then(() => setCopied(true))
+          void navigator.clipboard?.writeText(link).then(() => {
+            setCopied(true)
+            window.clearTimeout(timer.current)
+            timer.current = window.setTimeout(() => setCopied(false), COPY_RESET_MS)
+          })
         }}
       >
         {copied ? 'Copied' : 'Copy link'}
-      </Button>
+      </LinkAction>
+      <span className="visually-hidden" role="status">
+        {copied ? 'Link copied.' : ''}
+      </span>
     </div>
   )
 }
@@ -387,15 +403,15 @@ function Outline({ article }: { readonly article: HTMLElement | null }) {
     <nav className="x-reader-outline" aria-label="Contents">
       <p className="x-grey">Contents</p>
       {headings.map((heading) => (
-        <button
+        <LinkAction
           key={heading.id}
-          type="button"
+          tone={heading.id === current ? 'ink' : 'grey'}
           data-sub={heading.sub ? '' : undefined}
           aria-current={heading.id === current ? 'location' : undefined}
           onClick={() => document.getElementById(heading.id)?.scrollIntoView({ block: 'start' })}
         >
           {heading.text}
-        </button>
+        </LinkAction>
       ))}
     </nav>
   )

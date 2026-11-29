@@ -1,21 +1,23 @@
-import { type ReactNode, useState } from 'react'
+import { useState } from 'react'
 import { z } from 'zod'
-import type { DateKey, LibraryItem } from '../../shared/api.js'
-import { useScreenTitle } from '../arrival.js'
+import type { LibraryItem } from '../../shared/api.js'
 import { fetchLibrary } from '../api.js'
+import { useScreenTitle } from '../arrival.js'
 import { counted, monthName, relativeDay, shortDate } from '../day-names.js'
 import { useKept } from '../routing.js'
-import { usePagedResource, valueInView } from '../use-resource.js'
 import {
   FeedLink,
+  ItemRow,
+  Ledger,
   LedgerRow,
+  Legend,
   LoadFailure,
   OlderDays,
   Options,
-  SaveWord,
-  TitleLink,
+  Section,
   useRhythmOf,
-} from '../components/ledger.js'
+} from '../ui/index.js'
+import { usePagedResource, valueInView } from '../use-resource.js'
 
 const ORDERS = [
   { value: 'newest', label: 'Newest saved' },
@@ -78,8 +80,8 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
 
   return (
     <div className="x-library">
-      <header className="x-ledger">
-        <LedgerRow label={<h1 className="visually-hidden">Library</h1>}>
+      <Ledger>
+        <LedgerRow label={<h1 className="visually-hidden">Library</h1>} mobile="side">
           {library ? (
             library.total === 0 ? (
               'Nothing saved yet. Save a Feed Item from the Digest, a Feed or the Reader View.'
@@ -92,7 +94,7 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
             <span className="x-grey">Loading the Library</span>
           )}
         </LedgerRow>
-        <LedgerRow label="Order">
+        <LedgerRow label="Order" mobile="side">
           <Options
             label="Order"
             options={ORDERS}
@@ -103,72 +105,35 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
             }}
           />
         </LedgerRow>
-      </header>
+      </Ledger>
 
       {library ? (
         <div className={byFeed ? 'x-plain' : undefined} aria-busy={state.kind === 'loading'}>
           {groups.map((group) => (
-            <section key={group.key} className="x-day x-grid" aria-labelledby={group.key}>
-              <h2 className="x-day-label" id={group.key}>
-                {group.label}
-              </h2>
-              <div className="x-rows">
-                {group.items.map((item) => (
-                  <LibraryRow
+            <Section key={group.key} id={group.key} label={group.label}>
+              {group.items.map((item) => {
+                const saved = !unsaved.has(item.feedItemId)
+                return (
+                  <ItemRow
                     key={item.feedItemId}
-                    item={item}
-                    today={library.today}
-                    saved={!unsaved.has(item.feedItemId)}
+                    item={{ feedItemId: item.feedItemId, title: item.title, saved, displayTime: null }}
+                    unsaved={!saved}
                     feed={byFeed ? undefined : feedName(item)}
+                    time={relativeDay(item.savedDate, library.today) ?? shortDate(item.savedDate, library.today)}
                     onOpen={onOpenItem}
-                    onSaved={(saved) => mark(item.feedItemId, saved)}
+                    onSaved={mark}
                   />
-                ))}
-              </div>
-            </section>
+                )
+              })}
+            </Section>
           ))}
           <OlderDays nextFrom={library.nextCursor} older={older} noun="saves" onMore={loadMore} />
         </div>
       ) : null}
 
       {library && library.total > 0 ? (
-        <div className="x-legend x-grid" data-plain={byFeed ? '' : undefined} aria-hidden="true">
-          <span className="x-c-label">{byFeed ? 'Feed' : 'Month'}</span>
-          <span className="x-legend-title">Title</span>
-          {byFeed ? null : <span className="x-legend-feed">Feed</span>}
-          <span className="x-legend-time">Saved</span>
-        </div>
+        <Legend label={byFeed ? 'Feed' : 'Month'} title="Title" feed={byFeed ? undefined : 'Feed'} time="Saved" />
       ) : null}
-    </div>
-  )
-}
-
-function LibraryRow({
-  item,
-  today,
-  saved,
-  feed,
-  onOpen,
-  onSaved,
-}: {
-  readonly item: LibraryItem
-  readonly today: DateKey
-  readonly saved: boolean
-  readonly feed: ReactNode | undefined
-  onOpen(feedItemId: number): void
-  onSaved(saved: boolean): void
-}) {
-  const listed = { feedItemId: item.feedItemId, title: item.title, saved, displayTime: null }
-  return (
-    <div className="x-row" data-unsaved={saved ? undefined : ''}>
-      <span className="x-t">
-        <TitleLink item={listed} onOpen={onOpen} />
-      </span>
-      {feed === undefined ? null : <span className="x-f">{feed}</span>}
-      <span className="x-d">
-        <SaveWord item={listed} onSaved={onSaved} />
-        {relativeDay(item.savedDate, today) ?? shortDate(item.savedDate, today)}
-      </span>
     </div>
   )
 }

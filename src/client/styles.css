@@ -2,6 +2,8 @@
 
 @import '@fontsource-variable/geist/wght.css';
 @import '@fontsource-variable/geist-mono/wght.css';
+@import './ui/tokens.css';
+@import './ui/primitives.css';
 @import './screens/screens.css';
 
 @source '../../node_modules/streamdown/dist/*.js';
@@ -66,8 +68,15 @@
 
 ::view-transition-old(root),
 ::view-transition-new(root) {
-  animation-duration: 200ms;
-  animation-timing-function: cubic-bezier(0.23, 1, 0.32, 1);
+  animation-duration: var(--duration-exit);
+  animation-timing-function: var(--ease-out);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  ::view-transition-old(root),
+  ::view-transition-new(root) {
+    animation-duration: 0ms;
+  }
 }
 
 .article-body [data-streamdown='code-block'] {

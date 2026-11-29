@@ -1,4 +1,3 @@
-import { Button } from '@base-ui/react/button'
 import { use, useEffect, useLayoutEffect, useRef, useState } from 'react'
 import {
   type DateKey,
@@ -8,14 +7,33 @@ import {
   digestParamsOf,
   type DigestStart,
 } from '../../shared/api.js'
-import { useScreenTitle } from '../arrival.js'
 import { fetchDigest, fetchDigestCalendar } from '../api.js'
-import { RoutedLink } from '../components/routed-link.js'
-import { playArrivals, playDayChange } from '../motion.js'
-import { withSaved } from '../components/save-toggle.js'
+import { useScreenTitle } from '../arrival.js'
 import { counted, dayTitle, longDay } from '../day-names.js'
+import { playArrivals, playDayChange } from '../motion.js'
 import { sectionPath, useKept } from '../routing.js'
 import { useStoredChoice } from '../stored-choice.js'
+import {
+  Action,
+  ActionLink,
+  DayCalendar,
+  FeedLink,
+  FoldToggle,
+  ItemRow,
+  Ledger,
+  LedgerRow,
+  Legend,
+  LoadFailure,
+  OlderDays,
+  Options,
+  Row,
+  SaveAction,
+  Section,
+  SubscriptionsContext,
+  TitleLink,
+  useRhythmOf,
+  withSaved,
+} from '../ui/index.js'
 import { usePagedResource, useResource, valueInView } from '../use-resource.js'
 import {
   DIGEST_LAYOUT,
@@ -23,23 +41,9 @@ import {
   LAYOUT_LABELS,
   Pictures,
   type RowActions,
-  FoldToggle,
   useFold,
 } from './digest-layouts.js'
 import { FIREHOSE_TREATMENT, type FirehoseTreatment, splitDay, timeSpan } from './firehose.js'
-import {
-  DayCalendar,
-  FeedLink,
-  ItemRow,
-  LedgerRow,
-  OlderDays,
-  Options,
-  SaveWord,
-  SubscriptionsContext,
-  TitleLink,
-  useRhythmOf,
-  LoadFailure,
-} from '../components/ledger.js'
 
 interface DigestScreenProps {
   readonly start: DigestStart
@@ -95,24 +99,23 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
       playArrivals([...list.current.querySelectorAll(':scope > .x-day')].slice(before.count))
   }, [firstDay, dayCount])
   const ready = digest !== undefined && rhythms !== undefined
-  const _failed = state.kind === 'unavailable' || state.kind === 'unreachable'
 
   const empty = ready && digest.groups.every((group) => group.items.length === 0)
   const notice =
     days?.subscriptions === 0 ? (
       <>
         No Feeds yet.{' '}
-        <RoutedLink className="x-action" href={sectionPath('feeds')} onNavigate={onShowFeeds}>
+        <ActionLink href={sectionPath('feeds')} onNavigate={onShowFeeds}>
           Add a Feed
-        </RoutedLink>
+        </ActionLink>
       </>
     ) : empty ? (
       start.from === undefined ? (
         <>
           Nothing yet. Feed Items land here as your Feeds publish.{' '}
-          <RoutedLink className="x-action" href={sectionPath('feeds')} onNavigate={onShowFeeds}>
+          <ActionLink href={sectionPath('feeds')} onNavigate={onShowFeeds}>
             See your Feeds
-          </RoutedLink>
+          </ActionLink>
         </>
       ) : (
         'Nothing on or before this day.'
@@ -125,10 +128,14 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
 
   return (
     <div className="x-digest">
-      <header className="x-ledger">
+      <Ledger>
         <h1 className="visually-hidden">Digest</h1>
-        {notice ? <LedgerRow label="">{notice}</LedgerRow> : null}
-        <LedgerRow label="Layout">
+        {notice ? (
+          <LedgerRow label="" mobile="side">
+            {notice}
+          </LedgerRow>
+        ) : null}
+        <LedgerRow label="Layout" mobile="side">
           <Options
             label="Layout"
             options={DIGEST_LAYOUT.options.map((option) => ({ value: option, label: LAYOUT_LABELS[option] }))}
@@ -136,7 +143,7 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
             onChange={DIGEST_LAYOUT.choose}
           />
         </LedgerRow>
-        <LedgerRow label="Firehose">
+        <LedgerRow label="Firehose" mobile="side">
           <Options
             label="Firehose"
             options={[
@@ -148,10 +155,10 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
           />
         </LedgerRow>
         {today ? (
-          <LedgerRow label="Day">
-            <Button className="x-action" aria-expanded={picking} onClick={() => setPicking((shown) => !shown)}>
+          <LedgerRow label="Day" mobile="side">
+            <Action aria-expanded={picking} onClick={() => setPicking((shown) => !shown)}>
               {longDay(start.from ?? today)}
-            </Button>
+            </Action>
             {picking && days ? (
               <DayCalendar
                 label="Days"
@@ -166,7 +173,7 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
             ) : null}
           </LedgerRow>
         ) : null}
-      </header>
+      </Ledger>
 
       {ready ? (
         <div ref={list} aria-busy={state.kind === 'loading'}>
@@ -185,7 +192,15 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
         </div>
       ) : null}
 
-      {layout === 'index' ? <Legend treatment={treatment} /> : null}
+      {layout === 'index' ? (
+        <Legend
+          label="Day"
+          title="Title"
+          feed="Feed"
+          time="Time"
+          lane={treatment === 'lane' ? 'Firehose' : undefined}
+        />
+      ) : null}
     </div>
   )
 }
@@ -211,46 +226,52 @@ function Day({
   const feedOf = (item: DigestItem) => (
     <FeedLink feedId={item.feedId} title={item.feedTitle} rhythm={rhythmOf(item.feedId)} onOpen={actions.onOpenFeed} />
   )
-  return (
-    <section className="x-day x-grid" data-lane={treatment === 'lane' ? '' : undefined} aria-labelledby={heading}>
-      <h2 className="x-day-label" id={heading}>
-        {dayTitle(group.date, today)}
-      </h2>
-      {layout !== 'index' ? (
-        <Pictures layout={layout} date={group.date} rows={rows} actions={actions} />
-      ) : (
-        <div className="x-rows">
-          {rows.map((row) =>
-            row.kind === 'item' ? (
-              <ItemRow
-                key={row.item.feedItemId}
-                item={row.item}
-                feed={feedOf(row.item)}
-                onOpen={actions.onOpenItem}
-                onSaved={actions.onSaved}
+  const laneAside =
+    lane.length > 0 ? (
+      <aside className="x-lane" aria-label={`Firehose, ${dayTitle(group.date, today)}`}>
+        <p className="x-lane-head">Firehose, {counted(lane.length, 'Feed Item')}</p>
+        {lane.map((item) => (
+          <div key={item.feedItemId} className="x-lane-item">
+            <TitleLink item={item} onOpen={actions.onOpenItem} />
+            <div className="x-lane-meta">
+              {feedOf(item)}
+              {item.displayTime ? <span className="x-grey x-time">, {item.displayTime}</span> : null}
+              <SaveAction
+                feedItemId={item.feedItemId}
+                title={item.title}
+                saved={item.saved}
+                onSaved={(saved) => actions.onSaved(item.feedItemId, saved)}
               />
-            ) : (
-              <Fold key={`fold ${row.feedId}`} date={group.date} items={row.items} actions={actions} />
-            ),
-          )}
-        </div>
-      )}
-      {lane.length > 0 ? (
-        <aside className="x-lane" aria-label={`Firehose, ${dayTitle(group.date, today)}`}>
-          <p className="x-lane-head">Firehose, {counted(lane.length, 'Feed Item')}</p>
-          {lane.map((item) => (
-            <div key={item.feedItemId} className="x-lane-item">
-              <TitleLink item={item} onOpen={actions.onOpenItem} />
-              <div className="x-lane-meta">
-                {feedOf(item)}
-                {item.displayTime ? <span className="x-grey x-time">, {item.displayTime}</span> : null}
-                <SaveWord item={item} onSaved={(saved) => actions.onSaved(item.feedItemId, saved)} />
-              </div>
             </div>
-          ))}
-        </aside>
-      ) : null}
-    </section>
+          </div>
+        ))}
+      </aside>
+    ) : undefined
+
+  return (
+    <Section
+      id={heading}
+      label={dayTitle(group.date, today)}
+      lane={treatment === 'lane'}
+      aside={laneAside}
+      customBody={
+        layout !== 'index' ? <Pictures layout={layout} date={group.date} rows={rows} actions={actions} /> : undefined
+      }
+    >
+      {rows.map((row) =>
+        row.kind === 'item' ? (
+          <ItemRow
+            key={row.item.feedItemId}
+            item={row.item}
+            feed={feedOf(row.item)}
+            onOpen={actions.onOpenItem}
+            onSaved={actions.onSaved}
+          />
+        ) : (
+          <Fold key={`fold ${row.feedId}`} date={group.date} items={row.items} actions={actions} />
+        ),
+      )}
+    </Section>
   )
 }
 
@@ -269,8 +290,10 @@ function Fold({
   if (!latest) return null
   return (
     <div ref={box} className="x-fold" data-open={open ? '' : undefined}>
-      <div ref={kept} className="x-row x-fold-head">
-        <span className="x-t">
+      <Row
+        ref={kept}
+        className="x-fold-head"
+        main={
           <FoldToggle
             open={open}
             count={counted(items.length, 'Feed Item')}
@@ -278,17 +301,17 @@ function Fold({
             latest={latest.title}
             onToggle={() => void toggle()}
           />
-        </span>
-        <span className="x-f">
+        }
+        feed={
           <FeedLink
             feedId={latest.feedId}
             title={latest.feedTitle}
             rhythm={rhythmOf(latest.feedId)}
             onOpen={actions.onOpenFeed}
           />
-        </span>
-        <span className="x-d">{timeSpan(items)}</span>
-      </div>
+        }
+        end={timeSpan(items)}
+      />
       {open ? (
         <div className="x-fold-body">
           {items.map((item) => (
@@ -296,18 +319,6 @@ function Fold({
           ))}
         </div>
       ) : null}
-    </div>
-  )
-}
-
-function Legend({ treatment }: { readonly treatment: FirehoseTreatment }) {
-  return (
-    <div className="x-legend x-grid" data-lane={treatment === 'lane' ? '' : undefined} aria-hidden="true">
-      <span className="x-c-label">Day</span>
-      <span className="x-legend-title">Title</span>
-      <span className="x-legend-feed">Feed</span>
-      <span className="x-legend-time">Time</span>
-      {treatment === 'lane' ? <span className="x-legend-lane">Firehose</span> : null}
     </div>
   )
 }

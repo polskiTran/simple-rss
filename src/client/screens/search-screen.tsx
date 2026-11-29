@@ -1,4 +1,3 @@
-import { Button } from '@base-ui/react/button'
 import type { ReactNode } from 'react'
 import {
   type MarkedText,
@@ -8,22 +7,25 @@ import {
   searchParamsOf,
 } from '../../shared/api.js'
 import type { Rhythm } from '../../shared/rhythm.js'
-import { useScreenTitle } from '../arrival.js'
 import { ApiError, fetchSearchResults } from '../api.js'
-import { withSaved } from '../components/save-toggle.js'
+import { useScreenTitle } from '../arrival.js'
 import { counted, dayAndTime } from '../day-names.js'
 import { SEARCH_SCOPE_COPY } from '../search-scope.js'
-import { useResource, valueInView } from '../use-resource.js'
 import {
+  Action,
   FeedLink,
   FeedRow,
+  ItemRow,
+  Ledger,
   LedgerRow,
+  Legend,
   LoadFailure,
   Options,
-  SaveWord,
-  TitleLink,
+  Section,
   useRhythmOf,
-} from '../components/ledger.js'
+  withSaved,
+} from '../ui/index.js'
+import { useResource, valueInView } from '../use-resource.js'
 
 const SCOPE_LABELS = {
   everywhere: 'Everywhere',
@@ -80,15 +82,15 @@ export function SearchScreen({
 
   return (
     <div>
-      <header className="x-ledger">
-        <LedgerRow label="Search">
+      <Ledger>
+        <LedgerRow label="Search" mobile="side">
           <h1 className="x-search-query">“{line}”</h1>{' '}
           <span className="x-grey" role="status">
             {tally}
           </span>
         </LedgerRow>
         {scoped ? (
-          <LedgerRow label="In">
+          <LedgerRow label="In" mobile="side">
             <Options
               label="Search in"
               options={[
@@ -104,7 +106,7 @@ export function SearchScreen({
           </LedgerRow>
         ) : null}
         {scope.kind === 'subscriptions' ? null : (
-          <LedgerRow label="Order">
+          <LedgerRow label="Order" mobile="side">
             <Options
               label="Sort results"
               options={[
@@ -119,9 +121,7 @@ export function SearchScreen({
         {gone ? (
           <LedgerRow label="">
             That Feed isn’t among your Subscriptions.{' '}
-            <Button className="x-action" onClick={() => onScope({ kind: 'everywhere' })}>
-              Search everywhere
-            </Button>
+            <Action onClick={() => onScope({ kind: 'everywhere' })}>Search everywhere</Action>
           </LedgerRow>
         ) : found.kind === 'unavailable' || found.kind === 'unreachable' ? (
           <LedgerRow label="">
@@ -132,21 +132,16 @@ export function SearchScreen({
             <span role="status">Nothing in {place} matches.</span>
           </LedgerRow>
         ) : null}
-      </header>
+      </Ledger>
 
       {answer ? (
         <section aria-label="Search results" aria-busy={found.kind === 'loading'}>
           {subscriptions.length > 0 ? (
-            <section className="x-day x-grid" aria-labelledby="search-feeds">
-              <h2 className="x-day-label" id="search-feeds">
-                Feeds
-              </h2>
-              <div className="x-rows">
-                {subscriptions.map((feed) => (
-                  <FeedRow key={feed.feedId} feed={feed} onOpen={onOpenFeed} />
-                ))}
-              </div>
-            </section>
+            <Section id="search-feeds" label="Feeds">
+              {subscriptions.map((feed) => (
+                <FeedRow key={feed.feedId} feed={feed} onOpen={onOpenFeed} />
+              ))}
+            </Section>
           ) : null}
           {[...Map.groupBy(results, (result) => result.feedId)].map(([feedId, matches]) => (
             <FeedMatches
@@ -165,13 +160,7 @@ export function SearchScreen({
         </section>
       ) : null}
 
-      {results.length > 0 ? (
-        <div className="x-legend x-grid" data-plain="" aria-hidden="true">
-          <span className="x-c-label">Feed</span>
-          <span className="x-legend-title">Title</span>
-          <span className="x-legend-time">Day</span>
-        </div>
-      ) : null}
+      {results.length > 0 ? <Legend label="Feed" title="Title" time="Day" /> : null}
     </div>
   )
 }
@@ -199,45 +188,35 @@ function FeedMatches({
 }) {
   const [first] = matches
   if (!first) return null
-  const heading = `search-feed-${feedId}`
   return (
-    <section className="x-day x-grid" aria-labelledby={heading}>
-      <div className="x-day-label x-search-feed">
-        <h2 id={heading}>
-          <FeedLink feedId={feedId} title={first.feedTitle} rhythm={rhythm} onOpen={onOpenFeed} />
-        </h2>
-        <span className="x-grey">{counted(matches.length, 'Feed Item')}</span>
-        {narrowed ? null : (
-          <Button className="x-action" onClick={onNarrow}>
-            Search only here
-          </Button>
-        )}
-      </div>
-      <div className="x-rows x-plain">
-        {matches.map((result) => {
-          const item = {
+    <Section
+      id={`search-feed-${feedId}`}
+      plain
+      label={<FeedLink feedId={feedId} title={first.feedTitle} rhythm={rhythm} onOpen={onOpenFeed} />}
+      labelExtra={
+        <>
+          <span className="x-grey">{counted(matches.length, 'Feed Item')}</span>
+          {narrowed ? null : <Action onClick={onNarrow}>Search only here</Action>}
+        </>
+      }
+    >
+      {matches.map((result) => (
+        <ItemRow
+          key={result.feedItemId}
+          item={{
             feedItemId: result.feedItemId,
             title: result.title.text,
             saved: result.saved,
             displayTime: result.displayTime,
-          }
-          return (
-            <div key={result.feedItemId} className="x-row">
-              <span className="x-t">
-                <TitleLink item={item} onOpen={onOpenItem}>
-                  {marked(result.title)}
-                </TitleLink>
-                {result.snippet ? <span className="x-search-snippet">{marked(result.snippet)}</span> : null}
-              </span>
-              <span className="x-d">
-                <SaveWord item={item} onSaved={(isSaved) => onSaved(result.feedItemId, isSaved)} />
-                {dayAndTime(result.date, result.displayTime, today)}
-              </span>
-            </div>
-          )
-        })}
-      </div>
-    </section>
+          }}
+          title={marked(result.title)}
+          snippet={result.snippet ? marked(result.snippet) : undefined}
+          time={dayAndTime(result.date, result.displayTime, today)}
+          onOpen={onOpenItem}
+          onSaved={onSaved}
+        />
+      ))}
+    </Section>
   )
 }
 

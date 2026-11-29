@@ -1,11 +1,10 @@
-import { Button } from '@base-ui/react/button'
 import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import type { CreateSubscriptionResponse, FeedPreview, OpmlImportReport } from '../../shared/api.js'
 import { RHYTHM_LABELS, rhythmOf } from '../../shared/rhythm.js'
 import { importOpml } from '../api.js'
 import { ago, counted } from '../day-names.js'
 import { importFailure, useFeedLookup } from '../feed-lookup.js'
-import { LedgerRow, Options } from '../components/ledger.js'
+import { Action, FileAction, InlineStatus, LedgerRow, Options, TextField } from '../ui/index.js'
 
 const PREVIEW_TITLES = 4
 
@@ -51,10 +50,9 @@ export function AddFeedRows({
             adding.proceed()
           }}
         >
-          <input
+          <TextField
             ref={field}
             id={addressId}
-            className="x-search"
             type="text"
             inputMode="url"
             placeholder="Site or Feed address"
@@ -69,17 +67,13 @@ export function AddFeedRows({
         <div className="x-add" aria-live="polite">
           {lookup.kind === 'reading' ? <p className="x-grey">Reading {lookup.host}</p> : null}
           {adding.refusal ? <p>{adding.refusal}</p> : null}
-          {failure?.retry ? (
-            <Button className="x-action" onClick={adding.proceed}>
-              Retry
-            </Button>
-          ) : null}
+          {failure?.retry ? <Action onClick={adding.proceed}>Retry</Action> : null}
           {answer ? (
             <>
               {answer.feeds.length > 1 ? (
                 <Options
                   label={`Feeds named by ${answer.host}`}
-                  className="x-choices"
+                  orientation="vertical"
                   options={answer.feeds.map((feed) => ({ value: feed.feedUrl, label: feed.title }))}
                   value={answer.chosen.feedUrl}
                   onChange={(feedUrl) => {
@@ -89,43 +83,25 @@ export function AddFeedRows({
                 />
               ) : null}
               <Preview feed={answer.chosen} named={answer.feeds.length === 1} />
-              <Button
-                className="x-action"
-                focusableWhenDisabled
-                disabled={adding.subscribing || answer.chosen.subscribed}
-                aria-busy={adding.subscribing}
-                onClick={adding.proceed}
-              >
+              <Action busy={adding.subscribing} disabled={answer.chosen.subscribed} onClick={adding.proceed}>
                 {answer.chosen.subscribed
                   ? 'Already among your Subscriptions'
                   : adding.subscribing
                     ? 'Subscribing'
                     : `Subscribe to ${answer.chosen.title}`}
-              </Button>
+              </Action>
             </>
           ) : null}
         </div>
       </LedgerRow>
       <LedgerRow label="Import">
-        <label className="x-action x-file" aria-busy={importing}>
-          {importing ? 'Importing' : 'Import an OPML file'}
-          <input
-            className="visually-hidden"
-            type="file"
-            accept=".opml,.xml,text/x-opml,text/xml,application/xml"
-            disabled={importing}
-            onChange={(event) => {
-              const [file] = event.target.files ?? []
-              event.target.value = ''
-              if (file) importFile(file)
-            }}
-          />
-        </label>
-        {imported ? (
-          <p className="x-grey" role="status">
-            {imported}
-          </p>
-        ) : null}
+        <FileAction
+          label={importing ? 'Importing' : 'Import an OPML file'}
+          busy={importing}
+          accept=".opml,.xml,text/x-opml,text/xml,application/xml"
+          onFile={importFile}
+        />
+        {imported ? <InlineStatus grey>{imported}</InlineStatus> : null}
       </LedgerRow>
     </>
   )

@@ -1,4 +1,3 @@
-import { Button } from '@base-ui/react/button'
 import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { z } from 'zod'
@@ -7,8 +6,8 @@ import { counted } from '../day-names.js'
 import { playFold, playUnfold } from '../motion.js'
 import { useKept } from '../routing.js'
 import { storedChoice } from '../stored-choice.js'
+import { FeedLink, FoldToggle, SaveAction, TitleLink, useRhythmOf } from '../ui/index.js'
 import { type DayRow, foldKey, timeSpan } from './firehose.js'
-import { FeedLink, SaveWord, TitleLink, useRhythmOf } from '../components/ledger.js'
 
 export const DIGEST_LAYOUT = storedChoice('digest-layout', ['index', 'columns', 'wall'])
 export type DigestLayout = (typeof DIGEST_LAYOUT.options)[number]
@@ -21,59 +20,27 @@ export function useFold<Box extends HTMLElement, Kept extends HTMLElement>(date:
   const [open = false, keepOpen] = useKept(foldKey(date, feedId), z.boolean())
   const box = useRef<Box>(null)
   const kept = useRef<Kept>(null)
-  const folding = useRef(false)
+  const closing = useRef(false)
   const toggle = async () => {
     const element = box.current
-    if (folding.current) return
     if (!element) {
       keepOpen(open ? undefined : true)
       return
     }
-    if (!open) {
-      const heightBefore = element.offsetHeight
+    if (!open || closing.current) {
+      closing.current = false
+      const heightBefore = element.getBoundingClientRect().height || element.offsetHeight
       flushSync(() => keepOpen(true))
       playUnfold(element, kept.current, heightBefore)
       return
     }
-    folding.current = true
-    await playFold(element, kept.current, () => flushSync(() => keepOpen(undefined)))
-    folding.current = false
+    closing.current = true
+    await playFold(element, kept.current, () => {
+      if (closing.current) flushSync(() => keepOpen(undefined))
+    })
+    closing.current = false
   }
   return { open, box, kept, toggle }
-}
-
-export function FoldToggle({
-  open,
-  count,
-  feedTitle,
-  latest,
-  onToggle,
-}: {
-  readonly open: boolean
-  readonly count: string
-  readonly feedTitle: string
-  readonly latest?: string
-  onToggle(): void
-}) {
-  return (
-    <Button
-      className="x-fold-toggle"
-      aria-expanded={open}
-      aria-label={`${open ? `Fold ${count}` : count} from ${feedTitle}`}
-      onClick={onToggle}
-    >
-      <span className={open ? undefined : 'x-fold-word'}>{count}</span>
-      {open ? (
-        <span key="fold" className="x-fold-hint x-fold-word">
-          Fold
-        </span>
-      ) : latest === undefined ? null : (
-        <span key="latest" className="x-fold-hint">
-          {latest}
-        </span>
-      )}
-    </Button>
-  )
 }
 
 export interface RowActions {
@@ -178,7 +145,12 @@ function Card({
       <Picture src={item.imageUrl} />
       <TitleLink item={item} onOpen={actions.onOpenItem} />
       <Meta item={item} actions={actions}>
-        <SaveWord item={item} onSaved={(saved) => actions.onSaved(item.feedItemId, saved)} />
+        <SaveAction
+          feedItemId={item.feedItemId}
+          title={item.title}
+          saved={item.saved}
+          onSaved={(saved) => actions.onSaved(item.feedItemId, saved)}
+        />
       </Meta>
       {item.summary ? <p className="x-card-summary">{item.summary}</p> : null}
     </article>

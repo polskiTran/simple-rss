@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { playDayChange } from '../../src/client/motion.js'
+import { playArrivals, playDayChange } from '../../src/client/motion.js'
 
 describe('the Digest motion', () => {
   afterEach(() => {
@@ -18,5 +18,16 @@ describe('the Digest motion', () => {
     playDayChange(list, 'older')
 
     expect(animate).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ duration: milliseconds }))
+  })
+
+  it('drops arrival stagger delay under reduced motion', () => {
+    vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
+    const first = document.createElement('section')
+    const second = document.createElement('section')
+    const animateSecond = vi.spyOn(second, 'animate')
+
+    playArrivals([first, second])
+
+    expect(animateSecond).toHaveBeenCalledWith(expect.anything(), expect.objectContaining({ delay: 0 }))
   })
 })

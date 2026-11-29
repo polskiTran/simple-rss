@@ -1,4 +1,3 @@
-import { Button } from '@base-ui/react/button'
 import { useEffect, useId, useState, useTransition } from 'react'
 import {
   CADENCE_STRIP_DAYS,
@@ -13,8 +12,6 @@ import {
   type ReadingSource,
 } from '../../shared/api.js'
 import { RHYTHM_LABELS, rhythmOf } from '../../shared/rhythm.js'
-import { useScreenTitle } from '../arrival.js'
-import type { Origin } from '../routing.js'
 import {
   ApiError,
   fetchFeedDetail,
@@ -25,13 +22,32 @@ import {
   updatePollingInterval,
   updateReadingSource,
 } from '../api.js'
-import { cadenceDayLabel, cadenceGrid } from '../cadence.js'
-import { withSaved } from '../components/save-toggle.js'
+import { useScreenTitle } from '../arrival.js'
 import { counted, dayOfYear, dayTitle, instantAgo } from '../day-names.js'
-import { READING_SOURCE_OPTIONS } from '../reading-source.js'
-import { usePagedResource, useResource, valueInView } from '../use-resource.js'
 import { INTERVALS, retryFailure, unavailableNote } from '../feed-language.js'
-import { BackLink, ItemRow, LedgerRow, LoadFailure, Notice, OlderDays, Options } from '../components/ledger.js'
+import { READING_SOURCE_OPTIONS } from '../reading-source.js'
+import type { Origin } from '../routing.js'
+import {
+  Action,
+  ActionRow,
+  BackLink,
+  CadenceGrid,
+  ExternalLink,
+  InlineStatus,
+  ItemRow,
+  Ledger,
+  LedgerRow,
+  Legend,
+  LoadFailure,
+  Notice,
+  OlderDays,
+  Options,
+  Section,
+  TextArea,
+  TextField,
+  withSaved,
+} from '../ui/index.js'
+import { usePagedResource, useResource, valueInView } from '../use-resource.js'
 
 interface FeedScreenProps {
   readonly feedId: number
@@ -76,7 +92,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
       state.error.status === 404
     return (
       <div>
-        <header className="x-ledger">
+        <Ledger>
           <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
             <h1 className="visually-hidden">Feed</h1>{' '}
             {state.kind === 'loading' ? (
@@ -87,7 +103,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
               <LoadFailure subject="The Feed" kind={state.kind} onRetry={retry} />
             ) : null}
           </LedgerRow>
-        </header>
+        </Ledger>
       </div>
     )
   }
@@ -144,13 +160,12 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
 
   const recent = detail.cadence.slice(-CADENCE_STRIP_DAYS).map(({ count }) => count)
   const rhythm = rhythmOf(recent)
-  const grid = cadenceGrid(detail.cadence)
   const today = detail.cadence.at(-1)?.date ?? detail.subscribedDate
   const days = items ? Map.groupBy(items.items, (item) => item.date) : undefined
 
   return (
     <div data-rhythm={rhythm}>
-      <header className="x-ledger">
+      <Ledger>
         <LedgerRow
           label={<BackLink origin={origin} onBack={onBack} />}
           end={
@@ -172,44 +187,28 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
           />
         ) : (
           <LedgerRow label="">
-            <span className="x-actions">
-              <Button
-                className="x-action"
-                focusableWhenDisabled
-                disabled={refreshing}
-                aria-busy={refreshing}
-                onClick={refresh}
-              >
+            <ActionRow>
+              <Action busy={refreshing} onClick={refresh}>
                 {refreshing ? 'Refreshing' : 'Refresh now'}
-              </Button>
-              <Button className="x-action" onClick={() => setEditing(true)}>
-                Edit name and description
-              </Button>
-              <Button className="x-action" aria-expanded={confirming} onClick={() => setConfirming((shown) => !shown)}>
+              </Action>
+              <Action onClick={() => setEditing(true)}>Edit name and description</Action>
+              <Action aria-expanded={confirming} onClick={() => setConfirming((shown) => !shown)}>
                 Unsubscribe
-              </Button>
-            </span>
+              </Action>
+            </ActionRow>
             {confirming ? (
               <p>
                 <span className="x-grey">Its Feed Items leave the Digest. Saved ones stay in the Library.</span>{' '}
-                <Button
-                  className="x-action"
-                  focusableWhenDisabled
-                  disabled={unsubscribing}
-                  aria-busy={unsubscribing}
-                  onClick={unsubscribe}
-                >
+                <Action busy={unsubscribing} onClick={unsubscribe}>
                   {unsubscribing ? 'Unsubscribing' : `Unsubscribe from ${detail.title}`}
-                </Button>
+                </Action>
               </p>
             ) : null}
           </LedgerRow>
         )}
         {detail.homePageUrl ? (
           <LedgerRow label="Home page">
-            <a className="x-link" href={detail.homePageUrl} target="_blank" rel="noopener noreferrer">
-              {detail.domain}
-            </a>
+            <ExternalLink href={detail.homePageUrl}>{detail.domain}</ExternalLink>
           </LedgerRow>
         ) : null}
         {detail.description && !editing ? <LedgerRow label="Description">{detail.description}</LedgerRow> : null}
@@ -246,27 +245,10 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
         </LedgerRow>
         <LedgerRow label="Subscribed">{dayOfYear(detail.subscribedDate, today)}</LedgerRow>
         <LedgerRow label="Cadence" end="26 weeks">
-          <div className="x-cadence" role="group" aria-label={`26 weeks of Cadence for ${detail.title}`}>
-            {grid.columns.flatMap((column) =>
-              column.cells.map((cell) =>
-                cell.count > 0 ? (
-                  <button
-                    key={cell.date}
-                    type="button"
-                    data-level={cell.level}
-                    aria-label={`${cadenceDayLabel(cell)}, show that day`}
-                    title={cadenceDayLabel(cell)}
-                    onClick={() => showDay(cell.date)}
-                  />
-                ) : (
-                  <i key={cell.date} />
-                ),
-              ),
-            )}
-          </div>
+          <CadenceGrid feedTitle={detail.title} cadence={detail.cadence} onPickDay={showDay} />
         </LedgerRow>
         <Notice aria-live="polite">{notice}</Notice>
-      </header>
+      </Ledger>
 
       {days === undefined ? (
         <Notice grey>
@@ -281,23 +263,18 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
       ) : (
         <div className="x-plain x-feed-items">
           {[...days].map(([date, dayItems]) => (
-            <section key={date} className="x-day x-grid" aria-labelledby={dayAnchor(date)}>
-              <h2 className="x-day-label" id={dayAnchor(date)}>
-                {dayTitle(date, today)}
-              </h2>
-              <div className="x-rows">
-                {dayItems.map((item) => (
-                  <ItemRow
-                    key={item.feedItemId}
-                    item={item}
-                    onOpen={(feedItemId) => onOpenItem(feedItemId, detail.title)}
-                    onSaved={(feedItemId, saved) =>
-                      pages.set((current) => ({ ...current, items: withSaved(current.items, feedItemId, saved) }))
-                    }
-                  />
-                ))}
-              </div>
-            </section>
+            <Section key={date} id={dayAnchor(date)} label={dayTitle(date, today)}>
+              {dayItems.map((item) => (
+                <ItemRow
+                  key={item.feedItemId}
+                  item={item}
+                  onOpen={(feedItemId) => onOpenItem(feedItemId, detail.title)}
+                  onSaved={(feedItemId, saved) =>
+                    pages.set((current) => ({ ...current, items: withSaved(current.items, feedItemId, saved) }))
+                  }
+                />
+              ))}
+            </Section>
           ))}
           <OlderDays
             nextFrom={items?.nextFrom ?? null}
@@ -307,11 +284,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
         </div>
       )}
 
-      <div className="x-legend x-grid" data-plain="" aria-hidden="true">
-        <span className="x-c-label">Day</span>
-        <span className="x-legend-title">Title</span>
-        <span className="x-legend-time">Time</span>
-      </div>
+      {days && days.size > 0 ? <Legend label="Day" title="Title" time="Time" /> : null}
     </div>
   )
 }
@@ -362,22 +335,19 @@ function DetailsForm({
       }}
     >
       <LedgerRow label={<label htmlFor={`${id}-name`}>Name</label>}>
-        <input
+        <TextField
           id={`${id}-name`}
-          className="x-field"
           value={title}
           placeholder={detail.reportedTitle}
           maxLength={MAX_FEED_TITLE_LENGTH}
           autoComplete="off"
-          // biome-ignore lint/a11y/noAutofocus: the form appears because Edit was chosen, and its first field is the place to type.
           autoFocus
           onChange={(event) => setTitle(event.target.value)}
         />
       </LedgerRow>
       <LedgerRow label={<label htmlFor={`${id}-description`}>Description</label>}>
-        <textarea
+        <TextArea
           id={`${id}-description`}
-          className="x-field"
           rows={3}
           value={description}
           placeholder={detail.reportedDescription ?? undefined}
@@ -386,20 +356,15 @@ function DetailsForm({
         />
       </LedgerRow>
       <LedgerRow label="">
-        <Button
-          className="x-action"
-          type="submit"
-          focusableWhenDisabled
-          disabled={!changed || saving}
-          aria-busy={saving}
-        >
-          {saving ? 'Saving' : 'Save changes'}
-        </Button>
-        {'\u2003'}
-        <Button className="x-action" disabled={saving} onClick={onDone}>
-          Cancel
-        </Button>
-        <span role="status"> {failure}</span>
+        <ActionRow>
+          <Action type="submit" busy={saving} disabled={!changed}>
+            {saving ? 'Saving' : 'Save changes'}
+          </Action>
+          <Action disabled={saving} onClick={onDone}>
+            Cancel
+          </Action>
+        </ActionRow>
+        {failure ? <InlineStatus>{failure}</InlineStatus> : null}
       </LedgerRow>
     </form>
   )

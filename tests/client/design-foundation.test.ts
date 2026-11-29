@@ -2,11 +2,17 @@ import { readdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 
+const SHEETS = [
+  'src/client/styles.css',
+  'src/client/ui/tokens.css',
+  'src/client/ui/primitives.css',
+  'src/client/screens/screens.css',
+] as const
+
 let css: string
 
 beforeAll(async () => {
-  const sheets = ['src/client/styles.css', 'src/client/screens/screens.css']
-  css = (await Promise.all(sheets.map((sheet) => readFile(resolve(process.cwd(), sheet), 'utf8')))).join('\n')
+  css = (await Promise.all(SHEETS.map((sheet) => readFile(resolve(process.cwd(), sheet), 'utf8')))).join('\n')
 })
 
 function declarations(property: string): string[] {
@@ -33,7 +39,7 @@ function tokens(): Map<string, readonly [string, string]> {
   const raw = new Map(
     [...css.matchAll(/--x-([\w-]+)\s*:\s*([^;]+);/g)].map(([, name = '', value = '']) => [name, value.trim()] as const),
   )
-  const resolve = (name: string): readonly [string, string] => {
+  const resolveToken = (name: string): readonly [string, string] => {
     const value = raw.get(name) ?? ''
     const pair = value.match(/^light-dark\((oklch\([^)]*\)),\s*(oklch\([^)]*\))\)$/)
     if (pair?.[1] && pair[2]) return [pair[1], pair[2]]
@@ -41,7 +47,7 @@ function tokens(): Map<string, readonly [string, string]> {
     throw new Error(`--x-${name} is not a colour`)
   }
   return new Map(
-    [...raw.keys()].filter((name) => raw.get(name)?.includes('oklch')).map((name) => [name, resolve(name)]),
+    [...raw.keys()].filter((name) => raw.get(name)?.includes('oklch')).map((name) => [name, resolveToken(name)]),
   )
 }
 
@@ -138,6 +144,16 @@ describe('scale', () => {
       for (const value of declarations(property)) expect(value, property).not.toMatch(/\d+px/)
     }
   })
+
+  it('sets motion durations and easings through tokens', () => {
+    for (const property of ['transition', 'transition-duration', 'animation-duration', 'animation-timing-function']) {
+      for (const value of declarations(property)) {
+        if (value === 'none' || value === '0ms' || value === '0s') continue
+        expect(value, property).not.toMatch(/\b\d+(?:\.\d+)?m?s\b/)
+        expect(value, property).not.toMatch(/cubic-bezier\(/)
+      }
+    }
+  })
 })
 
 describe('shape', () => {
@@ -169,12 +185,12 @@ function rules(): { prelude: string; within: string[] }[] {
 }
 
 describe('pointer', () => {
-  it('gates every hover style on a pointer that can hover, so a tap leaves none stuck', () => {
+  it('gates every hover style on a fine pointer that can hover, so a tap leaves none stuck', () => {
     const hovers = rules().filter(({ prelude }) => prelude.includes(':hover'))
     expect(hovers.length).toBeGreaterThan(0)
     for (const { prelude, within } of hovers) {
       expect(
-        within.some((outer) => /^@media[^{]*\(hover:\s*hover\)/.test(outer)),
+        within.some((outer) => /^@media[^{]*\(hover:\s*hover\)\s+and\s+\(pointer:\s*fine\)/.test(outer)),
         prelude,
       ).toBe(true)
     }
@@ -220,5 +236,94 @@ describe('classes', () => {
       (name) => !testHooks.has(name) && !new RegExp(`\\.${name}(?![\\w-])`).test(css),
     )
     expect(unstyled).toEqual([])
+  })
+
+  it('keeps no orphaned x- classes in CSS that no client source writes', async () => {
+    const root = resolve(process.cwd(), 'src/client')
+    const sources = (await readdir(root, { recursive: true })).filter((file) => /\.tsx?$/.test(file))
+    const allSource = (await Promise.all(sources.map((file) => readFile(resolve(root, file), 'utf8')))).join('\n')
+    const styled = new Set([...css.matchAll(/\.(x-[a-z][\w-]*)(?![\w-])/g)].map(([, name = '']) => name))
+    const orphaned = [...styled].filter((name) => !new RegExp(`(?<=[\\s'"\`])${name}(?![\\w-])`).test(allSource))
+    expect(orphaned).toEqual([])
+  })
+})
+
+describe('primitive boundary', () => {
+  it('forbids raw form and button elements in screens', async () => {
+    const root = resolve(process.cwd(), 'src/client/screens')
+    const screens = (await readdir(root)).filter((file) => file.endsWith('.tsx'))
+    const violations: string[] = []
+    for (const file of screens) {
+      const source = await readFile(resolve(root, file), 'utf8')
+      for (const match of source.matchAll(/<(button|input|textarea|select)(?=[\s/>])/g)) {
+        violations.push(`${file}: <${match[1]}>`)
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
+  it('forbids raw primitive CSS classes in screens', async () => {
+    const primitiveClasses = new Set([
+      'x-action',
+      'x-actions',
+      'x-back',
+      'x-cadence',
+      'x-calendar',
+      'x-choices',
+      'x-day-label',
+      'x-feed',
+      'x-field',
+      'x-file',
+      'x-fold-toggle',
+      'x-gate-control',
+      'x-gate-reason',
+      'x-ledger',
+      'x-ledger-row',
+      'x-legend',
+      'x-link',
+      'x-notice',
+      'x-older',
+      'x-opt',
+      'x-row',
+      'x-rows',
+      'x-save',
+      'x-save-failure',
+      'x-save-shown',
+      'x-select',
+      'x-title',
+      'x-words',
+    ])
+    const root = resolve(process.cwd(), 'src/client/screens')
+    const screens = (await readdir(root)).filter((file) => file.endsWith('.tsx'))
+    const violations: string[] = []
+    for (const file of screens) {
+      const source = await readFile(resolve(root, file), 'utf8')
+      for (const [, classAttr = ''] of source.matchAll(/className=(?:"([^"]+)"|'([^']+)')/g)) {
+        for (const name of classAttr.split(/\s+/)) {
+          if (primitiveClasses.has(name)) violations.push(`${file}: .${name}`)
+        }
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
+  it('documents every exported UI primitive in docs/DESIGN_SYSTEM.md', async () => {
+    const barrel = await readFile(resolve(process.cwd(), 'src/client/ui/index.ts'), 'utf8')
+    const doc = await readFile(resolve(process.cwd(), 'docs/DESIGN_SYSTEM.md'), 'utf8')
+    const exports: string[] = []
+    for (const [, list = ''] of barrel.matchAll(/export\s*\{([^}]+)\}/g)) {
+      for (const entry of list.split(',')) {
+        const trimmed = entry.trim()
+        if (!trimmed || trimmed.startsWith('type ')) continue
+        const name = trimmed
+          .split(/\s+as\s+/)
+          .at(-1)
+          ?.trim()
+        if (name) exports.push(name)
+      }
+    }
+    expect(exports.length).toBeGreaterThan(10)
+    const undocumented = exports.filter((name) => !doc.includes(`\`${name}\``))
+    expect(undocumented).toEqual([])
   })
 })

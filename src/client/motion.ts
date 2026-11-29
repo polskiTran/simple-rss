@@ -15,7 +15,13 @@ function reduced(): boolean {
   return window.matchMedia('(prefers-reduced-motion: reduce)').matches
 }
 
+export function cancelMotion(box: HTMLElement): void {
+  if (!('getAnimations' in box)) return
+  for (const animation of box.getAnimations()) animation.cancel()
+}
+
 export function playUnfold(box: HTMLElement, kept: Element | null, heightBefore: number) {
+  cancelMotion(box)
   const timing = { duration: duration('--duration-enter'), easing: token('--ease-out') }
   if (!reduced()) {
     const to = Math.min(box.offsetHeight, Math.max(heightBefore, heightOnScreen(box)))
@@ -26,6 +32,8 @@ export function playUnfold(box: HTMLElement, kept: Element | null, heightBefore:
 }
 
 export async function playFold(box: HTMLElement, kept: Element | null, cut: () => void) {
+  const liveHeight = box.getBoundingClientRect().height
+  cancelMotion(box)
   if (!kept || reduced()) return cut()
   const scrolledPast = kept.parentElement?.scrollTop ?? 0
   const to =
@@ -33,14 +41,18 @@ export async function playFold(box: HTMLElement, kept: Element | null, cut: () =
     scrolledPast -
     box.getBoundingClientRect().top +
     Number.parseFloat(getComputedStyle(box).paddingBottom)
-  const from = Math.min(box.offsetHeight, Math.max(to, heightOnScreen(box)))
+  const from = Math.min(liveHeight || box.offsetHeight, Math.max(to, heightOnScreen(box)))
   const tone = toneOf(box)
   const closing = box.animate([clipped(from, tone), clipped(to, tone)], {
     duration: duration('--duration-exit'),
     easing: token('--ease-drawer'),
     fill: 'forwards',
   })
-  await closing.finished
+  try {
+    await closing.finished
+  } catch {
+    return
+  }
   cut()
   closing.cancel()
 }
@@ -95,10 +107,11 @@ export function playDayChange(list: HTMLElement, direction: 'older' | 'newer') {
 }
 
 export function playArrivals(days: readonly Element[]) {
+  const instant = reduced()
   days.forEach((day, index) => {
     day.animate([{ opacity: 0 }, { opacity: 1 }], {
       duration: duration('--duration-enter'),
-      delay: Math.min(index, STAGGER_LIMIT) * STAGGER_MS,
+      delay: instant ? 0 : Math.min(index, STAGGER_LIMIT) * STAGGER_MS,
       easing: token('--ease-out'),
       fill: 'backwards',
     })

@@ -31,6 +31,18 @@ describe('per-device appearance', () => {
     expect(document.documentElement.dataset.appearance).toBe('dark')
   })
 
+  it('skips the view transition under reduced motion', () => {
+    const startViewTransition = vi.fn((update: () => void) => update())
+    Object.assign(document, { startViewTransition })
+    const matchMedia = vi.spyOn(window, 'matchMedia').mockReturnValue({ matches: true } as MediaQueryList)
+
+    chooseAppearance('dark')
+
+    expect(startViewTransition).not.toHaveBeenCalled()
+    expect(document.documentElement.dataset.appearance).toBe('dark')
+    matchMedia.mockRestore()
+  })
+
   it('returns to system by forgetting the choice rather than storing a third state', () => {
     chooseAppearance('dark')
     chooseAppearance('system')
