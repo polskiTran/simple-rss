@@ -1,20 +1,21 @@
 # Search results
 
-A search leads with matching Feeds as rows, then items with the words marked, and Narrow by feed beside them.
+A search quotes the query and counts what matched. Matching Feeds lead as Feed rows. Matching Feed Items follow grouped by Feed, with the matched words on the deeper tone, and each group offers Search only here.
 
 ## Sub-features
 
-- `search-feeds` shows matching Subscriptions as Feed rows, up to five.
-- `search-width` gives a Feed's name its width beside Narrow by feed.
-- `search-marks` marks the query's words in titles and snippets.
-- `search-narrow` narrows the list to ticked Feeds, as chips on a phone.
-- `search-scope` switches between a scope and Everywhere.
+- `search-feeds` shows matching Subscriptions as Feed rows: up to five for Everywhere, all of them in a search of Feeds.
+- `search-groups` groups Feed Items under their Feed, in the order of each group's best result.
+- `search-marks` marks the words the index matched in the title and up to two lines of snippet.
+- `search-only-here` narrows a search of everything to one Feed from its group's label.
+- `search-scope` offers In, the scope's name or Everywhere, when there is a scope to leave, and Order, Best match or Newest, except for a search of Feeds.
+- `search-nothing` says plainly when nothing matches, and a Feed gone from the Subscriptions offers Search everywhere.
 
 ## How to get to it (user POV)
 
-- Type in the search field on any screen.
+- Type in the search line on any screen and press Enter.
 - Press `/` outside a field, then type.
-- On a phone, press the search square.
+- On a Feed, the search line searches that Feed.
 
 ## Driving it with verify and spec
 
@@ -23,14 +24,15 @@ Preconditions:
 - The baseline holds.
 
 - **Render.** Run `verify sweep --tag search --screens search`. No findings at any target.
-- **Width.** Run `spec tests/browser/search.spec.ts -g "gives a matching Feed"`. It passes at 1280px and 320px.
-- **Jump.** Run `spec tests/browser/search.spec.ts -g "offers a matching Subscription"`. It opens the Feed.
-- **Marks.** Run `spec tests/browser/search.spec.ts -g "shows the matched summary"`. It passes.
+- **Feeds first.** Run `spec tests/browser/search.spec.ts -g "offers a Subscription whose name matches"`. It opens the Feed.
+- **Marks.** Run `spec tests/browser/search.spec.ts -g "marks the words the index matched"`. It passes.
+- **Narrow and scope.** Run `spec tests/browser/search.spec.ts -g "narrows a search of everything|scopes itself to the opened Feed"`. Both pass.
+- **Phone.** Run `spec tests/browser/search.spec.ts -g "answers inside the screen"`. It passes at 320px.
 - **Proof.** Look at `search/d1180/search.png` and `search/p320/search.png`, and keep the spec log.
 
 ## Gotchas
 
-- The dev mock answers every query with the whole dataset, so the query word does not change the screen. Only a spec proves a real match.
-- Narrow by feed needs results from two Feeds. Without it the list spans the page and rows go to two columns.
-- Search results update after a pause. Wait for a result, not a fixed sleep.
-- The same Feed row appears on the Feeds list, so sweep both after changing it.
+- The dev mock returns the same results for every query. Only the marks follow the query, so only a spec proves a real match.
+- The sweep searches Everywhere, so it shows no In row. A scoped search needs a spec.
+- Results arrive after a pause. Wait for a result, not a fixed sleep.
+- The Feed row is the same component as on Feeds, so sweep both after changing it.

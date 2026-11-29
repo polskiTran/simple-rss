@@ -33,15 +33,13 @@ const SCREENS = {
   digest: { path: '/', ready: '.x-day' },
   feeds: { path: '/feeds', ready: '.x-day' },
   saved: { path: '/saved', ready: '.x-day' },
-  feed: { path: '/feeds/1', ready: '.x-day' },
+  feed: { path: '/feeds/1', ready: '.x-day', needsData: true },
   settings: { path: '/settings', ready: '.x-ledger-row' },
   search: { path: '/search?q=hi', ready: '.x-day' },
+  reader: { path: '/', open: 'a[href^="/reader/"]', ready: '.x-reader-body p', needsData: true },
 }
 
-const SAME_LINE = {
-  wide: ['digest', 'feeds', 'saved', 'settings', 'search'],
-  phone: ['feeds', 'saved', 'settings', 'search'],
-}
+const SAME_BAR = ['digest', 'feeds', 'saved', 'feed', 'settings', 'search', 'reader']
 
 function options(args) {
   const parsed = { params: [] }
@@ -137,7 +135,7 @@ async function doctor() {
     `build   ${git('branch', '--show-current')} ${git('rev-parse', '--short', 'HEAD')}, ${dirty} changed files`,
   )
   console.log(`browser ${installed.join(', ')}`)
-  for (const port of [5173, 8080]) {
+  for (const port of [5173, 5174, 8080]) {
     const taken = await fetch(`http://127.0.0.1:${port}/`).catch(() => undefined)
     if (taken) console.log(`note    ${port} is someone else's instance. Do not drive it.`)
   }
@@ -179,18 +177,18 @@ function probe() {
     }
   }
 
-  const bar = document.querySelector('.x-top')
-  let line = null
-  if (bar) {
-    const { top, left, height } = bar.getBoundingClientRect()
-    const { fontSize, fontWeight, letterSpacing } = getComputedStyle(bar)
-    line = { top, left, height, fontSize, fontWeight, letterSpacing }
+  const top = document.querySelector('.x-top')
+  let bar = null
+  if (top) {
+    const { left, width, height } = top.getBoundingClientRect()
+    const search = top.querySelector('input')?.getBoundingClientRect()
+    bar = { left, width, height, search: search ? [search.left, search.top, search.width] : null }
   }
   return {
     overflow: document.documentElement.scrollWidth - edge,
     pastEdge: [...new Set(pastEdge)].slice(0, 6),
     brokenWords: [...new Set(brokenWords)].slice(0, 6),
-    title: line,
+    bar,
   }
 }
 
@@ -205,18 +203,17 @@ function findingsOf(metrics, targetName, screen) {
   return found
 }
 
-function titleFindings(results, targetName, width) {
-  const screens = SAME_LINE[width > 1024 ? 'wide' : 'phone']
-  const lines = screens.filter((screen) => results[screen]?.title).map((screen) => [screen, results[screen].title])
-  const [first] = lines
+function barFindings(results, targetName) {
+  const bars = SAME_BAR.filter((screen) => results[screen]?.bar).map((screen) => [screen, results[screen].bar])
+  const [first] = bars
   if (!first) return []
-  const found = []
-  for (const [screen, line] of lines.slice(1))
-    if (JSON.stringify(line) !== JSON.stringify(first[1]))
-      found.push(
-        `${targetName}: title differs, ${first[0]} ${JSON.stringify(first[1])} against ${screen} ${JSON.stringify(line)}`,
-      )
-  return found
+  return bars
+    .slice(1)
+    .filter(([, bar]) => JSON.stringify(bar) !== JSON.stringify(first[1]))
+    .map(
+      ([screen, bar]) =>
+        `${targetName}: top bar moves, ${first[0]} ${JSON.stringify(first[1])} against ${screen} ${JSON.stringify(bar)}`,
+    )
 }
 
 async function sweep(args) {
@@ -254,19 +251,32 @@ async function sweep(args) {
     for (const screen of screens?.split(',') ?? Object.keys(SCREENS)) {
       errors.length = 0
       unanswered.length = 0
-      const { path, ready } = SCREENS[screen]
+      const { path, open, ready, needsData } = SCREENS[screen]
+      if (needsData && data === 'empty') continue
       const joined = query ? `${path}${path.includes('?') ? '&' : '?'}${query}` : path
       await page.goto(`${ORIGIN}${joined}`)
+      if (open) {
+        const href = await page.locator(open).first().getAttribute('href')
+        await page.goto(`${ORIGIN}${href}${query ? `${href.includes('?') ? '&' : '?'}${query}` : ''}`)
+      }
       await page.waitForSelector(data === 'empty' ? 'h1' : ready)
       await page.addStyleTag({ content: '[aria-label="Dev data"], .prototype-switcher { display: none !important; }' })
       if (rtl === 'true') await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'))
       await page.evaluate(() => document.fonts.ready)
+      await page.evaluate(() =>
+        Promise.all(
+          document
+            .getAnimations()
+            .filter((animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
+            .map((animation) => animation.finished),
+        ),
+      )
       await page.screenshot({ path: join(out, targetName, `${screen}.png`) })
       const measured = { ...(await page.evaluate(probe)), errors: [...errors], unanswered: [...new Set(unanswered)] }
       metrics[targetName][screen] = measured
       findings.push(...findingsOf(measured, targetName, screen))
     }
-    findings.push(...titleFindings(metrics[targetName], targetName, target.width))
+    findings.push(...barFindings(metrics[targetName], targetName))
     await context.close()
   }
   await browser.close()

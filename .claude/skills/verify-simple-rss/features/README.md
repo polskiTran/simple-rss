@@ -7,7 +7,7 @@ This directory is the maintained source for verifying what a reader sees. Read t
 - `verify.mjs up` has printed `ready`, and `verify.mjs doctor` exits 0.
 - Screens come from the dev mock's `worst` dataset unless the recipe says otherwise.
 - Specs boot their own service. They never need `up`, and they run against `dist/client`.
-- Never drive an instance this run did not start. 5173 and 8080 are the developer's.
+- Never drive an instance this run did not start. 5173, 5174 and 8080 are the developer's.
 
 ## Driving conventions
 
@@ -15,7 +15,8 @@ This directory is the maintained source for verifying what a reader sees. Read t
 - `spec` below means `pnpm exec playwright test --workers=1`, after `pnpm build:client`.
 - Prefer ARIA roles and accessible names. Classes appear here only for measured layout.
 - Treat every command as literal.
-- Use the words in `CONTEXT.md`: Feed, Digest, Subscription, Quiet Spell, Cadence.
+- Use the words in `CONTEXT.md`: Feed, Feed Item, Digest, Library, Subscription, Rhythm, Cadence, Reader View, Reading Source, Search Scope.
+- `spec -g` takes a regular expression, so `a|b` runs both.
 
 ## Proof and skip reporting
 
@@ -30,8 +31,10 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 ## Features
 
-- [Page titles](./page-titles.md) covers the one title style and the line it sits on across screens.
-- [Digest box](./digest-box.md) covers a Feed's day, folding, the quiet tag and opening the Reader.
-- [Saved highlight](./saved-highlight.md) covers saving from a list and how a saved title reads.
-- [Search results](./search-results.md) covers Feed rows, matches and Narrow by feed.
-- [Feeds list](./feeds-list.md) covers Feed rows, Cadence strips and rhythm groups.
+- [Top bar](./top-bar.md) covers the places, the search line and the bar holding still across screens.
+- [Digest](./digest.md) covers the days, Index rows, the Firehose fold and Lane, cards and phone rows.
+- [Saving](./saving.md) covers Save beside the time, the pink wash, the Library and saving on a phone.
+- [Reader View](./reader.md) covers the wall label, the body, the Reading Source and Next.
+- [Search results](./search-results.md) covers Feed rows, groups, marks and scope.
+- [Feeds list](./feeds-list.md) covers Rhythm groups, Add a Feed, Import and availability.
+- [Settings](./settings.md) covers Theme, Timezone, Export and Account.

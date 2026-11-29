@@ -1,19 +1,19 @@
 # Feeds list
 
-Feeds groups Subscriptions by rhythm. Each is a Feed row: name, host and a 30-day Cadence strip, in two columns where each row gets 520px.
+Feeds counts the Subscriptions, then offers Add a Feed and Import, then lists every Feed grouped by Rhythm. Each row is the Feed's name in its Rhythm colour, its site in grey, and its Feed Items over the last 30 days as a number.
 
 ## Sub-features
 
-- `feeds-rows` shows the name, host and strip without squeezing the name.
-- `feeds-columns` uses two columns from about 1145px, one below.
-- `feeds-host` keeps ↗ at the end of a wrapped host, and opens a new tab.
-- `feeds-groups` groups by rhythm with jumps and Show more.
-- `feeds-note` shows availability and Retry on a failing Feed.
+- `feeds-rows` shows name, site and 30-day count. The site is one line, cut with an ellipsis.
+- `feeds-groups` groups by Rhythm under sticky labels, each group sorted by name.
+- `feeds-add` reads an address into a preview, lists a site's Declared Feeds to choose from, and subscribes.
+- `feeds-import` imports an OPML file and reports what it added.
+- `feeds-note` says Waiting for first check, polling until none waits, or why a Feed stopped answering, with Retry.
 
 ## How to get to it (user POV)
 
-- Choose Feeds in the header.
-- Choose a rhythm chip to jump to its group.
+- Choose Feeds in the top bar.
+- From an empty Digest, choose Add a Feed.
 
 ## Driving it with verify and spec
 
@@ -22,13 +22,15 @@ Preconditions:
 - The baseline holds. Subscribing paths boot their own service.
 
 - **Render.** Run `verify sweep --tag feeds --screens feeds`. No findings at any target.
-- **Columns.** Open `feeds/metrics.json`, then look at `feeds/d1180/feeds.png` for two columns and `feeds/d1025/feeds.png` for one.
-- **Real path.** Run `spec tests/browser/subscriptions.spec.ts -g "lists the Feed with its Cadence"`. It passes.
+- **Real path.** Run `spec tests/browser/subscriptions.spec.ts -g "lists the Feed with its site"`. It passes.
+- **Add a Feed.** Run `spec tests/browser/subscriptions.spec.ts -g "subscribes to the Feed chosen"`. It passes on desktop and phone.
+- **Bare host.** Run `spec tests/browser/add-feed.spec.ts`. Enter on `lowtechmagazine.com` looks it up.
 - **Phone.** Run `spec tests/browser/subscriptions.spec.ts -g "keeps the same structure on the phone"`. It passes.
-- **Proof.** Look at `feeds/p320/feeds.png` for a strip beside a short host and under a long one.
+- **Proof.** Look at `feeds/d1180/feeds.png`, and `feeds/p320/feeds.png` for the site and count under a long name. The mock's `Benachrichtigungseinstellungsverwaltungsblog` row carries an availability note and Retry.
 
 ## Gotchas
 
-- A very long host can leave ↗ alone on a line. Only worst-case data shows this.
+- The mock answers no subscription write, so the sweep shows Add a Feed and Import idle only.
+- No spec covers Retry on a failing Feed. Check it by hand if you change it.
 - `northwind-industries-holdings.example.com` as a name is an address, so a break inside it is not a finding.
-- On a phone the strip draws 14 days, not 30.
+- The 26-week Cadence squares are on an opened Feed, not on this list.
