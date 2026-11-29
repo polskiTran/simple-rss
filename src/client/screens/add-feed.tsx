@@ -55,7 +55,8 @@ export function AddFeedRows({
             ref={field}
             id={addressId}
             className="x-search"
-            type="url"
+            type="text"
+            inputMode="url"
             placeholder="Site or Feed address"
             autoComplete="off"
             spellCheck={false}
