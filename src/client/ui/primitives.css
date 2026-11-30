@@ -543,7 +543,11 @@
     display: none;
   }
 
-  .x-ledger-row > .x-ledger-actions {
+  .x .x-ledger-row:has(.x-field, .x-select) {
+    row-gap: var(--x-three-quarters);
+  }
+
+  .x .x-ledger-row > .x-ledger-actions {
     grid-column: 1 / -1;
     justify-content: flex-start;
     padding-top: var(--x-quarter);
@@ -561,7 +565,7 @@
       grid-column: 1;
     }
 
-    & > .x-c-main {
+    & > :is(.x-c-main, .x-ledger-actions) {
       grid-column: 2;
     }
 

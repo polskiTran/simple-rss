@@ -1,4 +1,4 @@
-import { addFeed, claim, expect, goTo, test, USER_PASSWORD } from './installation.js'
+import { addFeed, claim, expect, expectFieldsClearOfTheirLabels, goTo, test, USER_PASSWORD } from './installation.js'
 
 test.describe('the screens and the top bar', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
@@ -99,5 +99,38 @@ test.describe('the screens and the top bar', () => {
 
     await page.keyboard.press('/')
     await expect(page.getByRole('search').getByRole('searchbox')).toBeFocused()
+  })
+})
+
+test.describe('the screens on a phone', () => {
+  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
+
+  test('fields stack clear of their labels and actions', async ({ page, installation }) => {
+    await claim(page, installation.url)
+    await goTo(page, 'Feeds')
+    await expectFieldsClearOfTheirLabels(page)
+
+    await addFeed(page, installation.feedUrl)
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused()
+    await expectFieldsClearOfTheirLabels(page)
+  })
+
+  test('the Feed keeps its verbs above the name, and Save changes after the Description', async ({
+    page,
+    installation,
+  }) => {
+    await claim(page, installation.url)
+    await addFeed(page, installation.feedUrl)
+    const name = await page.getByRole('heading', { level: 1, name: 'Field Notes' }).boundingBox()
+    const refresh = await page.getByRole('button', { name: 'Refresh now' }).boundingBox()
+    const edit = await page.getByRole('button', { name: 'Edit', exact: true }).boundingBox()
+    expect(refresh?.y).toBe(edit?.y)
+    expect((edit?.y ?? 0) + (edit?.height ?? 0)).toBeLessThanOrEqual(name?.y ?? 0)
+
+    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    const description = await page.getByRole('textbox', { name: 'Description' }).boundingBox()
+    const save = await page.getByRole('button', { name: 'Save changes' }).boundingBox()
+    expect(save?.y).toBeGreaterThanOrEqual((description?.y ?? 0) + (description?.height ?? 0))
   })
 })

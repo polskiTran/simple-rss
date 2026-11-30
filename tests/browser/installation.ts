@@ -316,6 +316,25 @@ export async function expectNoHorizontalOverflow(page: Page): Promise<void> {
   expect(overflow).toBeLessThanOrEqual(0)
 }
 
+export async function expectFieldsClearOfTheirLabels(page: Page): Promise<void> {
+  const crowded = await page.evaluate(() => {
+    const found: string[] = []
+    for (const row of document.querySelectorAll('.x-ledger-row:has(.x-field, .x-select)')) {
+      const field = row.querySelector('.x-field, .x-select')?.getBoundingClientRect()
+      if (!field) continue
+      for (const cell of row.children) {
+        const box = cell.getBoundingClientRect()
+        if (cell.contains(row.querySelector('.x-field, .x-select')) || box.height === 0) continue
+        if (box.right <= field.left || box.left >= field.right) continue
+        const clearance = Math.max(field.top - box.bottom, box.top - field.bottom)
+        if (clearance < 3) found.push(`${cell.textContent?.trim()}: ${clearance}px`)
+      }
+    }
+    return found
+  })
+  expect(crowded).toEqual([])
+}
+
 export async function expectNoBoxPastTheSideEdge(page: Page): Promise<void> {
   await expectNoHorizontalOverflow(page)
   const wide = await page.evaluate(() => {

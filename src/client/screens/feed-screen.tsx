@@ -371,8 +371,19 @@ function IdentityForm({
       }}
     >
       <h1 className="visually-hidden">{detail.title}</h1>
+      <LedgerRow label={<label htmlFor={`${id}-name`}>Name</label>}>
+        <TextField
+          id={`${id}-name`}
+          value={title}
+          placeholder={detail.reportedTitle}
+          maxLength={MAX_FEED_TITLE_LENGTH}
+          autoComplete="off"
+          autoFocus
+          onChange={(event) => setTitle(event.target.value)}
+        />
+      </LedgerRow>
       <LedgerRow
-        label={<label htmlFor={`${id}-name`}>Name</label>}
+        label={<label htmlFor={`${id}-description`}>Description</label>}
         actions={
           <ActionRow>
             <Action type="submit" busy={saving} disabled={!changed}>
@@ -384,17 +395,6 @@ function IdentityForm({
           </ActionRow>
         }
       >
-        <TextField
-          id={`${id}-name`}
-          value={title}
-          placeholder={detail.reportedTitle}
-          maxLength={MAX_FEED_TITLE_LENGTH}
-          autoComplete="off"
-          autoFocus
-          onChange={(event) => setTitle(event.target.value)}
-        />
-      </LedgerRow>
-      <LedgerRow label={<label htmlFor={`${id}-description`}>Description</label>}>
         <TextArea
           id={`${id}-description`}
           rows={1}

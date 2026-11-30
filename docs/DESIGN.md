@@ -137,14 +137,16 @@ per device:
 A ledger in three groups separated by one and a half units:
 
 - **Identity and pulse.** The Feed's name in weight 500 and its Rhythm colour
-  beside its home page link, with Refresh now and Edit at the trailing end; the
-  description below it when present; and one summary line carrying the Rhythm,
-  30-day item count, Feed Availability with when it was last checked, and the
-  date subscribed. Edit turns the name and description lines themselves into
-  fields on the page tone (with Save changes and Cancel in place), keeping the
-  rest of the screen steady; an empty line falls back to what the Feed reports,
-  shown as the placeholder. Save changes stays grey until something changed;
-  Escape or Cancel leaves the form.
+  beside its home page link, with Refresh now and Edit at the trailing end (on
+  a phone, at the end of the back link's line above the name, so the name and
+  description stay together); the description below it when present; and one
+  summary line carrying the Rhythm, 30-day item count, Feed Availability with
+  when it was last checked, and the date subscribed. Edit turns the name and
+  description lines themselves into fields on the page tone, with Save changes
+  and Cancel after the description, keeping the rest of the screen steady; an
+  empty line falls back to what the Feed reports, shown as the placeholder.
+  Save changes stays grey until something changed; Escape or Cancel leaves the
+  form.
 - **Cadence.** 26 weeks of Cadence as hard 9px squares, each day with items a
   button that brings that day into view.
 - **Subscription.** Polling Interval and Reading Source as words, with
