@@ -17,8 +17,8 @@ ship, and a change that improves the product changes both.
 
 - **Type.** Geist at 13px on an 18px line, everywhere but the Reader View's
   title and body, which set 17px on 28px (15/25 and 19/31 under Text size).
-  Weight 500 marks the current place and the Reader View's title; nothing is
-  set in capitals. Code is Geist Mono. Type is set in rem, so these are the
+  Weight 500 marks the current place, the chosen word of a choice, the current
+  Contents heading and the Reader View's title; nothing is set in capitals. Code is Geist Mono. Type is set in rem, so these are the
   sizes at the browser's default text size and they grow with it; spacing
   stays on the 12px unit, and a phone's fields keep their 16px (ADR 0029).
 - **Grid.** Twelve flush columns with a 12px gutter and a 12px page inset, no
@@ -27,13 +27,17 @@ ship, and a change that improves the product changes both.
 - **Space.** Every gap is a step of the 12px unit: a quarter (3px), a half
   (6px), three quarters (9px) or whole units. A toned surface, whether a row,
   a fold, a field or a Lane card, bleeds half a unit past its text on each side.
-- **Controls.** Choices are words in a row, the chosen one in ink and the rest
-  grey; actions are ink words (`x-action`) 24px apart; fields sit on the page tone. A
+- **Controls.** Choices are words in a row, the chosen one in ink at weight 500
+  and the rest grey, so the choice never rests on colour alone; actions are ink words (`x-action`) 24px apart; fields sit on the page tone. A
   screen's options and actions are rows of its own ledger, never a menu. Every
-  link and word underlines under keyboard focus, titles and places included.
+  link and word underlines under keyboard focus, titles and places included; a
+  focused field or select deepens its tone and takes a 1px ink line along its
+  foot, and the Day calendar underlines the focused date so the shown date's
+  ink square still shows where focus is.
   Where a row's Save is revealed on hover, it always shows on a screen that
   cannot hover and is at least 760px wide; below that, see Platform.
-- **Surfaces.** No hairlines, borders, radii or shadows. Separation is space
+- **Surfaces.** No hairlines, borders, radii or shadows; the one drawn line is
+  the ink foot of a focused field. Separation is space
   and tone: `--x-tone` under a hovered or focused row, and an unfolded fold.
 - **Colour.** OKLCH, greyscale paper and ink, warm hue 95. Colour appears only
   in data: a Feed's name and Cadence take its Rhythm's colour — Firehose
@@ -148,7 +152,8 @@ A ledger in three groups separated by one and a half units:
   Save changes stays grey until something changed; Escape or Cancel leaves the
   form.
 - **Cadence.** 26 weeks of Cadence as hard 9px squares, each day with items a
-  button that brings that day into view.
+  button that brings that day into view. The squares stay under 24px because
+  the Feed Items below reach every day too (ADR 0034).
 - **Subscription.** Polling Interval and Reading Source as words, with
   Unsubscribe at the trailing end of the Reading Source row. Unsubscribe opens a
   toned confirmation block below the row saying what it does, with a confirming
@@ -193,8 +198,11 @@ moves when the body arrives. The title, the summary as an excerpt in grey
 columns, at most 66ch. A body that arrives after the screen opens fades in over
 240ms, rising 6px (only the fade under reduced motion); a waiting note shows
 only after 400ms. With three or more headings, an outline on the right follows
-the reading position. Next is pinned to the bottom edge in the Digest's
-columns. Next and `j` follow the Digest's folding: from a quiet Feed they skip
+the reading position, the current heading in ink at weight 500; when the
+outline is taller than the screen it scrolls with a visible scrollbar. Next is
+pinned to the bottom edge in the Digest's
+columns, and under keyboard focus it takes the tone and underlines its title.
+Next and `j` follow the Digest's folding: from a quiet Feed they skip
 the Firehose, from a Firehose Feed they stay inside it; `k` steps back and
 Escape returns. From 761px to 1024px the label takes three columns and the
 body moves over by one. Below 760px the label sits above the title, each group
@@ -244,16 +252,19 @@ and every select set 16px, so iOS does not zoom into a focused field (ADR
 0029). Below 760px the Feed's Cadence squares sit 2px apart instead of 3px, so
 26 weeks fit a 320px screen.
 
-Below 760px the lists keep to the title and the Feed. Save lives only in the
+Below 760px the lists keep to the title and the Feed. Saving happens only in the
 Reader View: no row, card or Lane item in the Digest, Library, a Feed or Search
-results shows it, and a saved one keeps its pink wash. The Digest, the Library
-and a Feed's Feed Items drop their times as well, leaving the day or month
+results offers Save, but a saved one keeps its pink wash and the word Saved, so
+the state never rests on colour alone (the Library, where every row is saved
+and none is washed, shows neither). The Digest, the Library and a Feed's Feed
+Items drop their times as well, leaving the day or month
 label to place them; Search results keep the day, the only date they carry.
 Each row is a half unit above and below, so rows stand a whole unit apart, and
 the whole row opens its Feed Item (a Firehose fold's head unfolds it) while the
 Feed's name stays its own link; the row takes the tone the moment it is
 pressed. The day or month label sticks to the top on the page tone while its
-rows scroll under it. The Digest's and Library's ledger rows set their label in
+rows scroll under it, and the page keeps that much clear at its top when focus
+moves, so a focused row never sits hidden under the label. The Digest's and Library's ledger rows set their label in
 a 5.5rem column beside the choice, half a unit above and below, and each
 choice word and place is padded by half a unit so its tap target meets its
 neighbour's.

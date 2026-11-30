@@ -260,17 +260,17 @@ function OpenReader({
         {sourceState.kind === 'loading' && source === 'original-webpage' ? (
           <p className="x-grey x-reader-waiting">{stage ? STAGE_NOTES[stage] : 'Reading the Original webpage'}</p>
         ) : null}
-        {sourceState.kind === 'unavailable' || sourceState.kind === 'unreachable' ? (
-          item.link ? (
-            <div className="x-reader-failed" role="status">
+        <div role="status">
+          {(sourceState.kind === 'unavailable' || sourceState.kind === 'unreachable') && item.link ? (
+            <div className="x-reader-failed">
               <p>{articleFailure(sourceState.error)}</p>
               <ActionRow>
                 <Action onClick={retrySource}>Retry</Action>
                 <ExternalLink href={item.link}>Open the Original webpage</ExternalLink>
               </ActionRow>
             </div>
-          ) : null
-        ) : null}
+          ) : null}
+        </div>
       </div>
 
       <Outline article={article} />

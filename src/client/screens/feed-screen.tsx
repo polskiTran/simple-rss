@@ -157,7 +157,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
         onUnsubscribed()
       } catch {
         setConfirming(false)
-        setNotice('The Feed couldn’t be unsubscribed.')
+        setNotice('The Feed couldn’t be unsubscribed. Try again in a moment.')
       }
     })
   }
@@ -403,7 +403,7 @@ function IdentityForm({
           maxLength={MAX_FEED_DESCRIPTION_LENGTH}
           onChange={(event) => setDescription(event.target.value)}
         />
-        {failure ? <InlineStatus>{failure}</InlineStatus> : null}
+        <InlineStatus message={failure} />
       </LedgerRow>
     </form>
   )

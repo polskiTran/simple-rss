@@ -77,7 +77,8 @@
   }
 
   & .x-save {
-    margin: 0 0 0 0.5em;
+    margin: 0;
+    margin-inline-start: var(--x-half);
   }
 }
 
@@ -343,10 +344,9 @@
   top: var(--x-unit);
   display: grid;
   justify-items: start;
-  max-height: calc(100dvh - 80px);
+  max-height: calc(100dvh - var(--x-line) - var(--x-unit) * 3);
   padding-top: var(--x-half);
   overflow-y: auto;
-  scrollbar-width: none;
   transition: opacity var(--duration-enter) var(--ease-out);
 
   @starting-style {
@@ -368,6 +368,7 @@
     }
 
     &[aria-current] {
+      font-weight: 500;
       color: var(--x-ink);
     }
 
@@ -411,6 +412,12 @@
 
   &:focus-visible {
     background: var(--x-tone);
+
+    & .x-c-main {
+      text-decoration-line: underline;
+      text-decoration-thickness: var(--x-underline-thickness);
+      text-underline-offset: var(--x-underline-offset);
+    }
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -841,12 +848,20 @@
   }
 
   .x :is(.x-digest, .x-library, .x-feed-items) {
-    & :is(.x-d, .x-time) {
+    & .x-time,
+    & .x-row:not(:has(.x-save[aria-pressed='true'])) .x-d,
+    &.x-library .x-d {
       display: none;
     }
 
-    & .x-rows .x-row .x-f {
+    & .x-rows .x-row:not(:has(.x-save[aria-pressed='true'])) .x-f,
+    &.x-library .x-rows .x-row .x-f {
       grid-column: 1 / -1;
+    }
+
+    &.x-feed-items .x-row .x-d {
+      grid-column: 1 / -1;
+      text-align: start;
     }
   }
 

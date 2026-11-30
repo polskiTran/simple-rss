@@ -243,7 +243,7 @@ describe('managing one Feed', () => {
     await user.click(await screen.findByRole('button', { name: 'Unsubscribe' }))
     await user.click(screen.getByRole('button', { name: 'Unsubscribe from Field Notes' }))
 
-    expect(await screen.findByText('The Feed couldn’t be unsubscribed.')).toBeDefined()
+    expect(await screen.findByText('The Feed couldn’t be unsubscribed. Try again in a moment.')).toBeDefined()
     expect(window.location.pathname).toBe('/feeds/1')
     expect(screen.getByRole('button', { name: 'Unsubscribe' })).toBeDefined()
   })

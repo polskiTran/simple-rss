@@ -101,7 +101,7 @@ export function AddFeedRows({
           accept=".opml,.xml,text/x-opml,text/xml,application/xml"
           onFile={importFile}
         />
-        {imported ? <InlineStatus grey>{imported}</InlineStatus> : null}
+        <InlineStatus grey message={imported} />
       </LedgerRow>
     </>
   )

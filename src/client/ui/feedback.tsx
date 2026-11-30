@@ -1,4 +1,4 @@
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps } from 'react'
 import { Action } from './action.js'
 
 export function Notice({
@@ -16,10 +16,10 @@ export function Notice({
   )
 }
 
-export function InlineStatus({ grey = false, children }: { readonly grey?: boolean; readonly children: ReactNode }) {
+export function InlineStatus({ grey = false, message }: { readonly grey?: boolean; readonly message: string }) {
   return (
     <p className={grey ? 'x-grey' : undefined} role="status">
-      {children}
+      {message}
     </p>
   )
 }

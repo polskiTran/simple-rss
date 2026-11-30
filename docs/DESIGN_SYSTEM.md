@@ -4,14 +4,15 @@ This file is the component and token contract for the client interface (ADR 0033
 Screens in `src/client/screens/` compose only the primitives exported from
 `src/client/ui/index.ts` and never write raw form controls, Base UI imports, or
 primitive CSS classes directly. Screen-by-screen behaviour lives in `docs/DESIGN.md`;
-the interactive HTML showcase lives at `docs/design/system/index.html`.
+the interactive HTML showcase lives at `docs/design/system/index.html` and links these
+same token, primitive and screen sheets rather than copying them.
 
 ## Tokens (`src/client/ui/tokens.css`)
 
 | Group | Tokens | Contract |
 | --- | --- | --- |
 | Space | `--x-unit` (`12px`), `--x-quarter` (`3px`), `--x-half` / `--x-bleed` (`6px`), `--x-three-quarters` (`9px`) | Every spacing declaration uses tokens, never `px` literals. Toned surfaces bleed `--x-bleed` (`6px`) past their text on each side. |
-| Type | `--x-size` (`0.8125rem`), `--x-line` (`1.125rem`), `--x-read`, `--x-read-leading`, `--x-code-line` (`1.25rem`), `--x-size-field` (`16px`) | Geist everywhere; Geist Mono only inside `.article-body`. Weight 500 only for the current place and Reader View title. Never uppercase or small-caps. |
+| Type | `--x-size` (`0.8125rem`), `--x-line` (`1.125rem`), `--x-read`, `--x-read-leading`, `--x-code-line` (`1.25rem`), `--x-size-field` (`16px`) | Geist everywhere; Geist Mono only inside `.article-body`. Weight 500 only for the current place, the chosen `Options` word, the current Contents heading, and the Reader View title. Never uppercase or small-caps. |
 | Colour | `--x-paper`, `--x-tone`, `--x-tone-deep`, `--x-ink`, `--x-grey`, `--x-wash`, `--x-wash-deep`, `--x-pink`, `--x-pink-ink` | OKLCH only, bound once with `light-dark()`. Ink ≥ 7:1, Grey ≥ 4.5:1, Rhythm names clamped to ≥ 4.5:1 on every ground. No borders, radii or shadows. |
 | Motion | `--duration-press` (`140ms`), `--duration-enter` (`240ms`), `--duration-exit` (`180ms`), `--delay-waiting` (`400ms`), `--ease-out`, `--ease-drawer` | Asymmetric timing (enter 240ms, exit 180ms). Never animate keyboard shortcuts (`/`, `j`, `k`, `Escape`). Under `prefers-reduced-motion: reduce`, spatial motion falls back to opacity fades or `0ms`. |
 
@@ -27,10 +28,10 @@ by `tests/client/design-foundation.test.ts`.
 | `ActionRow` | Horizontal group of adjacent actions | Enforces `24px` (`calc(var(--x-unit) * 2)`) column gap; never hand-space actions with spaces or `\u2003`. |
 | `FileAction` | Native file picker presented as an action word | Visually hidden `<input type="file">` inside an underline-on-focus `<label>`. |
 | `LinkAction` | Quiet grey/ink button styled as `.x-link` | Used for Reader View `Copy link` and `Contents` outline items; always underlines on `:focus-visible`. |
-| `Options` | Single-selection word switch wrapping Base UI `ToggleGroup` | Supports `orientation="horizontal" \| "vertical"` and disabled options; pads tap targets on mobile. |
-| `TextField` | Single-line toned input (text, url, search, password) | Bleeds `--x-bleed` horizontally; sets `16px` on coarse phones (ADR 0029). |
+| `Options` | Single-selection word switch wrapping Base UI `ToggleGroup` | The chosen word is ink at weight 500, never colour alone. Supports `orientation="horizontal" \| "vertical"` and disabled options; pads tap targets on mobile. |
+| `TextField` | Single-line toned input (text, url, search, password) | Bleeds `--x-bleed` horizontally; focus deepens to `--x-tone-deep` with a 1px ink foot; sets `16px` on coarse phones (ADR 0029). |
 | `TextArea` | Multi-line toned input with `field-sizing: content` | Shares `.x-field` tone and focus-deepening contract. |
-| `SelectField` | Native `<select>` on `--x-tone` | Used for Timezone; keeps native mobile picker and `16px` phone sizing. |
+| `SelectField` | Native `<select>` on `--x-tone` | Same focus foot as `TextField`. Used for Timezone; keeps native mobile picker and `16px` phone sizing. |
 | `PasswordField` | Labelled password `LedgerRow` with `Show`/`Hide` and refusal line | Shared verbatim by Sign in, Set up, and Change password. |
 | `SubmitRow` | `LedgerRow` with busy-aware submit `Action` and `role="status"` note | Paired with `PasswordField` in authentication and password forms. |
 | `Ledger` | `<header className="x-ledger">` top control/metadata block | Spaced `60px` (`5u`) on desktop, `36px` (`3u`) on mobile. |
@@ -42,10 +43,10 @@ by `tests/client/design-foundation.test.ts`.
 | `FoldToggle` | Firehose fold disclosure button inside a fold head or card | Renders count + latest title (folded) or `Fold` (open). |
 | `Legend` | Sticky bottom column legend (`Day`, `Title`, `Feed`, `Time`, optional `Firehose`) | Only render when rows exist; hidden below `760px`. |
 | `OlderDays` | Keyset pagination row (`Show older ...` / loading / retry) | Preserves keyboard focus while loading older pages. |
-| `Notice` | Full-grid ledger status/feedback line (`x-notice`) | Pass `grey` for quiet empty states or `sticky` for save failures. |
-| `InlineStatus` | Row-level `<p role="status">` feedback line | Replaces ad-hoc `<p>`/`<span>` status elements inside forms and rows. |
+| `Notice` | Full-grid ledger status/feedback line (`x-notice`) | Pass `grey` for quiet empty states or `sticky` for save failures. A live Notice stays mounted and empty until it has something to say. |
+| `InlineStatus` | Row-level `<p role="status">` feedback line | Always mounted; pass `message=""` while quiet so screen readers hear the line when it fills. Replaces ad-hoc status elements inside forms and rows. |
 | `LoadFailure` | Calm `"can’t be reached"` / `"didn’t load"` message with `Retry` `Action` | Shared by every async screen state (ADR 0030). |
-| `SaveAction` | Optimistic Save / Saved toggle wrapping Base UI `Toggle` | Drives the row/card/lane `scaleX()` pink wash sweep; pass `alwaysShown` in Reader View. |
+| `SaveAction` | Optimistic Save / Saved toggle wrapping Base UI `Toggle` | Drives the row/card/lane `scaleX()` pink wash sweep; pass `alwaysShown` in Reader View. Below `760px` only a pressed `Saved` shows in lists, beside its wash. |
 | `ReportSaveFailure` | React context delivering save failure copy to the shell's sticky `Notice` | Provided once in `Shell`. |
 | `withSaved` | Pure helper updating a Feed Item's `saved` flag in list state | Shared across Digest, Feed, and Search screens. |
 | `RoutedLink` | Client-side anchor preserving modifier-key browser navigation | Foundation for `FeedLink`, `TitleLink`, `BackLink`, `ActionLink`, and TopBar places. |
@@ -53,8 +54,8 @@ by `tests/client/design-foundation.test.ts`.
 | `TitleLink` | Link to a Feed Item's Reader View | Expands to full-row tap target on mobile (`≤ 760px`). |
 | `BackLink` | Quiet grey return link carrying `.x-back` | Returns to the history origin (ADR 0028). |
 | `ExternalLink` | Outbound `<a target="_blank" rel="noopener noreferrer">` styled as `.x-link` | Supports `tone="ink" \| "grey"`. |
-| `DayCalendar` | 5-week Digest date picker grid with volume shading | Keyboard navigable; highlights today and active date. |
-| `CadenceGrid` | 26-week Feed Cadence grid tinted by Rhythm | Reduces gap from `3px` to `2px` below `760px` to fit `320px`. |
+| `DayCalendar` | 5-week Digest date picker grid with volume shading | Keyboard navigable; today in weight 500, the shown date as an ink square, the focused date underlined. |
+| `CadenceGrid` | 26-week Feed Cadence grid tinted by Rhythm | Reduces gap from `3px` to `2px` below `760px` to fit `320px`. Squares stay under 24px under 2.5.8's equivalent-control exception (ADR 0034). |
 | `SubscriptionsContext` | Context sharing loaded Subscriptions and derived Rhythm map | Provided once in `Shell`. |
 | `useRhythmOf` | Hook reading a Feed's `Rhythm` from `SubscriptionsContext` | Defaults to `'inactive'` when absent. |
 

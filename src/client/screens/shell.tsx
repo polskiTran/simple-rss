@@ -51,11 +51,13 @@ export function Shell({ navigation, onAccessChanged }: ShellProps) {
         <div className="x x-page">
           <TopBar navigation={navigation} />
           <main ref={page}>
-            {saveFailure ? (
-              <Notice sticky role="status">
-                {saveFailure} <Action onClick={() => setSaveFailure(undefined)}>Dismiss</Action>
-              </Notice>
-            ) : null}
+            <Notice sticky role="status">
+              {saveFailure ? (
+                <span key={saveFailure}>
+                  {saveFailure} <Action onClick={() => setSaveFailure(undefined)}>Dismiss</Action>
+                </span>
+              ) : null}
+            </Notice>
             {screen}
           </main>
         </div>

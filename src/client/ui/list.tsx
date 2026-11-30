@@ -86,7 +86,7 @@ export function ItemRow({
       end={
         <>
           <SaveButton title={item.title} shown={shown} onToggle={toggle} />
-          {time}
+          {time ? <span className="x-time">{time}</span> : null}
         </>
       }
     />
@@ -201,12 +201,9 @@ export function OlderDays<Cursor extends string>({
               ? `Retry older ${noun}`
               : `Show older ${noun}`}
         </Action>
-        {older === 'failed' ? (
-          <span className="x-grey" role="status">
-            {' '}
-            Older {noun} are out of reach.
-          </span>
-        ) : null}
+        <span className="x-grey" role="status">
+          {older === 'failed' ? ` Older ${noun} are out of reach.` : ''}
+        </span>
       </div>
     </div>
   )

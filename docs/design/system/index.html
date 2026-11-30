@@ -4,39 +4,13 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>simple — Design System</title>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500&family=Geist+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/geist/wght.css">
+<link rel="stylesheet" href="../../../node_modules/@fontsource-variable/geist-mono/wght.css">
+<link rel="stylesheet" href="../../../src/client/ui/tokens.css">
+<link rel="stylesheet" href="../../../src/client/ui/primitives.css">
+<link rel="stylesheet" href="../../../src/client/screens/screens.css">
 <style>
-:root {
-  color-scheme: light dark;
-  --x-unit: 12px;
-  --x-quarter: calc(var(--x-unit) / 4);
-  --x-half: calc(var(--x-unit) / 2);
-  --x-three-quarters: calc(var(--x-unit) * 0.75);
-  --x-bleed: var(--x-half);
-  --x-cadence-gap: 3px;
-  --x-size: 0.8125rem;
-  --x-line: 1.125rem;
-  --x-code-line: 1.25rem;
-  --x-paper: light-dark(oklch(0.985 0.002 95), oklch(0.17 0.004 95));
-  --x-tone: light-dark(oklch(0.948 0.003 95), oklch(0.225 0.004 95));
-  --x-tone-deep: light-dark(oklch(0.915 0.003 95), oklch(0.27 0.004 95));
-  --x-ink: light-dark(oklch(0.21 0.004 95), oklch(0.93 0.004 95));
-  --x-grey: light-dark(oklch(0.5 0.004 95), oklch(0.71 0.004 95));
-  --x-wash: light-dark(oklch(0.945 0.03 355), oklch(0.3 0.045 355));
-  --x-wash-deep: light-dark(oklch(0.915 0.04 355), oklch(0.345 0.05 355));
-  --x-pink: light-dark(oklch(0.84 0.085 355), oklch(0.8 0.095 355));
-  --x-pink-ink: oklch(0.27 0.06 355);
-  --duration-press: 140ms;
-  --duration-enter: 240ms;
-  --duration-exit: 180ms;
-  --delay-waiting: 400ms;
-  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
-  --ease-drawer: cubic-bezier(0.2, 0, 0, 1);
-  --underline-thickness: 1px;
-  --underline-offset: 3px;
-}
+:root { color-scheme: light dark; }
 
 :root[data-appearance="light"] { color-scheme: light; }
 :root[data-appearance="dark"] { color-scheme: dark; }
@@ -44,11 +18,7 @@
 * { box-sizing: border-box; margin: 0; padding: 0; }
 
 body {
-  font: 400 var(--x-size) / var(--x-line) 'Geist', ui-sans-serif, system-ui, sans-serif;
-  font-feature-settings: 'ss01';
   background: var(--x-paper);
-  color: var(--x-ink);
-  -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
 
@@ -61,24 +31,11 @@ button, input, textarea, select {
   border-radius: 0;
 }
 button { cursor: pointer; text-align: start; }
-:where(a, button, input, textarea, select):focus-visible { outline: none; }
-::selection { background: var(--x-pink); color: var(--x-pink-ink); }
 
-[data-rhythm="firehose"] { --c: oklch(0.63 0.19 35); }
-[data-rhythm="daily"]    { --c: oklch(0.78 0.14 82); }
-[data-rhythm="weekly"]   { --c: oklch(0.62 0.12 150); }
-[data-rhythm="monthly"]  { --c: oklch(0.52 0.08 250); }
-[data-rhythm="inactive"] { --c: oklch(0.58 0.004 95); }
-
-.x-feed, .x-tinted {
-  color: light-dark(oklch(from var(--c) min(l, 0.49) c h), oklch(from var(--c) max(l, 0.745) c h));
-}
-.x-grey { color: var(--x-grey); }
 .x-ink { color: var(--x-ink); }
-.x-num { font-variant-numeric: tabular-nums; }
 .x-medium { font-weight: 500; }
 .x-mono {
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
   font-size: 0.75rem;
   line-height: var(--x-line);
 }
@@ -147,8 +104,8 @@ button { cursor: pointer; text-align: start; }
   padding: var(--x-quarter) var(--x-bleed);
   margin-inline: calc(-1 * var(--x-bleed));
   color: var(--x-grey);
-  text-decoration-thickness: var(--underline-thickness);
-  text-underline-offset: var(--underline-offset);
+  text-decoration-thickness: var(--x-underline-thickness);
+  text-underline-offset: var(--x-underline-offset);
   transition: transform var(--duration-press) var(--ease-out);
 }
 
@@ -194,14 +151,14 @@ button { cursor: pointer; text-align: start; }
   row-gap: var(--x-half);
 }
 
-.ds-page-title {
+.x .ds-page-title {
   font-weight: 500;
   font-size: 1.0625rem;
   line-height: 1.5rem;
   color: var(--x-ink);
 }
 
-.ds-lead {
+.x .ds-lead {
   max-width: 66ch;
   color: var(--x-grey);
 }
@@ -219,7 +176,7 @@ button { cursor: pointer; text-align: start; }
   flex-wrap: wrap;
 }
 
-.ds-section-title {
+.x .ds-section-title {
   font-weight: 500;
   color: var(--x-ink);
 }
@@ -312,7 +269,7 @@ button { cursor: pointer; text-align: start; }
 .ds-code {
   padding: var(--x-unit);
   background: var(--x-tone);
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
   font-size: 0.75rem;
   line-height: var(--x-code-line);
   overflow-x: auto;
@@ -340,8 +297,8 @@ button { cursor: pointer; text-align: start; }
 
 .ds-swatch-name {
   font-weight: 500;
-  text-decoration-thickness: var(--underline-thickness);
-  text-underline-offset: var(--underline-offset);
+  text-decoration-thickness: var(--x-underline-thickness);
+  text-underline-offset: var(--x-underline-offset);
 }
 
 .ds-swatch:focus-visible .ds-swatch-name {
@@ -432,351 +389,12 @@ button { cursor: pointer; text-align: start; }
 }
 
 /* ============================================================
-   SIMPLE-RSS PRIMITIVES (Authentic production rules + craft fixes)
+   SHOWCASE-ONLY SPECIMENS (the primitives come from the linked sheets)
    ============================================================ */
-.x-grid {
-  display: grid;
-  grid-template-columns: repeat(12, minmax(0, 1fr));
-  column-gap: var(--x-unit);
+.ds-stage .x-day:last-child {
+  margin-bottom: 0;
 }
 
-.x-c-label { grid-column: 1 / 3; }
-.x-c-main  { grid-column: 3 / 9; min-width: 0; }
-.x-c-side  { grid-column: 9 / 11; min-width: 0; }
-.x-c-end   { grid-column: 11 / 13; text-align: right; }
-
-.x-link, .x-feed, .x-action, .x-place, .x-opt, .x-title, .x-save, .x-fold-word {
-  text-decoration-thickness: var(--underline-thickness);
-  text-underline-offset: var(--underline-offset);
-}
-
-.x-link, .x-feed, .x-action {
-  &:focus-visible { text-decoration-line: underline; }
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .x-link:hover, .x-feed:hover, .x-action:hover {
-    text-decoration-line: underline;
-  }
-}
-
-.x-title:focus-visible { text-decoration-line: underline; }
-
-.x-action {
-  color: var(--x-ink);
-  display: inline-block;
-  transition: transform var(--duration-press) var(--ease-out), opacity var(--duration-press) var(--ease-out);
-}
-
-.x-action:active:not([aria-busy="true"]):not([data-disabled]) {
-  transform: scale(0.97);
-}
-
-.x-action:is([aria-busy="true"], [data-disabled]) {
-  color: var(--x-grey);
-  text-decoration-line: none;
-  cursor: default;
-}
-
-.x-actions {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: calc(var(--x-unit) * 2);
-  row-gap: var(--x-quarter);
-}
-
-.x-words {
-  display: flex;
-  flex-wrap: wrap;
-  column-gap: var(--x-unit);
-  row-gap: var(--x-quarter);
-}
-
-.x-opt {
-  white-space: nowrap;
-  color: var(--x-grey);
-  display: inline-block;
-  transition: transform var(--duration-press) var(--ease-out);
-}
-
-.x-opt[aria-pressed="true"] { color: var(--x-ink); }
-.x-opt[aria-disabled="true"] {
-  color: color-mix(in oklch, var(--x-grey) 45%, var(--x-paper));
-  cursor: default;
-}
-.x-opt:focus-visible { text-decoration-line: underline; }
-.x-opt:active:not([aria-disabled="true"]) { transform: scale(0.97); }
-
-@media (hover: hover) and (pointer: fine) {
-  .x-opt:not([aria-disabled="true"]):hover { color: var(--x-ink); }
-}
-
-.x-choices {
-  flex-direction: column;
-  align-items: start;
-}
-.x-choices .x-opt { white-space: normal; }
-
-.x-place {
-  color: var(--x-grey);
-  display: inline-block;
-  transition: transform var(--duration-press) var(--ease-out);
-}
-.x-place[aria-current="page"] { font-weight: 500; color: var(--x-ink); }
-.x-place:focus-visible { color: var(--x-ink); text-decoration-line: underline; }
-.x-place:active { transform: scale(0.97); }
-@media (hover: hover) and (pointer: fine) {
-  .x-place:hover { color: var(--x-ink); }
-}
-
-.x-ledger-row {
-  padding: var(--x-quarter) 0;
-}
-.x-ledger-row > .x-c-main:last-child { grid-column: 3 / 13; }
-.x-ledger-row > .x-c-main + .x-c-end { grid-column: 9 / 13; }
-.x-ledger-row > :is(.x-c-label, .x-c-side, .x-c-end) { color: var(--x-grey); }
-.x-ledger-row:has(.x-field, .x-select) { padding-block: var(--x-half); }
-
-.x-field, .x-select {
-  display: block;
-  width: calc(100% + 2 * var(--x-bleed));
-  margin: calc(-1 * var(--x-quarter)) calc(-1 * var(--x-bleed));
-  padding: var(--x-quarter) var(--x-bleed);
-  background: var(--x-tone);
-  color: var(--x-ink);
-  resize: none;
-}
-
-.x-select {
-  width: auto;
-  max-width: 100%;
-}
-
-.x-field::placeholder { color: var(--x-grey); }
-.x-field:focus-visible, .x-select:focus-visible {
-  background: var(--x-tone-deep);
-}
-
-.x-gate-control {
-  display: flex;
-  align-items: baseline;
-  gap: calc(var(--x-unit) * 2);
-  max-width: 400px;
-}
-
-.x-gate-control .x-field {
-  flex: 1;
-  min-width: 0;
-}
-
-.x-gate-control .x-action { color: var(--x-grey); }
-.x-gate-reason { margin-top: var(--x-half); }
-
-.x-notice {
-  padding: var(--x-quarter) 0;
-}
-
-/* Sections & Rows */
-.x-section {
-  align-items: start;
-}
-
-.x-section-label {
-  grid-column: 1 / 3;
-  padding: var(--x-quarter) 0;
-  font-weight: 400;
-}
-
-.x-rows {
-  grid-column: 3 / 13;
-  display: grid;
-  grid-template-columns: subgrid;
-  align-content: start;
-}
-
-.x-row, .x-fold {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  position: relative;
-  isolation: isolate;
-}
-
-.x-row {
-  padding: var(--x-quarter) 0;
-}
-
-.x-row::before, .x-row::after {
-  content: '';
-  position: absolute;
-  inset: 0 calc(-1 * var(--x-bleed));
-  z-index: -1;
-}
-
-.x-row:has(:focus-visible)::before { background: var(--x-tone); }
-@media (hover: hover) and (pointer: fine) {
-  .x-row:hover::before { background: var(--x-tone); }
-}
-
-.x-t { grid-column: 1 / 7; min-width: 0; overflow-wrap: anywhere; }
-.x-f { grid-column: 7 / 9; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.x-d { grid-column: 9 / 11; text-align: right; color: var(--x-grey); font-variant-numeric: tabular-nums; white-space: nowrap; }
-.x-plain .x-t { grid-column: 1 / 9; }
-
-@container (max-width: 580px) {
-  .x-t { grid-column: 1 / 6; }
-  .x-f { grid-column: 6 / 8; }
-  .x-d { grid-column: 8 / 11; }
-  .x-plain .x-t { grid-column: 1 / 8; }
-  .x-legend-title { grid-column: 3 / 8; }
-  .x-legend-feed  { grid-column: 8 / 10; }
-  .x-legend-time  { grid-column: 10 / 13; }
-}
-
-/* Save word + clip-path pink wash */
-.x-save {
-  margin-inline-end: var(--x-unit);
-  color: var(--x-grey);
-  display: inline-block;
-  transition: transform var(--duration-press) var(--ease-out), opacity var(--duration-exit) var(--ease-out);
-}
-@media (hover: hover) and (pointer: fine) {
-  .x-save { opacity: 0; }
-  .x-save:hover { color: var(--x-ink); text-decoration-line: underline; }
-}
-.x-save[aria-pressed="true"] { color: var(--x-ink); opacity: 1; }
-.x-save:focus-visible { opacity: 1; color: var(--x-ink); text-decoration-line: underline; }
-.x-save:active { transform: scale(0.97); }
-.x-save-shown { opacity: 1; }
-:is(.x-row, .x-lane-item, .x-card):has(:focus-visible) .x-save { opacity: 1; }
-@media (hover: hover) and (pointer: fine) {
-  :is(.x-row, .x-lane-item, .x-card):hover .x-save { opacity: 1; }
-}
-
-:is(.x-row, .x-lane-item, .x-card)::after {
-  background: var(--x-wash);
-  transform: scaleX(0);
-  transform-origin: left;
-  transition: transform var(--duration-exit) var(--ease-drawer);
-}
-
-:is(.x-row, .x-lane-item, .x-card):is([data-saved], :has(.x-save[aria-pressed="true"]))::after {
-  transform: scaleX(1);
-  transition-duration: var(--duration-enter);
-}
-
-:is(.x-row, .x-lane-item, .x-card):has(:focus-visible)::after { background: var(--x-wash-deep); }
-@media (hover: hover) and (pointer: fine) {
-  :is(.x-row, .x-lane-item, .x-card):hover::after { background: var(--x-wash-deep); }
-}
-
-/* Library variant */
-.x-library .x-row[data-unsaved] .x-t { color: var(--x-grey); }
-.x-library .x-row::after { content: none; }
-@media (hover: hover) and (pointer: fine) {
-  .x-library .x-save[aria-pressed="true"] { opacity: 0; }
-  .x-library .x-row:is([data-unsaved], :has(:focus-visible), :hover) .x-save { opacity: 1; }
-}
-
-/* Search snippet + highlight */
-.x-match { background: var(--x-tone-deep); color: inherit; }
-.x-search-snippet {
-  display: -webkit-box;
-  margin-top: var(--x-quarter);
-  overflow: hidden;
-  color: var(--x-grey);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 2;
-}
-
-/* Fold drawer */
-.x-fold-toggle {
-  display: flex;
-  column-gap: var(--x-half);
-  width: 100%;
-  min-width: 0;
-}
-.x-fold-hint {
-  min-width: 0;
-  overflow: hidden;
-  white-space: nowrap;
-  text-overflow: ellipsis;
-  color: var(--x-grey);
-}
-.x-fold-word { flex: none; color: var(--x-ink); }
-.x-fold-toggle:focus-visible .x-fold-word { text-decoration-line: underline; }
-@media (hover: hover) and (pointer: fine) {
-  .x-fold-toggle:hover .x-fold-word { text-decoration-line: underline; }
-}
-
-.x-fold-body {
-  grid-column: 1 / -1;
-  display: grid;
-  grid-template-columns: subgrid;
-  padding: var(--x-half) 0 var(--x-quarter);
-  margin-bottom: var(--x-half);
-}
-
-.x-fold-body[hidden] {
-  display: none;
-}
-
-.x-fold[data-open]::before {
-  content: '';
-  position: absolute;
-  inset: 0 calc(-1 * var(--x-bleed)) var(--x-half);
-  z-index: -1;
-  background: var(--x-tone);
-}
-
-.x-fold[data-open] .x-fold-body .x-row:has(:focus-visible)::before { background: var(--x-tone-deep); }
-@media (hover: hover) and (pointer: fine) {
-  .x-fold[data-open] .x-fold-body .x-row:hover::before { background: var(--x-tone-deep); }
-}
-
-/* Lane */
-.x-lane {
-  display: grid;
-  align-content: start;
-  max-height: 220px;
-  overflow-y: auto;
-  padding-inline: var(--x-bleed);
-  margin-inline: calc(-1 * var(--x-bleed));
-}
-
-.x-lane-head {
-  position: sticky;
-  top: 0;
-  z-index: 1;
-  padding: var(--x-quarter) 0 var(--x-three-quarters);
-  background: var(--x-paper);
-  color: var(--x-grey);
-}
-
-.x-lane-item {
-  position: relative;
-  margin: 0 calc(-1 * var(--x-bleed)) var(--x-half);
-  padding: var(--x-quarter) var(--x-bleed);
-  overflow-wrap: anywhere;
-  isolation: isolate;
-}
-
-.x-lane-item::before, .x-lane-item::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-}
-
-.x-lane-item:has(:focus-visible)::before { background: var(--x-tone); }
-@media (hover: hover) and (pointer: fine) {
-  .x-lane-item:hover::before { background: var(--x-tone); }
-}
-
-.x-lane-item .x-save { margin: 0 0 0 0.5em; }
-.x-lane-meta { color: var(--x-grey); }
-
-/* Cards */
 .x-cards-demo {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -784,115 +402,17 @@ button { cursor: pointer; text-align: start; }
   align-items: start;
 }
 
-.x-card {
-  position: relative;
-  isolation: isolate;
-  overflow-wrap: anywhere;
-}
-
-.x-card::before, .x-card::after {
-  content: '';
-  position: absolute;
-  inset: calc(-1 * var(--x-half)) calc(-1 * var(--x-bleed));
-  z-index: -1;
-}
-
-.x-card:has(:focus-visible)::before { background: var(--x-tone); }
-@media (hover: hover) and (pointer: fine) {
-  .x-card:hover::before { background: var(--x-tone); }
-}
-
 .x-picture-stub {
   width: 100%;
   aspect-ratio: 16 / 9;
   margin-bottom: var(--x-half);
-  background:
-    linear-gradient(135deg, var(--x-tone) 0%, var(--x-tone-deep) 100%);
+  background: linear-gradient(135deg, var(--x-tone) 0%, var(--x-tone-deep) 100%);
   display: flex;
   align-items: flex-end;
   padding: var(--x-half);
   color: var(--x-grey);
 }
 
-.x-card-meta {
-  display: flex;
-  align-items: baseline;
-  gap: var(--x-unit);
-  margin-top: var(--x-quarter);
-}
-.x-card-meta .x-save { flex: none; margin: 0 0 0 auto; }
-.x-card-source { display: flex; min-width: 0; white-space: nowrap; }
-.x-card-source .x-feed { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
-.x-card-summary {
-  display: -webkit-box;
-  margin-top: var(--x-half);
-  overflow: hidden;
-  color: var(--x-grey);
-  -webkit-box-orient: vertical;
-  -webkit-line-clamp: 3;
-}
-
-/* Legend */
-.x-legend {
-  padding: var(--x-half) 0;
-  color: var(--x-grey);
-}
-.x-legend-title { grid-column: 3 / 9; }
-.x-legend-feed  { grid-column: 9 / 11; }
-.x-legend-time  { grid-column: 11 / 13; text-align: right; }
-
-/* Calendar & Cadence */
-.x-calendar {
-  display: grid;
-  grid-template-columns: repeat(7, 22px);
-  gap: var(--x-quarter);
-  width: max-content;
-}
-.x-calendar span { color: var(--x-grey); text-align: center; }
-.x-calendar button {
-  height: 22px;
-  font-variant-numeric: tabular-nums;
-  text-align: center;
-  color: var(--x-grey);
-  transition: transform var(--duration-press) var(--ease-out);
-}
-.x-calendar button:not(:disabled) {
-  color: var(--x-ink);
-  background: color-mix(in oklch, var(--x-grey) calc(var(--strength) * 0.5), var(--x-tone));
-}
-.x-calendar button[data-today] { font-weight: 500; }
-.x-calendar button:not(:disabled):focus-visible,
-.x-calendar button[aria-current="date"] {
-  color: var(--x-paper);
-  background: var(--x-ink);
-}
-.x-calendar button:not(:disabled):active { transform: scale(0.93); }
-@media (hover: hover) and (pointer: fine) {
-  .x-calendar button:not(:disabled):hover {
-    color: var(--x-paper);
-    background: var(--x-ink);
-  }
-}
-
-.x-cadence {
-  display: grid;
-  grid-auto-flow: column;
-  grid-template-rows: repeat(7, 9px);
-  grid-auto-columns: 9px;
-  gap: var(--x-cadence-gap);
-  width: max-content;
-}
-.x-cadence > * { background: var(--x-tone); }
-.x-cadence > [data-level="1"] { background: color-mix(in oklch, var(--c) 55%, var(--x-tone)); }
-.x-cadence > [data-level="2"] { background: color-mix(in oklch, var(--c) 70%, var(--x-tone)); }
-.x-cadence > [data-level="3"] { background: color-mix(in oklch, var(--c) 85%, var(--x-tone)); }
-.x-cadence > [data-level="4"] { background: var(--c); }
-.x-cadence > button:focus-visible { background: var(--x-ink); }
-@media (hover: hover) and (pointer: fine) {
-  .x-cadence > button:hover { background: var(--x-ink); }
-}
-
-/* Reader View prose specimen */
 .x-reader-sample {
   --x-read: 1.0625rem;
   --x-read-leading: 1.75rem;
@@ -900,24 +420,14 @@ button { cursor: pointer; text-align: start; }
 }
 .x-reader-sample[data-text="small"] { --x-read: 0.9375rem; --x-read-leading: 1.5625rem; }
 .x-reader-sample[data-text="large"] { --x-read: 1.1875rem; --x-read-leading: 1.9375rem; }
-.x-reader-title {
-  font: 500 var(--x-read) / var(--x-read-leading) 'Geist', ui-sans-serif, system-ui, sans-serif;
-  margin-bottom: calc(var(--x-read-leading) * 0.5);
-  text-wrap: balance;
-}
-.x-reader-excerpt {
-  font: 400 var(--x-read) / var(--x-read-leading) 'Geist', ui-sans-serif, system-ui, sans-serif;
-  color: var(--x-grey);
-  margin-bottom: calc(var(--x-read-leading) * 0.9);
-}
 .x-reader-p {
-  font: 400 var(--x-read) / var(--x-read-leading) 'Geist', ui-sans-serif, system-ui, sans-serif;
+  font: 400 var(--x-read) / var(--x-read-leading) 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
   margin-bottom: calc(var(--x-read-leading) * 0.7);
 }
 .x-reader-code {
   padding: var(--x-unit);
   background: var(--x-tone);
-  font-family: 'Geist Mono', ui-monospace, monospace;
+  font-family: 'Geist Mono Variable', ui-monospace, monospace;
   font-size: var(--x-size);
   line-height: var(--x-code-line);
 }
@@ -932,23 +442,12 @@ button { cursor: pointer; text-align: start; }
   opacity: 1;
 }
 
-@media (prefers-reduced-motion: reduce) {
-  :is(.x-row, .x-lane-item, .x-card)::after {
-    transform: none;
-    opacity: 0;
-    transition-property: opacity;
-  }
-  :is(.x-row, .x-lane-item, .x-card):is([data-saved], :has(.x-save[aria-pressed="true"]))::after {
-    opacity: 1;
-  }
-}
-
 /* Phone simulation inside stages */
 [data-viewport="phone"] .ds-stage .x-c-label,
 [data-viewport="phone"] .ds-stage .x-c-main,
 [data-viewport="phone"] .ds-stage .x-c-side,
 [data-viewport="phone"] .ds-stage .x-c-end,
-[data-viewport="phone"] .ds-stage .x-section-label,
+[data-viewport="phone"] .ds-stage .x-day-label,
 [data-viewport="phone"] .ds-stage .x-rows {
   grid-column: 1 / -1;
   text-align: left;
@@ -966,7 +465,7 @@ button { cursor: pointer; text-align: start; }
 }
 [data-viewport="phone"] .ds-stage .x-row .x-t,
 [data-viewport="phone"] .ds-stage .x-row .x-f { grid-column: 1 / -1; }
-[data-viewport="phone"] .ds-stage .x-row .x-d { display: none; }
+[data-viewport="phone"] .ds-stage .x-row:not(:has(.x-save[aria-pressed="true"])) .x-d { display: none; }
 [data-viewport="phone"] .ds-stage .x-cards-demo { grid-template-columns: 1fr; row-gap: calc(var(--x-unit) * 2); }
 [data-viewport="phone"] .ds-stage .x-cadence { --x-cadence-gap: 2px; }
 [data-viewport="phone"] .ds-stage .x-legend { display: none; }
@@ -996,7 +495,7 @@ button { cursor: pointer; text-align: start; }
 }
 </style>
 </head>
-<body>
+<body class="x">
 <div class="ds-shell" id="app" data-viewport="desktop" data-grid-overlay="off" data-reduced-motion="off">
   <aside class="ds-sidebar">
     <div class="ds-brand">
@@ -1126,8 +625,8 @@ button { cursor: pointer; text-align: start; }
               </div>
             </div>
 
-            <section class="x-section x-grid">
-              <h3 class="x-section-label">Today</h3>
+            <section class="x-day x-grid">
+              <h3 class="x-day-label">Today</h3>
               <div class="x-rows">
                 <div class="x-row">
                   <span class="x-t"><a href="#rows" class="x-title" data-page-link="rows">A small note on why warm greyscale reads better for long digests</a></span>
@@ -1541,7 +1040,7 @@ button { cursor: pointer; text-align: start; }
         <h1 class="ds-page-title">Actions &amp; Options</h1>
         <p class="ds-lead">
           Actions are ink words spaced 24px apart (<span class="x-mono">ActionRow</span>). Choices are grey words with
-          the chosen one in ink (<span class="x-mono">Options</span>, backed by Base UI <span class="x-mono">ToggleGroup</span>).
+          the chosen one in ink at weight 500, so it never rests on colour alone (<span class="x-mono">Options</span>, backed by Base UI <span class="x-mono">ToggleGroup</span>).
           Busy actions keep keyboard focus via <span class="x-mono">focusableWhenDisabled</span>.
         </p>
       </header>
@@ -1650,7 +1149,7 @@ button { cursor: pointer; text-align: start; }
         <h1 class="ds-page-title">Fields &amp; Forms</h1>
         <p class="ds-lead">
           All text inputs, textareas, and selects sit on <span class="x-mono">--x-tone</span>, deepen to
-          <span class="x-mono">--x-tone-deep</span> on focus, bleed 6px on each side, and switch to 16px on coarse
+          <span class="x-mono">--x-tone-deep</span> with a 1px ink underline on focus, bleed 6px on each side, and switch to 16px on coarse
           phones so iOS never zooms (ADR 0029). Rows holding a field automatically get <span class="x-mono">var(--x-half)</span>
           vertical breathing room so adjacent fields never touch.
         </p>
@@ -1734,8 +1233,8 @@ button { cursor: pointer; text-align: start; }
           <h2 class="ds-section-title">Digest &amp; Feed ItemRow</h2>
         </div>
         <div class="ds-stage">
-          <section class="x-section x-grid">
-            <h3 class="x-section-label">Today</h3>
+          <section class="x-day x-grid">
+            <h3 class="x-day-label">Today</h3>
             <div class="x-rows">
               <div class="x-row">
                 <span class="x-t"><a href="#rows" class="x-title">Default unsaved Feed Item (hover to reveal Save)</a></span>
@@ -1763,8 +1262,8 @@ button { cursor: pointer; text-align: start; }
           <h2 class="ds-section-title">Library Variant (No wash; unsave greys row for undo)</h2>
         </div>
         <div class="ds-stage x-library">
-          <section class="x-section x-grid">
-            <h3 class="x-section-label">November</h3>
+          <section class="x-day x-grid">
+            <h3 class="x-day-label">November</h3>
             <div class="x-rows">
               <div class="x-row">
                 <span class="x-t"><a href="#rows" class="x-title">Hover and click Saved to see the calm inline undo state</a></span>
@@ -1786,8 +1285,8 @@ button { cursor: pointer; text-align: start; }
           <h2 class="ds-section-title">Search Match &amp; FeedRow</h2>
         </div>
         <div class="ds-stage" style="display: grid; row-gap: calc(var(--x-unit) * 2);">
-          <section class="x-section x-grid">
-            <div class="x-section-label">
+          <section class="x-day x-grid">
+            <div class="x-day-label">
               <div><a href="#colors" class="x-feed" data-rhythm="weekly" data-page-link="colors">Dan Luu</a></div>
               <div class="x-grey">1 Feed Item</div>
             </div>
@@ -1802,8 +1301,8 @@ button { cursor: pointer; text-align: start; }
             </div>
           </section>
 
-          <section class="x-section x-grid">
-            <h3 class="x-section-label x-tinted" data-rhythm="daily">Daily</h3>
+          <section class="x-day x-grid">
+            <h3 class="x-day-label x-tinted" data-rhythm="daily">Daily</h3>
             <div class="x-rows">
               <div class="x-row">
                 <span class="x-t">

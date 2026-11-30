@@ -63,7 +63,7 @@ describe('the Library', () => {
     expect(api.requestsTo('PUT /api/library/3')).toHaveLength(1)
   })
 
-  it('says so when saving again fails, and keeps Save on offer', async () => {
+  it('says so through a status line that was already listening when saving again fails, and keeps Save on offer', async () => {
     stubApi()
       .on('GET /api/library', { body: LIBRARY })
       .on('DELETE /api/library/3', { body: { feedItemId: 3, saved: false, savedAt: null } })
@@ -72,9 +72,11 @@ describe('the Library', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Saved First light' }))
+    const listening = screen.getAllByRole('status')
     await user.click(await screen.findByRole('button', { name: 'Save First light' }))
 
-    expect(await screen.findByText('“First light” couldn’t be saved. Try once more.')).toBeDefined()
+    const said = await screen.findByText('“First light” couldn’t be saved. Try once more.')
+    expect(listening.some((region) => region.contains(said))).toBe(true)
     expect(screen.getByRole('button', { name: 'Save First light' })).toBeDefined()
   })
 

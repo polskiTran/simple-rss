@@ -58,7 +58,7 @@
   }
 
   & :where(a, button, input, textarea, select):focus-visible {
-    outline: none;
+    outline: var(--x-underline-thickness) solid transparent;
   }
 
   & ::selection {

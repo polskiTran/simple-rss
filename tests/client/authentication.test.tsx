@@ -329,17 +329,18 @@ describe('leaving the reader', () => {
     expect(await screen.findByRole('button', { name: 'Sign in' })).toBeDefined()
   })
 
-  it('stays signed in and says so when the server keeps the session', async () => {
+  it('stays signed in and says so through a status line that was already listening', async () => {
     stubApi().on('DELETE /api/auth/session', {
       status: 503,
       body: { error: { code: 'unavailable', message: 'Unavailable' } },
     })
     renderApp('/settings')
     await screen.findByRole('navigation', { name: 'Places' })
+    const listening = screen.getAllByRole('status')
 
     await press('Sign out')
 
-    expect(await screen.findByText('Couldn’t sign out. Try again in a moment.')).toBeDefined()
+    expect(listening).toContain(await screen.findByText('Couldn’t sign out. Try again in a moment.'))
     expect(screen.getByRole('navigation', { name: 'Places' })).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   })

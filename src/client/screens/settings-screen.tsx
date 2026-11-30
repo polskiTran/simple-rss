@@ -81,7 +81,7 @@ export function SettingsScreen({ onAccessChanged }: { onAccessChanged(status: Au
               {leaving ? 'Signing out' : 'Sign out'}
             </Action>
           </ActionRow>
-          {leaveFailure ? <InlineStatus>{leaveFailure}</InlineStatus> : null}
+          <InlineStatus message={leaveFailure} />
         </LedgerRow>
         {changing ? <PasswordForm onChanged={onAccessChanged} /> : null}
         <LedgerRow label="Version" mobile="side">
@@ -135,7 +135,7 @@ function Timezone() {
         options={timezoneOptions(held)}
         onChange={(event) => change(event.target.value)}
       />
-      {failure ? <InlineStatus>{failure}</InlineStatus> : null}
+      <InlineStatus message={failure} />
     </LedgerRow>
   )
 }
