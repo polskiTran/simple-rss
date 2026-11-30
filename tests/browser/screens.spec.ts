@@ -125,8 +125,13 @@ test.describe('the screens on a phone', () => {
     const name = await page.getByRole('heading', { level: 1, name: 'Field Notes' }).boundingBox()
     const refresh = await page.getByRole('button', { name: 'Refresh now' }).boundingBox()
     const edit = await page.getByRole('button', { name: 'Edit', exact: true }).boundingBox()
+    const editWord = await page.getByRole('button', { name: 'Edit', exact: true }).evaluate((button) => {
+      const range = document.createRange()
+      range.selectNodeContents(button)
+      return range.getBoundingClientRect().bottom
+    })
     expect(refresh?.y).toBe(edit?.y)
-    expect((edit?.y ?? 0) + (edit?.height ?? 0)).toBeLessThanOrEqual(name?.y ?? 0)
+    expect(editWord).toBeLessThanOrEqual(name?.y ?? 0)
 
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     const description = await page.getByRole('textbox', { name: 'Description' }).boundingBox()

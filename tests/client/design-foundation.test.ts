@@ -154,6 +154,12 @@ describe('scale', () => {
       }
     }
   })
+
+  it('presses every control by the one press scale', () => {
+    const presses = declarations('transform').filter((value) => value.startsWith('scale('))
+    expect(presses.length).toBeGreaterThan(0)
+    for (const value of presses) expect(value).toBe('scale(var(--scale-press))')
+  })
 })
 
 describe('shape', () => {

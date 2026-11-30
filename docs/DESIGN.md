@@ -196,7 +196,9 @@ The reading time keeps its line while the body loads, so nothing below it
 moves when the body arrives. The title, the summary as an excerpt in grey
 (three lines, or whole when no body could be read) and the body in the main
 columns, at most 66ch. A body that arrives after the screen opens fades in over
-240ms, rising 6px (only the fade under reduced motion); a waiting note shows
+240ms, rising 6px (only the fade under reduced motion), and its reading time and
+outline fade with it; a Feed Item opened or stepped to with its body already in
+hand appears at once, so `j` and `k` never replay a fade. A waiting note shows
 only after 400ms. With three or more headings, an outline on the right follows
 the reading position, the current heading in ink at weight 500; when the
 outline is taller than the screen it scrolls with a visible scrollbar. Next is
@@ -266,5 +268,5 @@ pressed. The day or month label sticks to the top on the page tone while its
 rows scroll under it, and the page keeps that much clear at its top when focus
 moves, so a focused row never sits hidden under the label. The Digest's and Library's ledger rows set their label in
 a 5.5rem column beside the choice, half a unit above and below, and each
-choice word and place is padded by half a unit so its tap target meets its
-neighbour's.
+choice word, place and action is padded by half a unit so its tap target meets its
+neighbour's, and words that wrap sit a unit apart so their targets meet line to line too.

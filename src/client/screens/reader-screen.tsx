@@ -149,6 +149,7 @@ function OpenReader({
   const stage = sourceState.kind === 'loading' ? sourceState.progress : undefined
   const [article, setArticle] = useState<HTMLElement | null>(null)
   const [contentAtOpen] = useState(shown?.content)
+  const arrived = shown !== undefined && shown.content !== contentAtOpen
   const excerptIsAll = failed && !shown
 
   const key = useEffectEvent((event: KeyboardEvent) => {
@@ -164,7 +165,7 @@ function OpenReader({
 
   const time = queue?.reading.displayTime
   return (
-    <article className="x-reader x-grid" data-text={textSize}>
+    <article className="x-reader x-grid" data-text={textSize} data-arrived={arrived ? '' : undefined}>
       <div className="x-reader-label">
         <div className="x-reader-group">
           <BackLink origin={origin} onBack={onBack} />
@@ -247,11 +248,7 @@ function OpenReader({
         <div ref={setArticle}>
           {shown ? (
             <Suspense fallback={null}>
-              <div
-                key={shown.source}
-                className="x-reader-body"
-                data-arrived={shown.content === contentAtOpen ? undefined : ''}
-              >
+              <div key={shown.source} className="x-reader-body">
                 <ArticleMarkdown markdown={shown.content.markdown} />
               </div>
             </Suspense>

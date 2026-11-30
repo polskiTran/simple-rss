@@ -58,7 +58,7 @@
   column-gap: calc(var(--x-unit) * 2);
 
   & > .x-action:not([aria-busy='true']):not([data-disabled]):active {
-    transform: scale(0.97);
+    transform: scale(var(--scale-press));
   }
 }
 
@@ -96,7 +96,7 @@
   }
 
   &:not([aria-disabled='true']):active {
-    transform: scale(0.97);
+    transform: scale(var(--scale-press));
   }
 
   @media (hover: hover) and (pointer: fine) {
@@ -288,6 +288,7 @@
   grid-column: 1 / 7;
   min-width: 0;
   overflow-wrap: anywhere;
+  text-wrap: pretty;
 }
 
 .x-f {
@@ -334,7 +335,7 @@
   }
 
   &:active {
-    transform: scale(0.97);
+    transform: scale(var(--scale-press));
   }
 }
 
@@ -464,7 +465,7 @@
     }
 
     &:not(:disabled):active {
-      transform: scale(0.93);
+      transform: scale(var(--scale-press));
     }
 
     @media (hover: hover) and (pointer: fine) {
@@ -587,9 +588,13 @@
     }
   }
 
-  .x :is(.x-opt, .x-place) {
+  .x :is(.x-opt, .x-place, .x-action) {
     margin: calc(-1 * var(--x-half));
     padding: var(--x-half);
+  }
+
+  .x :is(.x-words, .x-actions) {
+    row-gap: var(--x-unit);
   }
 
   .x .x-day {

@@ -14,7 +14,7 @@ same token, primitive and screen sheets rather than copying them.
 | Space | `--x-unit` (`12px`), `--x-quarter` (`3px`), `--x-half` / `--x-bleed` (`6px`), `--x-three-quarters` (`9px`) | Every spacing declaration uses tokens, never `px` literals. Toned surfaces bleed `--x-bleed` (`6px`) past their text on each side. |
 | Type | `--x-size` (`0.8125rem`), `--x-line` (`1.125rem`), `--x-read`, `--x-read-leading`, `--x-code-line` (`1.25rem`), `--x-size-field` (`16px`) | Geist everywhere; Geist Mono only inside `.article-body`. Weight 500 only for the current place, the chosen `Options` word, the current Contents heading, and the Reader View title. Never uppercase or small-caps. |
 | Colour | `--x-paper`, `--x-tone`, `--x-tone-deep`, `--x-ink`, `--x-grey`, `--x-wash`, `--x-wash-deep`, `--x-pink`, `--x-pink-ink` | OKLCH only, bound once with `light-dark()`. Ink ≥ 7:1, Grey ≥ 4.5:1, Rhythm names clamped to ≥ 4.5:1 on every ground. No borders, radii or shadows. |
-| Motion | `--duration-press` (`140ms`), `--duration-enter` (`240ms`), `--duration-exit` (`180ms`), `--delay-waiting` (`400ms`), `--ease-out`, `--ease-drawer` | Asymmetric timing (enter 240ms, exit 180ms). Never animate keyboard shortcuts (`/`, `j`, `k`, `Escape`). Under `prefers-reduced-motion: reduce`, spatial motion falls back to opacity fades or `0ms`. |
+| Motion | `--duration-press` (`140ms`), `--duration-enter` (`240ms`), `--duration-exit` (`180ms`), `--delay-waiting` (`400ms`), `--scale-press` (`0.96`), `--ease-out`, `--ease-drawer` | Asymmetric timing (enter 240ms, exit 180ms). Every pressable shrinks by `--scale-press` and nothing else; a pressed word must be `inline-block` or a flex item, since `transform` skips inline boxes. Never animate keyboard shortcuts (`/`, `j`, `k`, `Escape`). Under `prefers-reduced-motion: reduce`, spatial motion falls back to opacity fades or `0ms`. |
 
 ## Primitive Inventory (`src/client/ui/index.ts`)
 
@@ -23,7 +23,7 @@ by `tests/client/design-foundation.test.ts`.
 
 | Export | Purpose | Notes & Mobile (`≤ 760px`) |
 | --- | --- | --- |
-| `Action` | Primary ink (or grey) button wrapping Base UI `Button` | Defaults `focusableWhenDisabled` to `true`; supports `busy` (`aria-busy` + disabled grey) and `:active` feedback inside `ActionRow`. |
+| `Action` | Primary ink (or grey) button wrapping Base UI `Button` | Defaults `focusableWhenDisabled` to `true`; supports `busy` (`aria-busy` + disabled grey) and `:active` feedback inside `ActionRow`; pads tap targets on mobile. |
 | `ActionLink` | Navigation or download link styled as an ink action word | Uses `RoutedLink` when `onNavigate` is passed, or `<a download>` for exports. |
 | `ActionRow` | Horizontal group of adjacent actions | Enforces `24px` (`calc(var(--x-unit) * 2)`) column gap; never hand-space actions with spaces or `\u2003`. |
 | `FileAction` | Native file picker presented as an action word | Visually hidden `<input type="file">` inside an underline-on-focus `<label>`. |
