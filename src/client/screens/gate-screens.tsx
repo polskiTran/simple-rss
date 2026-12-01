@@ -4,12 +4,16 @@ import { ApiError, claimInstallation, signIn } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
 import type { Gate } from '../authentication.js'
 import { afterEdit, describeFailure, type Feedback, noteOf, reasonOn, reasonToHold } from '../password-failure.js'
-import { Action, Ledger, LedgerRow, PasswordField, SubmitRow } from '../ui/index.js'
+import { playRefusal } from '../motion.js'
+import { Action, ActionRow, PasswordField, SubmitRow } from '../ui/index.js'
 
 export function GateScreen({ gate }: { readonly gate: Gate }) {
   return (
-    <main className="x x-page x-gate">
-      <Ledger>{screenFor(gate)}</Ledger>
+    <main className="x x-page">
+      <div className={gate.access.kind === 'checking' ? 'x-gate-column x-waiting' : 'x-gate-column'}>
+        <p className="x-gate-mark">simple</p>
+        {screenFor(gate)}
+      </div>
     </main>
   )
 }
@@ -18,11 +22,9 @@ function screenFor(gate: Gate) {
   switch (gate.access.kind) {
     case 'checking':
       return (
-        <LedgerRow label={<span className="x-waiting">simple</span>}>
-          <span className="x-grey x-waiting" role="status">
-            Opening simple
-          </span>
-        </LedgerRow>
+        <p className="x-grey" role="status">
+          Opening simple
+        </p>
       )
     case 'unreachable':
     case 'unavailable':
@@ -42,21 +44,19 @@ function Unanswered({ kind, onRetry }: { readonly kind: 'unreachable' | 'unavail
   const [retrying, startRetry] = useTransition()
   return (
     <>
-      <LedgerRow label="simple">
-        <h1>{title}</h1>
-      </LedgerRow>
-      <LedgerRow label="">
-        <p className="x-grey">
-          {kind === 'unreachable'
-            ? 'Check the connection. simple retries once it’s back.'
-            : 'Its server answered with an error. simple keeps retrying.'}
-        </p>
-      </LedgerRow>
-      <LedgerRow label="">
-        <Action busy={retrying} onClick={() => startRetry(onRetry)}>
-          {retrying ? 'Retrying' : 'Retry'}
-        </Action>
-      </LedgerRow>
+      <h1 className="x-grey">{title}</h1>
+      <p className="x-grey">
+        {kind === 'unreachable'
+          ? 'Check the connection. simple retries once it’s back.'
+          : 'Its server answered with an error. simple keeps retrying.'}
+      </p>
+      <div className="x-gate-body">
+        <ActionRow>
+          <Action busy={retrying} onClick={() => startRetry(onRetry)}>
+            {retrying ? 'Retrying' : 'Retry'}
+          </Action>
+        </ActionRow>
+      </div>
     </>
   )
 }
@@ -71,6 +71,7 @@ function SignIn({ onSignedIn }: { onSignedIn(status: AuthStatus): void }) {
   const refuse = (reason: string) => {
     setFeedback({ field: 'password', reason })
     input.current?.focus()
+    playRefusal(input.current?.parentElement ?? null)
   }
 
   const submit = (event: FormEvent) => {
@@ -93,26 +94,27 @@ function SignIn({ onSignedIn }: { onSignedIn(status: AuthStatus): void }) {
   }
 
   return (
-    <form aria-label="Sign in" noValidate onSubmit={submit}>
-      <LedgerRow label="simple">
-        <h1>Sign in</h1>
-      </LedgerRow>
-      <PasswordField
-        ref={input}
-        label="Password"
-        value={password}
-        autoComplete="current-password"
-        focused
-        reason={reasonOn(feedback, 'password')}
-        onChange={(value) => {
-          setPassword(value)
-          setFeedback(afterEdit)
-        }}
-      />
-      <SubmitRow busy={signingIn} note={noteOf(feedback)}>
-        {signingIn ? 'Signing in' : 'Sign in'}
-      </SubmitRow>
-    </form>
+    <>
+      <h1 className="x-grey">Enter the password for this installation.</h1>
+      <form aria-label="Sign in" className="x-gate-body" noValidate onSubmit={submit}>
+        <PasswordField
+          ref={input}
+          label="Password"
+          value={password}
+          autoComplete="current-password"
+          focused
+          layout="column"
+          reason={reasonOn(feedback, 'password')}
+          onChange={(value) => {
+            setPassword(value)
+            setFeedback(afterEdit)
+          }}
+        />
+        <SubmitRow busy={signingIn} note={noteOf(feedback)} layout="column">
+          {signingIn ? 'Signing in' : 'Sign in'}
+        </SubmitRow>
+      </form>
+    </>
   )
 }
 
@@ -132,6 +134,7 @@ function SetUp({ onClaimed, onAlreadyClaimed }: { onClaimed(status: AuthStatus):
   const refuse = (field: SetupField, reason: string) => {
     setFeedback({ field, reason })
     inputs[field].current?.focus()
+    playRefusal(inputs[field].current?.parentElement ?? null)
   }
 
   const submit = (event: FormEvent) => {
@@ -170,6 +173,7 @@ function SetUp({ onClaimed, onAlreadyClaimed }: { onClaimed(status: AuthStatus):
       value={values[name]}
       autoComplete={autoComplete}
       focused={name === 'secret'}
+      layout="column"
       reason={reasonOn(feedback, name)}
       onChange={(value) => {
         setValues((current) => ({ ...current, [name]: value }))
@@ -179,21 +183,16 @@ function SetUp({ onClaimed, onAlreadyClaimed }: { onClaimed(status: AuthStatus):
   )
 
   return (
-    <form aria-label="Claim this installation" noValidate onSubmit={submit}>
-      <LedgerRow label="simple">
-        <h1>Set up simple</h1>
-      </LedgerRow>
-      <LedgerRow label="">
-        <p className="x-grey">
-          This installation has no user yet. Claim it with the setup secret it was deployed with.
-        </p>
-      </LedgerRow>
-      {field('secret', 'Setup secret', 'off')}
-      {field('password', 'Password', 'new-password')}
-      {field('confirmation', 'Confirm password', 'new-password')}
-      <SubmitRow busy={claiming} note={noteOf(feedback)}>
-        {claiming ? 'Claiming' : 'Claim installation'}
-      </SubmitRow>
-    </form>
+    <>
+      <h1 className="x-grey">Claim this installation with the setup secret it was deployed with.</h1>
+      <form aria-label="Claim this installation" className="x-gate-body" noValidate onSubmit={submit}>
+        {field('secret', 'Setup secret', 'off')}
+        {field('password', 'Password', 'new-password')}
+        {field('confirmation', 'Confirm password', 'new-password')}
+        <SubmitRow busy={claiming} note={noteOf(feedback)} layout="column">
+          {claiming ? 'Claiming' : 'Claim installation'}
+        </SubmitRow>
+      </form>
+    </>
   )
 }

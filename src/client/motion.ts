@@ -117,3 +117,19 @@ export function playArrivals(days: readonly Element[]) {
     })
   })
 }
+
+export function playRefusal(field: HTMLElement | null) {
+  if (!field || reduced()) return
+  cancelMotion(field)
+  field.animate(
+    [
+      { transform: 'none' },
+      { transform: 'translateX(-6px)' },
+      { transform: 'translateX(5px)' },
+      { transform: 'translateX(-3px)' },
+      { transform: 'translateX(1px)' },
+      { transform: 'none' },
+    ],
+    { duration: duration('--duration-enter'), easing: token('--ease-out') },
+  )
+}

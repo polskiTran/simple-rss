@@ -32,8 +32,8 @@ by `tests/client/design-foundation.test.ts`.
 | `TextField` | Single-line toned input (text, url, search, password) | Bleeds `--x-bleed` horizontally; focus deepens to `--x-tone-deep` with a 1px ink foot; sets `16px` on coarse phones (ADR 0029). |
 | `TextArea` | Multi-line toned input with `field-sizing: content` | Shares `.x-field` tone and focus-deepening contract. |
 | `SelectField` | Native `<select>` on `--x-tone` | Same focus foot as `TextField`. Used for Timezone; keeps native mobile picker and `16px` phone sizing. |
-| `PasswordField` | Labelled password `LedgerRow` with `Show`/`Hide` and refusal line | Shared verbatim by Sign in, Set up, and Change password. |
-| `SubmitRow` | `LedgerRow` with busy-aware submit `Action` and `role="status"` note | Paired with `PasswordField` in authentication and password forms. |
+| `PasswordField` | Labelled password field with `Show`/`Hide` and refusal line | `layout="ledger"` (default) is a `LedgerRow`, used by Change password; `layout="column"` is one toned bar of label, input and toggle, used by Sign in and Set up; it sits in a three-track grid (`max-content 1fr max-content`) and takes those tracks through `subgrid`, so stacked bars share a label column. The toggle stacks both words in one `.x-reveal` cell, so it keeps the wider width and the field never resizes. |
+| `SubmitRow` | Busy-aware submit `Action` with a `role="status"` note | Takes the same `layout` as `PasswordField` it is paired with. |
 | `Ledger` | `<header className="x-ledger">` top control/metadata block | Spaced `60px` (`5u`) on desktop, `36px` (`3u`) on mobile. |
 | `LedgerRow` | Twelve-column label / main / side / end / actions ledger row | Pass `mobile="side"` for compact `5.5rem 1fr` phone rows; `end` hides on mobile while `actions` stays visible below; rows containing fields automatically pad `var(--x-half)`. |
 | `Section` | Twelve-column sticky-labelled group (`x-day x-grid`) | Used for Digest days, Library months/Feeds, Feeds Rhythms, Feed days, and Search groups. |

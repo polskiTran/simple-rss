@@ -1212,7 +1212,7 @@ button { cursor: pointer; text-align: start; }
               <div class="x-c-main">
                 <span class="x-gate-control">
                   <input id="f-pass" class="x-field" type="password" placeholder="Enter password" autocomplete="off">
-                  <button type="button" class="x-action" id="f-pass-toggle">Show</button>
+                  <button type="button" class="x-action" id="f-pass-toggle"><span class="x-reveal"><span>Show</span><span aria-hidden="true">Hide</span></span></button>
                 </span>
                 <p class="x-gate-reason" id="f-pass-reason" hidden></p>
               </div>
@@ -1227,6 +1227,41 @@ button { cursor: pointer; text-align: start; }
               </div>
             </div>
           </form>
+        </div>
+      </section>
+
+      <section class="ds-section">
+        <div class="ds-section-head">
+          <h2 class="ds-section-title">Gate Column Specimen</h2>
+          <span class="x-grey">PasswordField and SubmitRow with layout="column": one toned bar per field, labels share a column through subgrid</span>
+        </div>
+        <div class="ds-stage">
+          <div class="x-gate-column" style="margin-top: 0">
+            <p class="x-gate-mark">simple</p>
+            <h2 class="x-grey">Claim this installation with the setup secret it was deployed with.</h2>
+            <form class="x-gate-body" id="gate-form" novalidate>
+              <div class="x-column-field">
+                <label class="x-grey" for="g-secret">Setup secret</label>
+                <input id="g-secret" class="x-field" type="password" autocomplete="off">
+                <button type="button" class="x-action x-grey" data-reveal="g-secret"><span class="x-reveal"><span>Show</span><span aria-hidden="true">Hide</span></span></button>
+              </div>
+              <p class="x-gate-reason" id="g-secret-reason" hidden></p>
+              <div class="x-column-field">
+                <label class="x-grey" for="g-pass">Password</label>
+                <input id="g-pass" class="x-field" type="password" autocomplete="off">
+                <button type="button" class="x-action x-grey" data-reveal="g-pass"><span class="x-reveal"><span>Show</span><span aria-hidden="true">Hide</span></span></button>
+              </div>
+              <div class="x-column-field">
+                <label class="x-grey" for="g-confirm">Confirm password</label>
+                <input id="g-confirm" class="x-field" type="password" autocomplete="off">
+                <button type="button" class="x-action x-grey" data-reveal="g-confirm"><span class="x-reveal"><span>Show</span><span aria-hidden="true">Hide</span></span></button>
+              </div>
+              <div class="x-column-submit">
+                <button type="submit" class="x-action">Claim installation</button>
+                <p role="status"></p>
+              </div>
+            </form>
+          </div>
         </div>
       </section>
     </article>
@@ -1743,10 +1778,35 @@ const passReason = document.getElementById('f-pass-reason')
 passToggle?.addEventListener('click', () => {
   const shown = passInput.type === 'text'
   passInput.type = shown ? 'password' : 'text'
-  passToggle.textContent = shown ? 'Show' : 'Hide'
+  const [show, hide] = passToggle.querySelectorAll('.x-reveal > span')
+  ;(shown ? hide : show).setAttribute('aria-hidden', 'true')
+  ;(shown ? show : hide).removeAttribute('aria-hidden')
 })
 passInput?.addEventListener('input', () => {
   passReason.hidden = true
+})
+for (const toggle of document.querySelectorAll('[data-reveal]')) {
+  toggle.addEventListener('click', () => {
+    const input = document.getElementById(toggle.dataset.reveal)
+    const shown = input.type === 'text'
+    input.type = shown ? 'password' : 'text'
+    const [show, hide] = toggle.querySelectorAll('.x-reveal > span')
+    ;(shown ? hide : show).setAttribute('aria-hidden', 'true')
+    ;(shown ? show : hide).removeAttribute('aria-hidden')
+  })
+}
+const gateSecret = document.getElementById('g-secret')
+const gateReason = document.getElementById('g-secret-reason')
+gateSecret?.addEventListener('input', () => {
+  gateReason.hidden = true
+})
+document.getElementById('gate-form')?.addEventListener('submit', (e) => {
+  e.preventDefault()
+  if (gateSecret.value === '') {
+    gateReason.textContent = 'Enter the setup secret this installation was deployed with.'
+    gateReason.hidden = false
+    gateSecret.focus()
+  }
 })
 document.getElementById('demo-form')?.addEventListener('submit', (e) => {
   e.preventDefault()

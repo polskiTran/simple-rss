@@ -778,13 +778,24 @@
   row-gap: var(--x-quarter);
 }
 
-.x-gate {
-  & h1 {
-    font-weight: 500;
-  }
+.x-gate-column {
+  width: min(100%, calc(var(--x-unit) * 28));
+  margin: max(0%, calc(38dvh - var(--x-unit) * 8)) auto 0;
+}
 
-  & .x-ledger-row {
-    padding-block: var(--x-half);
+.x-gate-mark {
+  font-weight: 500;
+}
+
+.x-gate-body {
+  display: grid;
+  grid-template-columns: max-content minmax(0, 1fr) max-content;
+  column-gap: var(--x-unit);
+  row-gap: var(--x-quarter);
+  margin-top: calc(var(--x-unit) * 2);
+
+  & > * {
+    grid-column: 1 / -1;
   }
 }
 

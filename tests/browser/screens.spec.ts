@@ -52,6 +52,12 @@ test.describe('the screens and the top bar', () => {
     await form.getByRole('button', { name: 'Sign in' }).click()
     await expect(form.getByText('That password isn’t right. Passwords are case-sensitive.')).toBeVisible()
 
+    const field = form.getByLabel('Password', { exact: true })
+    const width = (await field.boundingBox())?.width
+    await form.getByRole('button', { name: 'Show password' }).click()
+    await expect(form.getByRole('button', { name: 'Hide password' })).toBeVisible()
+    expect((await field.boundingBox())?.width).toBe(width)
+
     await form.getByLabel('Password', { exact: true }).fill(USER_PASSWORD)
     await form.getByRole('button', { name: 'Sign in' }).click()
     await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()

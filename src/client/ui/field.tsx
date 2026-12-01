@@ -35,12 +35,15 @@ export function SelectField({
   )
 }
 
+type FormLayout = 'ledger' | 'column'
+
 export function PasswordField({
   label,
   value,
   autoComplete,
   focused,
   reason,
+  layout = 'ledger',
   ref,
   onChange,
 }: {
@@ -49,36 +52,61 @@ export function PasswordField({
   readonly autoComplete: string
   readonly focused: boolean
   readonly reason: string | undefined
+  readonly layout?: FormLayout
   readonly ref: Ref<HTMLInputElement>
   onChange(value: string): void
 }) {
   const id = useId()
   const [revealed, setRevealed] = useState(false)
+  const input = (
+    <TextField
+      ref={ref}
+      id={id}
+      type={revealed ? 'text' : 'password'}
+      value={value}
+      autoComplete={autoComplete}
+      spellCheck={false}
+      autoFocus={focused}
+      aria-invalid={reason ? true : undefined}
+      aria-describedby={reason ? `${id}-reason` : undefined}
+      onChange={(event) => onChange(event.target.value)}
+    />
+  )
+  const reveal = (
+    <Action tone="grey" onClick={() => setRevealed((shown) => !shown)}>
+      <span className="x-reveal">
+        <span aria-hidden={revealed || undefined}>Show</span>
+        <span aria-hidden={!revealed || undefined}>Hide</span>
+      </span>
+      <span className="visually-hidden"> {label.toLowerCase()}</span>
+    </Action>
+  )
+  const why = reason ? (
+    <p className="x-gate-reason" id={`${id}-reason`}>
+      {reason}
+    </p>
+  ) : null
+  if (layout === 'column') {
+    return (
+      <>
+        <div className="x-column-field">
+          <label className="x-grey" htmlFor={id}>
+            {label}
+          </label>
+          {input}
+          {reveal}
+        </div>
+        {why}
+      </>
+    )
+  }
   return (
     <LedgerRow label={<label htmlFor={id}>{label}</label>}>
       <span className="x-gate-control">
-        <TextField
-          ref={ref}
-          id={id}
-          type={revealed ? 'text' : 'password'}
-          value={value}
-          autoComplete={autoComplete}
-          spellCheck={false}
-          autoFocus={focused}
-          aria-invalid={reason ? true : undefined}
-          aria-describedby={reason ? `${id}-reason` : undefined}
-          onChange={(event) => onChange(event.target.value)}
-        />
-        <Action tone="grey" onClick={() => setRevealed((shown) => !shown)}>
-          {revealed ? 'Hide' : 'Show'}
-          <span className="visually-hidden"> {label.toLowerCase()}</span>
-        </Action>
+        {input}
+        {reveal}
       </span>
-      {reason ? (
-        <p className="x-gate-reason" id={`${id}-reason`}>
-          {reason}
-        </p>
-      ) : null}
+      {why}
     </LedgerRow>
   )
 }
@@ -86,18 +114,22 @@ export function PasswordField({
 export function SubmitRow({
   busy,
   note,
+  layout = 'ledger',
   children,
 }: {
   readonly busy: boolean
   readonly note: string
+  readonly layout?: FormLayout
   readonly children: string
 }) {
-  return (
-    <LedgerRow label="">
+  const submit = (
+    <>
       <Action type="submit" busy={busy}>
         {children}
       </Action>
       <p role="status">{note}</p>
-    </LedgerRow>
+    </>
   )
+  if (layout === 'column') return <div className="x-column-submit">{submit}</div>
+  return <LedgerRow label="">{submit}</LedgerRow>
 }

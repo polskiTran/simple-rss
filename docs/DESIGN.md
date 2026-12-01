@@ -65,12 +65,18 @@ ship, and a change that improves the product changes both.
 
 ## Sign-in and setup
 
-Before the access gate opens there is no top bar, only a ledger under the name
-simple: Sign in, with a Password line; or Set up simple, with Setup secret,
-Password and Confirm password lines and the reason it is needed. Each line has
-a grey Show beside it. A refused line says why under itself and takes focus;
-anything else is said beside the submit word. While simple is opening the
-ledger says so, from 400ms on, so a quick opening shows only paper.
+Before the access gate opens there is no top bar and no ledger, only one
+column of `28u` held at the optical centre of the page. It opens with the name
+simple in weight 500 and, directly under it in grey, the heading that says what
+to do: Enter the password for this installation; Claim this installation with
+the setup secret it was deployed with; or Can't reach simple and why, with
+Retry. Each field is one toned bar holding its grey label, the input and a grey
+Show that keeps the width of Hide, and the labels of stacked bars share one
+column. The submit word is the only Sign in or Claim installation on the
+screen. A refused field says why under its bar, takes focus and shakes once
+(not under reduced motion); anything else is said under the submit word. While
+simple is opening the column says so, from 400ms on, so a quick opening shows
+only paper.
 
 ## Top bar
 
