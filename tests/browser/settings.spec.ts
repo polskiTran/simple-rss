@@ -40,3 +40,34 @@ test.describe('Settings on the narrowest phone', () => {
     await expectTimezoneInsideThePage(page, installation)
   })
 })
+
+test.describe('Appearance on reload', () => {
+  test.use({ colorScheme: 'light' })
+
+  test('paints the chosen Theme before the app arrives, within the content policy', async ({ page, installation }) => {
+    const refused: string[] = []
+    page.on('console', (message) => {
+      if (message.type() === 'error' && /Content Security Policy/.test(message.text())) refused.push(message.text())
+    })
+    await claim(page, installation.url)
+    await goTo(page, 'Settings')
+    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).click()
+
+    const app = Promise.withResolvers<void>()
+    await page.route('**/assets/index-*.js', async (route) => {
+      await app.promise
+      await route.continue()
+    })
+    await page.reload({ waitUntil: 'commit' })
+    await page.waitForFunction(() => document.body !== null)
+    const before = await page.evaluate(() => ({
+      appearance: document.documentElement.dataset.appearance,
+      rendered: document.getElementById('root')?.childElementCount ?? 0,
+      scheme: getComputedStyle(document.documentElement).colorScheme,
+    }))
+    app.resolve()
+
+    expect(before).toEqual({ appearance: 'dark', rendered: 0, scheme: 'dark' })
+    expect(refused).toEqual([])
+  })
+})

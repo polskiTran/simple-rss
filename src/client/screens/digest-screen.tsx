@@ -120,14 +120,24 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
       ) : (
         'Nothing on or before this day.'
       )
-    ) : ready ? null : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
+    ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
       <LoadFailure subject="The Digest" kind={state.kind} onRetry={retry} />
-    ) : (
-      <span className="x-grey">Loading the Digest</span>
+    ) : null
+
+  if (!ready && !notice) {
+    return (
+      <div key="waiting" className="x-digest">
+        <Ledger>
+          <LedgerRow label="" mobile="side">
+            <span className="x-grey x-waiting">Loading the Digest</span>
+          </LedgerRow>
+        </Ledger>
+      </div>
     )
+  }
 
   return (
-    <div className="x-digest">
+    <div className="x-digest x-lands">
       <Ledger>
         <h1 className="visually-hidden">Digest</h1>
         {notice ? (

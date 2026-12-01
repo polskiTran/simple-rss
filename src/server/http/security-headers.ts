@@ -2,7 +2,7 @@ import type { MiddlewareHandler } from 'hono'
 
 const CONTENT_SECURITY_POLICY = [
   "default-src 'self'",
-  "script-src 'self'",
+  "script-src 'self' 'sha256-5aTQf1h7teaRbE8Ah8lctvrCWEpUA8hDDi9VavrBips='",
   "style-src 'self'",
   "img-src 'self' data:",
   "font-src 'self'",

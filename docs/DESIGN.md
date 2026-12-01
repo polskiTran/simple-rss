@@ -53,7 +53,15 @@ ship, and a change that improves the product changes both.
   left over 180ms, both on `--ease-drawer` (a `transform: scaleX()` transition, so a
   second click reverses it from where it stands); it follows the Save word's
   pressed state, so it moves before the Library answers and draws back if the
-  save fails. Under reduced motion it fades instead. Dark follows Appearance through `light-dark()`.
+  save fails. Under reduced motion it fades instead. Dark follows Appearance through `light-dark()`,
+  and a chosen Theme is in place before the first paint of a reload (ADR 0036).
+- **Moving between screens.** A screen changes the moment it is asked for and
+  never waits for its content. What it loads fades in where it lands over
+  240ms: the Digest as a whole (its options, days and legend together, never a
+  row that later leaves), the Library and a Feed's Feed Items the first time
+  they arrive, and the Reader View as below (ADR 0035). A note that something
+  is loading shows only from 400ms on. The page is paper from the first frame. A screen come back to
+  is scrolled to where it was left in the same frame its content lands.
 
 ## Sign-in and setup
 
@@ -62,8 +70,7 @@ simple: Sign in, with a Password line; or Set up simple, with Setup secret,
 Password and Confirm password lines and the reason it is needed. Each line has
 a grey Show beside it. A refused line says why under itself and takes focus;
 anything else is said beside the submit word. While simple is opening the
-ledger says so, and when its server does not answer it says which way, with
-Retry.
+ledger says so, from 400ms on, so a quick opening shows only paper.
 
 ## Top bar
 
@@ -195,10 +202,14 @@ own line half a unit apart; and how far read, which updates as the page grows.
 The reading time keeps its line while the body loads, so nothing below it
 moves when the body arrives. The title, the summary as an excerpt in grey
 (three lines, or whole when no body could be read) and the body in the main
-columns, at most 66ch. A body that arrives after the screen opens fades in over
-240ms, rising 6px (only the fade under reduced motion), and its reading time and
-outline fade with it; a Feed Item opened or stepped to with its body already in
-hand appears at once, so `j` and `k` never replay a fade. A waiting note shows
+columns, at most 66ch. Opening the Reader View shows the way back at once;
+when the Feed Item arrives, the title, excerpt and body fade in over 240ms,
+rising 6px, and the rest of the label, the outline and Next fade with them
+(only the fade under reduced motion). A body that arrives later, from the
+Original webpage, fades in the same way with its reading time and outline.
+Stepping with Next, `j` or `k` keeps the Feed Item on show until the next one
+answers, then swaps it in without a fade, already at the top, and Next keeps
+its place throughout, so `j` and `k` never replay a fade. A waiting note shows
 only after 400ms. With three or more headings, an outline on the right follows
 the reading position, the current heading in ink at weight 500; when the
 outline is taller than the screen it scrolls with a visible scrollbar. Next is

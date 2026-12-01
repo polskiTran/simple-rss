@@ -265,6 +265,7 @@ export function useNavigation(): Navigation {
   const goingBack = useRef(false)
 
   useEffect(() => {
+    window.history.scrollRestoration = 'manual'
     const onPopState = () => {
       goingBack.current = false
       setLocation(currentLocation())

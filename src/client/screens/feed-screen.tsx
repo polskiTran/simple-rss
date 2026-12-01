@@ -297,7 +297,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
       ) : days.size === 0 ? (
         <Notice grey>Nothing retained from this Feed yet.</Notice>
       ) : (
-        <div className="x-plain x-feed-items">
+        <div className="x-plain x-feed-items x-lands">
           {[...days].map(([date, dayItems]) => (
             <Section key={date} id={dayAnchor(date)} label={dayTitle(date, today)}>
               {dayItems.map((item) => (

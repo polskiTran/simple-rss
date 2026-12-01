@@ -1,9 +1,26 @@
+import { createHash } from 'node:crypto'
+import { readFile } from 'node:fs/promises'
 import { describe, expect, it } from 'vitest'
 import { startTestService } from '../../support/service-harness.js'
 
 const CLIENT = 'tests/fixtures/client'
 
 describe('serving the built client', () => {
+  it('lets the shell run exactly its own inline scripts, by hash', async () => {
+    const service = await startTestService({ clientDir: CLIENT })
+    const shell = await readFile('src/client/index.html', 'utf8')
+    const inline = [...shell.matchAll(/<script>([^<]*)<\/script>/g)].map(([, body = '']) => body)
+
+    const policy = (await service.fetch('/')).headers.get('content-security-policy') ?? ''
+    const scriptSrc = policy.split('; ').find((directive) => directive.startsWith('script-src')) ?? ''
+
+    expect(inline).not.toHaveLength(0)
+    for (const body of inline) {
+      expect(scriptSrc).toContain(`'sha256-${createHash('sha256').update(body).digest('base64')}'`)
+    }
+    expect(scriptSrc).not.toContain("'unsafe-inline'")
+  })
+
   it('serves index.html at the root', async () => {
     const service = await startTestService({ clientDir: CLIENT })
 

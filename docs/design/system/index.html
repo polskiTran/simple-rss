@@ -976,6 +976,7 @@ button { cursor: pointer; text-align: start; }
           Motion is rare, asymmetric (enter 240ms, exit 180ms), interruptible, and never runs on keyboard shortcuts
           (<span class="x-mono">/</span>, <span class="x-mono">j</span>, <span class="x-mono">k</span>, <span class="x-mono">Escape</span>).
           Under <span class="x-mono">prefers-reduced-motion: reduce</span>, spatial motion drops to opacity fades only.
+          A screen changes the moment it is asked for and never waits for its content; what it loads fades in where it lands.
         </p>
       </header>
 
@@ -1015,6 +1016,17 @@ button { cursor: pointer; text-align: start; }
               </div>
             </div>
           </div>
+
+          <div>
+            <div class="x-grey" style="margin-bottom: var(--x-half);">3. Content lands — the screen opens at once; <span class="x-mono">x-waiting</span> shows its note only after 400ms, and <span class="x-mono">x-lands</span> fades the content in over 240ms <span class="x-mono">--ease-out</span></div>
+            <div style="display: grid; row-gap: var(--x-half);">
+              <span class="x-actions">
+                <button type="button" class="x-action" data-land="150">Quick answer (150ms)</button>
+                <button type="button" class="x-action" data-land="900">Slow answer (900ms)</button>
+              </span>
+              <div id="motion-land" class="ds-stage-toned" style="min-height: calc(var(--x-line) * 2);"></div>
+            </div>
+          </div>
         </div>
       </section>
 
@@ -1024,12 +1036,14 @@ button { cursor: pointer; text-align: start; }
         </div>
         <div class="ds-spec">
           <div class="ds-spec-row ds-spec-head"><span>Token / Surface</span><span>Value</span><span>Rule</span></div>
-          <div class="ds-spec-row"><span class="x-mono">--duration-press</span><span class="x-mono">140ms</span><span class="x-grey">Immediate <span class="x-mono">:active</span> scale(0.97) tactile feedback</span></div>
+          <div class="ds-spec-row"><span class="x-mono">--duration-press</span><span class="x-mono">140ms</span><span class="x-grey">Immediate <span class="x-mono">:active</span> scale(<span class="x-mono">--scale-press</span>, 0.96) tactile feedback</span></div>
           <div class="ds-spec-row"><span class="x-mono">--duration-enter</span><span class="x-mono">240ms</span><span class="x-grey">Unfold, Save wash sweep, Day change, Reader arrival</span></div>
+          <div class="ds-spec-row"><span class="x-mono">--delay-waiting</span><span class="x-mono">400ms</span><span class="x-grey"><span class="x-mono">x-waiting</span>: a loading note shows only past this, so a quick load shows paper, then content</span></div>
+          <div class="ds-spec-row"><span>Content landing</span><span class="x-mono">240ms opacity</span><span class="x-grey"><span class="x-mono">x-lands</span> on the Digest, the Library and a Feed's Feed Items; the Reader View's title, excerpt and body also rise 6px (ADR 0035)</span></div>
           <div class="ds-spec-row"><span class="x-mono">--duration-exit</span><span class="x-mono">180ms</span><span class="x-grey">Fold close, Unsave wash retreat (exits faster than enters)</span></div>
           <div class="ds-spec-row"><span class="x-mono">--ease-out</span><span class="x-mono">cubic-bezier(0.23, 1, 0.32, 1)</span><span class="x-grey">Opacity, day shifts, presses, arrivals</span></div>
           <div class="ds-spec-row"><span class="x-mono">--ease-drawer</span><span class="x-mono">cubic-bezier(0.2, 0, 0, 1)</span><span class="x-grey">Long-travel height folds &amp; full-row saved wash sweeps</span></div>
-          <div class="ds-spec-row"><span>Keyboard actions</span><span class="x-mono">0ms (none)</span><span class="x-grey"><span class="x-mono">/</span> search focus, <span class="x-mono">j</span>/<span class="x-mono">k</span> Reader step, <span class="x-mono">Escape</span> back</span></div>
+          <div class="ds-spec-row"><span>Keyboard actions</span><span class="x-mono">0ms (none)</span><span class="x-grey"><span class="x-mono">/</span> search focus, <span class="x-mono">j</span>/<span class="x-mono">k</span> Reader step (holds the Feed Item until the next answers, then swaps), <span class="x-mono">Escape</span> back</span></div>
         </div>
       </section>
     </article>
@@ -1704,6 +1718,24 @@ function playDayShift(dir) {
 }
 document.getElementById('motion-older')?.addEventListener('click', () => playDayShift('older'))
 document.getElementById('motion-newer')?.addEventListener('click', () => playDayShift('newer'))
+
+let landing = 0
+for (const button of document.querySelectorAll('[data-land]')) {
+  button.addEventListener('click', () => {
+    const stage = document.getElementById('motion-land')
+    const load = ++landing
+    stage.replaceChildren(Object.assign(document.createElement('span'), { className: 'x-grey x-waiting', textContent: 'Loading the Digest' }))
+    setTimeout(() => {
+      if (load !== landing) return
+      const content = Object.assign(document.createElement('div'), { className: 'x-lands' })
+      content.append(
+        Object.assign(document.createElement('div'), { className: 'x-medium', textContent: 'Today' }),
+        Object.assign(document.createElement('div'), { className: 'x-grey', textContent: '3 Feed Items · landed in one fade, nothing moved after it' }),
+      )
+      stage.replaceChildren(content)
+    }, Number(button.dataset.land))
+  })
+}
 
 const passInput = document.getElementById('f-pass')
 const passToggle = document.getElementById('f-pass-toggle')

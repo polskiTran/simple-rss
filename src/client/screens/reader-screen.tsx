@@ -1,5 +1,6 @@
 import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
+  type Digest,
   type DigestStart,
   type FeedContent,
   type ReaderArticle,
@@ -61,23 +62,25 @@ export function ReaderScreen({ feedItemId, origin, onBack, onStep, onOpenFeed }:
     void loadArticleMarkdown()
   }, [])
   const [state, { retry, set }] = useResource(String(feedItemId), (signal) => fetchReaderItem(feedItemId, signal))
+  const item = valueInView(state)
   useScreenTitle(state.kind === 'loaded' ? state.value.title : undefined)
 
-  if (state.kind !== 'loaded') {
+  if (!item) {
+    const failed = state.kind === 'unavailable' || state.kind === 'unreachable'
     return (
-      <div className="x-reader x-grid">
+      <div className="x-reader x-grid" aria-busy={!failed}>
         <div className="x-reader-label">
           <div className="x-reader-group">
             <BackLink origin={origin} onBack={onBack} />
           </div>
         </div>
         <div className="x-reader-main">
-          {state.kind === 'loading' ? (
-            <p className="x-grey x-reader-waiting">Opening the Feed Item</p>
-          ) : (
+          {failed ? (
             <p>
               <LoadFailure subject="The Feed Item" kind={state.kind} onRetry={retry} />
             </p>
+          ) : (
+            <p className="x-grey x-reader-waiting x-waiting">Opening the Feed Item</p>
           )}
         </div>
       </div>
@@ -85,14 +88,35 @@ export function ReaderScreen({ feedItemId, origin, onBack, onStep, onOpenFeed }:
   }
 
   return (
-    <OpenReader
-      key={state.value.feedItemId}
-      item={state.value}
+    <ReaderInDigest
+      item={item}
+      stepping={state.kind === 'loading' || item.feedItemId !== feedItemId}
       origin={origin}
       onBack={onBack}
       onStep={onStep}
       onOpenFeed={onOpenFeed}
       onSaved={(saved) => set((current) => ({ ...current, saved }))}
+    />
+  )
+}
+
+interface ReaderInDigestProps extends Omit<ReaderScreenProps, 'feedItemId'> {
+  readonly item: ReaderItem
+  readonly stepping: boolean
+  onSaved(saved: boolean): void
+}
+
+function ReaderInDigest({ item, ...reader }: ReaderInDigestProps) {
+  const [digestState] = useResource(`around ${item.date}`, (signal) => fetchDigest(daysAround(item), signal))
+  const [entry, setEntry] = useState<number | undefined>(item.feedItemId)
+  if (entry !== undefined && entry !== item.feedItemId) setEntry(undefined)
+  return (
+    <OpenReader
+      key={item.feedItemId}
+      item={item}
+      around={valueInView(digestState)}
+      entering={entry === item.feedItemId}
+      {...reader}
     />
   )
 }
@@ -111,12 +135,15 @@ interface NextItem {
 
 function OpenReader({
   item,
+  around,
+  entering,
+  stepping,
   origin,
   onBack,
   onStep,
   onOpenFeed,
   onSaved,
-}: Omit<ReaderScreenProps, 'feedItemId'> & { readonly item: ReaderItem; onSaved(saved: boolean): void }) {
+}: ReaderInDigestProps & { readonly around: Digest | undefined; readonly entering: boolean }) {
   const rhythmOf = useRhythmOf()
   const textSize = useStoredChoice(TEXT_SIZE)
   const [chosen, setChosen] = useState<ReadingSource>(item.readingSource)
@@ -132,8 +159,6 @@ function OpenReader({
       }
     },
   )
-  const [digestState] = useResource(`around ${item.date}`, (signal) => fetchDigest(daysAround(item), signal))
-  const around = valueInView(digestState)
   const queue = around
     ? queueAround(around.groups, item.feedItemId, (feedId) => rhythmOf(feedId) === 'firehose', QUEUE_LENGTH)
     : undefined
@@ -165,7 +190,13 @@ function OpenReader({
 
   const time = queue?.reading.displayTime
   return (
-    <article className="x-reader x-grid" data-text={textSize} data-arrived={arrived ? '' : undefined}>
+    <article
+      className="x-reader x-grid"
+      aria-busy={stepping}
+      data-entering={entering ? '' : undefined}
+      data-text={textSize}
+      data-arrived={arrived ? '' : undefined}
+    >
       <div className="x-reader-label">
         <div className="x-reader-group">
           <BackLink origin={origin} onBack={onBack} />
@@ -255,7 +286,9 @@ function OpenReader({
           ) : null}
         </div>
         {sourceState.kind === 'loading' && source === 'original-webpage' ? (
-          <p className="x-grey x-reader-waiting">{stage ? STAGE_NOTES[stage] : 'Reading the Original webpage'}</p>
+          <p className="x-grey x-reader-waiting x-waiting">
+            {stage ? STAGE_NOTES[stage] : 'Reading the Original webpage'}
+          </p>
         ) : null}
         <div role="status">
           {(sourceState.kind === 'unavailable' || sourceState.kind === 'unreachable') && item.link ? (

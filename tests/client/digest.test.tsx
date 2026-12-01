@@ -26,6 +26,23 @@ function openDigest(path = '/') {
 }
 
 describe('the Digest', () => {
+  it('lands whole: no options, days or legend until the days are in', async () => {
+    const answer = Promise.withResolvers<void>()
+    stubApi().on('GET /api/digest', async () => {
+      await answer.promise
+      return { body: DIGEST }
+    })
+    openDigest()
+
+    expect(await screen.findByText('Loading the Digest')).toBeDefined()
+    expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull()
+
+    answer.resolve()
+    expect(await screen.findByRole('heading', { level: 2, name: 'Today' })).toBeDefined()
+    expect(screen.getByRole('group', { name: 'Layout' })).toBeDefined()
+    expect(screen.queryByText('Loading the Digest')).toBeNull()
+  })
+
   it('keeps its title for screen readers and heads each day by its name', async () => {
     stubApi().on('GET /api/digest', { body: DIGEST })
     const { container } = openDigest()

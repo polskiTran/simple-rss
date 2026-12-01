@@ -359,4 +359,28 @@ describe('Reader View', () => {
     expect(window.location.pathname).toBe('/reader/4')
     expect(screen.queryByText('Next')).toBeNull()
   })
+  it('fades the opened Feed Item in, and keeps it on screen, marked busy, until a step answers', async () => {
+    const answer = Promise.withResolvers<void>()
+    reading()
+      .on('GET /api/items/4', async () => {
+        await answer.promise
+        return { body: { ...ITEM, feedItemId: 4, title: 'Evening notes', nextInDigest: null } }
+      })
+      .on('GET /api/items/4/reader', { body: { ...ARTICLE, feedItemId: 4 } })
+    render(<App />)
+    const user = userEvent.setup()
+
+    const opened = await screen.findByRole('heading', { level: 1, name: 'First light' })
+    expect(opened.closest('article')?.hasAttribute('data-entering')).toBe(true)
+
+    await user.click(await screen.findByRole('link', { name: /Evening notes/ }))
+    const shown = screen.getByRole('heading', { level: 1, name: 'First light' })
+    expect(shown.closest('article')?.getAttribute('aria-busy')).toBe('true')
+    expect(screen.queryByText('Opening the Feed Item')).toBeNull()
+
+    answer.resolve()
+    const next = await screen.findByRole('heading', { level: 1, name: 'Evening notes' })
+    expect(next.closest('article')?.getAttribute('aria-busy')).toBe('false')
+    expect(next.closest('article')?.hasAttribute('data-entering')).toBe(false)
+  })
 })

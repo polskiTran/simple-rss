@@ -108,7 +108,7 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
       </Ledger>
 
       {library ? (
-        <div className={byFeed ? 'x-plain' : undefined} aria-busy={state.kind === 'loading'}>
+        <div className={byFeed ? 'x-plain x-lands' : 'x-lands'} aria-busy={state.kind === 'loading'}>
           {groups.map((group) => (
             <Section key={group.key} id={group.key} label={group.label}>
               {group.items.map((item) => {

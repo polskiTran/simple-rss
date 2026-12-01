@@ -37,12 +37,13 @@ export function useArrival(arrival: Arrival | undefined, page: RefObject<HTMLEle
       takeover.abort()
     }
     const settle = () => {
+      if (root.querySelector('[aria-busy="true"]')) return
       if (!focused) focused = focusHeadingWithoutScroll(root)
       if (target !== undefined && !placed) placed = scrollToRecordedPlace(target)
       if (focused && placed) stop()
     }
 
-    observer.observe(root, { childList: true, subtree: true })
+    observer.observe(root, { childList: true, subtree: true, attributeFilter: ['aria-busy'] })
     for (const type of READER_TAKES_OVER) {
       window.addEventListener(type, stop, { signal: takeover.signal, passive: true })
     }

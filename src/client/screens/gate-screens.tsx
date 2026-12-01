@@ -18,8 +18,8 @@ function screenFor(gate: Gate) {
   switch (gate.access.kind) {
     case 'checking':
       return (
-        <LedgerRow label="simple">
-          <span className="x-grey" role="status">
+        <LedgerRow label={<span className="x-waiting">simple</span>}>
+          <span className="x-grey x-waiting" role="status">
             Opening simple
           </span>
         </LedgerRow>
