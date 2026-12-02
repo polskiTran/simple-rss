@@ -49,7 +49,7 @@ test.describe('saving on a phone', () => {
     })
 
     await page.getByRole('button', { name: 'Save First light' }).click()
-    await page.locator('.x-back').click()
+    await page.goBack()
     await expect(page.getByRole('heading', { level: 2, name: 'Today' })).toBeVisible()
     answer()
 

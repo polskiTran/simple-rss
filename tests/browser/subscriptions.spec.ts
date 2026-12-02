@@ -54,7 +54,6 @@ async function expectOpenFeed(page: Page): Promise<void> {
   await openFeed(page)
   const grid = page.getByRole('group', { name: '26 weeks of Cadence for Field Notes' })
   await expect(grid).toBeVisible()
-  await expect(page.locator('.x-back')).toHaveAttribute('href', '/feeds')
 
   const offScreen = await grid.locator('> *').evaluateAll(
     (cells) =>
@@ -82,9 +81,6 @@ async function expectOpenFeed(page: Page): Promise<void> {
   await expect(page.getByText('Refreshed. The Feed shows 1 Feed Item.')).toBeVisible()
   await page.getByRole('button', { name: 'Refresh now' }).click()
   await expect(page.getByText('Checked a moment ago. Wait a little before retrying.')).toBeVisible()
-
-  await page.locator('.x-back').click()
-  await expect(page).toHaveURL(/\/feeds$/)
 }
 
 test.describe('desktop Feeds and Feed', () => {
@@ -101,6 +97,10 @@ test.describe('desktop Feeds and Feed', () => {
   test('opens one Feed into its Cadence and manages it there', async ({ page, installation }) => {
     await subscribe(page, installation)
     await expectOpenFeed(page)
+
+    await expect(page.locator('.x-back')).toHaveAttribute('href', '/feeds')
+    await page.locator('.x-back').click()
+    await expect(page).toHaveURL(/\/feeds$/)
   })
 
   test('changes the Reading Source by keyboard and keeps the server’s choice when the Feed is reopened', async ({
@@ -196,6 +196,16 @@ test.describe('phone Feeds and Feed', () => {
   test('keeps the whole Cadence selectable on the phone screen', async ({ page, installation }) => {
     await subscribe(page, installation)
     await expectOpenFeed(page)
+  })
+
+  test('leaves the way back from a Feed to the browser', async ({ page, installation }) => {
+    await subscribe(page, installation)
+    await openFeed(page)
+
+    await expect(page.locator('.x-back')).toBeHidden()
+
+    await page.goBack()
+    await expect(page).toHaveURL(/\/feeds$/)
   })
 })
 

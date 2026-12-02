@@ -122,7 +122,7 @@ test.describe('the screens on a phone', () => {
     await expectFieldsClearOfTheirLabels(page)
   })
 
-  test('the Feed keeps its verbs above the name, and Save changes after the Description', async ({
+  test('the Feed keeps its verbs on the name’s line, and Save changes after the Description', async ({
     page,
     installation,
   }) => {
@@ -131,13 +131,8 @@ test.describe('the screens on a phone', () => {
     const name = await page.getByRole('heading', { level: 1, name: 'Field Notes' }).boundingBox()
     const refresh = await page.getByRole('button', { name: 'Refresh now' }).boundingBox()
     const edit = await page.getByRole('button', { name: 'Edit', exact: true }).boundingBox()
-    const editWord = await page.getByRole('button', { name: 'Edit', exact: true }).evaluate((button) => {
-      const range = document.createRange()
-      range.selectNodeContents(button)
-      return range.getBoundingClientRect().bottom
-    })
     expect(refresh?.y).toBe(edit?.y)
-    expect(editWord).toBeLessThanOrEqual(name?.y ?? 0)
+    expect(Math.abs((refresh?.y ?? 0) - (name?.y ?? 0))).toBeLessThan(8)
 
     await page.getByRole('button', { name: 'Edit', exact: true }).click()
     const description = await page.getByRole('textbox', { name: 'Description' }).boundingBox()

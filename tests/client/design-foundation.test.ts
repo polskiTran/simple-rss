@@ -225,8 +225,7 @@ describe('type', () => {
 })
 
 describe('classes', () => {
-  it('styles every x- class the client writes, apart from the test hooks', async () => {
-    const testHooks = new Set(['x-back'])
+  it('styles every x- class the client writes', async () => {
     const root = resolve(process.cwd(), 'src/client')
     const sources = (await readdir(root, { recursive: true })).filter((file) => /\.tsx?$/.test(file))
     const written = new Set<string>()
@@ -238,9 +237,7 @@ describe('classes', () => {
       }
     }
     expect(written.size).toBeGreaterThan(0)
-    const unstyled = [...written].filter(
-      (name) => !testHooks.has(name) && !new RegExp(`\\.${name}(?![\\w-])`).test(css),
-    )
+    const unstyled = [...written].filter((name) => !new RegExp(`\\.${name}(?![\\w-])`).test(css))
     expect(unstyled).toEqual([])
   })
 

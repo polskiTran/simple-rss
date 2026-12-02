@@ -155,8 +155,8 @@ A ledger in three groups separated by one and a half units:
 
 - **Identity and pulse.** The Feed's name in weight 500 and its Rhythm colour
   beside its home page link, with Refresh now and Edit at the trailing end (on
-  a phone, at the end of the back link's line above the name, so the name and
-  description stay together); the description below it when present; and one
+  a phone, which leaves the way back to the system's back gesture, at the end
+  of the name's line, so the name and description stay together); the description below it when present; and one
   summary line carrying the Rhythm, 30-day item count, Feed Availability with
   when it was last checked, and the date subscribed. Edit turns the name and
   description lines themselves into fields on the page tone, with Save changes
@@ -213,6 +213,9 @@ when the Feed Item arrives, the title, excerpt and body fade in over 240ms,
 rising 6px, and the rest of the label, the outline and Next fade with them
 (only the fade under reduced motion). A body that arrives later, from the
 Original webpage, fades in the same way with its reading time and outline.
+On a phone the label drops the way back and how far read: the system's back
+gesture leaves the screen, and the label scrolls away before progress would
+mean anything.
 Stepping with Next, `j` or `k` keeps the Feed Item on show until the next one
 answers, then swaps it in without a fade, already at the top, and Next keeps
 its place throughout, so `j` and `k` never replay a fade. A waiting note shows

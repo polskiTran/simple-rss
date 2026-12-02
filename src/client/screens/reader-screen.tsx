@@ -264,7 +264,7 @@ function OpenReader({
             onChange={TEXT_SIZE.choose}
           />
         </div>
-        <div className="x-reader-group">
+        <div className="x-reader-group x-reader-progress">
           <ReadProgress />
         </div>
       </div>

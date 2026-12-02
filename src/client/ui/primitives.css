@@ -603,7 +603,8 @@
     text-align: left;
   }
 
-  .x-ledger-row > :is(.x-c-side, .x-c-end:not(.x-ledger-actions)) {
+  .x-ledger-row > :is(.x-c-side, .x-c-end:not(.x-ledger-actions)),
+  .x-ledger-row > .x-c-label:has(> .x-back) {
     display: none;
   }
 

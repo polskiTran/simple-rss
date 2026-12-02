@@ -137,7 +137,7 @@ test.describe('the Library at phone width', () => {
     await titleIn(page, 'First light').click()
     await page.getByRole('button', { name: 'Save First light' }).click()
     await expect(page.getByRole('button', { name: 'Saved First light' })).toHaveAttribute('aria-pressed', 'true')
-    await page.locator('.x-back').click()
+    await page.goBack()
 
     await goTo(page, 'Library')
     await expect(titleIn(page, 'First light')).toBeVisible()
@@ -156,7 +156,7 @@ test.describe('the Library on a touch screen', () => {
     await titleIn(page, 'First light').tap()
     await page.getByRole('button', { name: 'Save First light' }).tap()
     await expect(page.getByRole('button', { name: 'Saved First light' })).toHaveAttribute('aria-pressed', 'true')
-    await page.locator('.x-back').tap()
+    await page.goBack()
 
     await goTo(page, 'Library')
     await expect(titleIn(page, 'First light')).toBeVisible()

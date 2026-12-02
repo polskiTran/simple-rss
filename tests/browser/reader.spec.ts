@@ -439,9 +439,11 @@ test.describe('Reader View at phone width', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
     await expect(label(page)).toContainText('Field Notes')
     await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
-    await expect(back(page)).toHaveAttribute('href', '/digest')
     await expect(page.getByRole('button', { name: 'Save First light' })).toBeVisible()
     await expect(page.locator('.x-reader-outline')).toBeHidden()
+    await expect(back(page)).toBeHidden()
+    await expect(page.locator('.x-reader-progress')).toHaveCount(1)
+    await expect(page.locator('.x-reader-progress')).toBeHidden()
 
     await expect(page.getByText(/the-long-unbroken-address/)).toBeVisible()
     await expectNoHorizontalOverflow(page)
