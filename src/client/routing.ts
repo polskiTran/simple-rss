@@ -22,7 +22,6 @@ export const ROUTE_LABELS = {
 
 export interface Origin {
   readonly path: string
-  readonly label?: string
   readonly from: Origin | undefined
 }
 
@@ -100,10 +99,10 @@ export function locationAt(path: string): ScreenLocation {
 }
 
 function sectionOrigin(route: Route): Origin {
-  return { path: sectionPath(route), label: ROUTE_LABELS[route], from: undefined }
+  return { path: sectionPath(route), from: undefined }
 }
 
-export function originOf(location: ScreenLocation, feedTitle = 'Feed'): Origin {
+export function originOf(location: ScreenLocation): Origin {
   switch (location.screen) {
     case 'digest':
       return { ...sectionOrigin('digest'), path: digestPath(location.start) }
@@ -112,15 +111,11 @@ export function originOf(location: ScreenLocation, feedTitle = 'Feed'): Origin {
     case 'settings':
       return sectionOrigin(location.screen)
     case 'feed':
-      return { path: feedPath(location.feedId), label: feedTitle, from: location.origin }
+      return { path: feedPath(location.feedId), from: location.origin }
     case 'reader':
-      return { path: readerPath(location.feedItemId), label: 'Reader', from: location.origin }
+      return { path: readerPath(location.feedItemId), from: location.origin }
     case 'search':
-      return {
-        path: searchPath(location.query, location.scope, location.sort),
-        label: 'Search',
-        from: location.origin,
-      }
+      return { path: searchPath(location.query, location.scope, location.sort), from: location.origin }
   }
 }
 
@@ -175,7 +170,6 @@ const MAX_TRAIL = 6
 
 const historyOriginSchema = z.object({
   path: z.string().refine((path) => locationOf(path, undefined) !== undefined),
-  label: z.string().min(1),
   from: z.unknown().optional(),
 })
 
@@ -232,7 +226,6 @@ function trailOf(value: unknown, depth = 0): Origin | undefined {
   if (!parsed.success) return undefined
   return {
     path: parsed.data.path,
-    label: parsed.data.label,
     from: trailOf(parsed.data.from, depth + 1),
   }
 }

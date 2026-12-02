@@ -330,7 +330,7 @@ describe('Reader View', () => {
     const user = userEvent.setup()
     await screen.findByRole('heading', { level: 1, name: 'First light' })
 
-    await user.click(screen.getByRole('link', { name: 'Digest', current: false }))
+    await user.click(screen.getByRole('link', { name: 'Back' }))
 
     expect(window.location.pathname).toBe('/digest')
     expect(screen.queryByRole('heading', { level: 1, name: 'First light' })).toBeNull()

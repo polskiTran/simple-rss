@@ -305,11 +305,11 @@ test.describe('Reader View', () => {
 
     await page.getByRole('region', { name: 'Today' }).getByRole('link', { name: 'Field Notes' }).click()
     await expect(page).toHaveURL(/\/feeds\/\d+$/)
-    await expect(back(page)).toHaveText('Digest')
+    await expect(back(page)).toHaveAttribute('href', '/digest')
 
     await title(page, 'First light').click()
     await expect(page).toHaveURL(/\/reader\/\d+$/)
-    await expect(back(page)).toHaveText('Field Notes')
+    await expect(back(page)).toHaveAttribute('href', /\/feeds\/\d+$/)
     await back(page).click()
 
     await expect(page).toHaveURL(/\/feeds\/\d+$/)
@@ -327,7 +327,7 @@ test.describe('Reader View', () => {
     await title(page, 'First light').click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
-    await expect(back(page)).toHaveText('Library')
+    await expect(back(page)).toHaveAttribute('href', '/saved')
     await back(page).click()
     await expect(page).toHaveURL(/\/saved$/)
   })
@@ -439,7 +439,7 @@ test.describe('Reader View at phone width', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
     await expect(label(page)).toContainText('Field Notes')
     await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
-    await expect(back(page)).toHaveText('Digest')
+    await expect(back(page)).toHaveAttribute('href', '/digest')
     await expect(page.getByRole('button', { name: 'Save First light' })).toBeVisible()
     await expect(page.locator('.x-reader-outline')).toBeHidden()
 

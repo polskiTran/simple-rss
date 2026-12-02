@@ -116,7 +116,7 @@ test.describe('the Library', () => {
 
     await page.getByRole('main').getByRole('link', { name: 'Field Notes' }).click()
     await expect(page).toHaveURL(/\/feeds\/\d+$/)
-    await expect(page.locator('.x-back')).toHaveText('Library')
+    await expect(page.locator('.x-back')).toHaveAttribute('href', '/saved')
 
     await page.getByRole('button', { name: 'Unsubscribe', exact: true }).click()
     await page.getByRole('button', { name: 'Unsubscribe from Field Notes' }).click()

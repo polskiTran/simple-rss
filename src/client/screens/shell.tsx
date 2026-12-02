@@ -110,7 +110,7 @@ function screenFor(navigation: Navigation, actions: ShellActions): ReactNode {
           feedId={location.feedId}
           origin={location.origin}
           onBack={navigation.returnTo}
-          onOpenItem={(feedItemId, feedTitle) => navigation.openReader(feedItemId, originOf(location, feedTitle))}
+          onOpenItem={(feedItemId) => navigation.openReader(feedItemId, here)}
           onRenamed={actions.onSubscriptionsChanged}
           onUnsubscribed={() => {
             actions.onSubscriptionsChanged()

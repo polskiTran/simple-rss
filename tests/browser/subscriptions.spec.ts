@@ -54,7 +54,7 @@ async function expectOpenFeed(page: Page): Promise<void> {
   await openFeed(page)
   const grid = page.getByRole('group', { name: '26 weeks of Cadence for Field Notes' })
   await expect(grid).toBeVisible()
-  await expect(page.locator('.x-back')).toHaveText('Feeds')
+  await expect(page.locator('.x-back')).toHaveAttribute('href', '/feeds')
 
   const offScreen = await grid.locator('> *').evaluateAll(
     (cells) =>

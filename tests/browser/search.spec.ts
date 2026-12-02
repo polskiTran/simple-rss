@@ -83,7 +83,6 @@ test.describe('the search line', () => {
     await results(page).getByRole('link', { name: 'First light' }).click()
     await expect(page.getByRole('heading', { name: 'First light', level: 1 })).toBeVisible()
 
-    await expect(page.locator('.x-back')).toHaveText('Search')
     await page.locator('.x-back').click()
     await expect(results(page).getByRole('link', { name: 'First light' })).toBeVisible()
     await expect(page.getByRole('searchbox', { name: 'Search your reading' })).toHaveValue('clear morning')

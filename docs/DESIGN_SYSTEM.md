@@ -52,7 +52,7 @@ by `tests/client/design-foundation.test.ts`.
 | `RoutedLink` | Client-side anchor preserving modifier-key browser navigation | Foundation for `FeedLink`, `TitleLink`, `BackLink`, `ActionLink`, and TopBar places. |
 | `FeedLink` | Rhythm-tinted link to a Feed screen | Sets `data-rhythm` and `dir="auto"`. |
 | `TitleLink` | Link to a Feed Item's Reader View | Expands to full-row tap target on mobile (`≤ 760px`). |
-| `BackLink` | Quiet grey return link carrying `.x-back` | Returns to the history origin (ADR 0028). |
+| `BackLink` | Quiet grey return link reading Back, carrying `.x-back` | Returns to the history origin (ADR 0028). |
 | `ExternalLink` | Outbound `<a target="_blank" rel="noopener noreferrer">` styled as `.x-link` | Supports `tone="ink" \| "grey"`. |
 | `DayCalendar` | 5-week Digest date picker grid with volume shading | Keyboard navigable; today in weight 500, the shown date as an ink square, the focused date underlined. |
 | `CadenceGrid` | 26-week Feed Cadence grid tinted by Rhythm | Reduces gap from `3px` to `2px` below `760px` to fit `320px`. Squares stay under 24px under 2.5.8's equivalent-control exception (ADR 0034). |

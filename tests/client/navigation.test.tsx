@@ -91,7 +91,6 @@ describe('a Feed Item’s attribution', () => {
 
     await openedFeed()
     expect(window.location.pathname).toBe('/feeds/1')
-    expect(wayBack().textContent).toBe('Digest')
 
     await user.click(wayBack())
     expect(await screen.findByRole('heading', { level: 2, name: 'Today' })).toBeDefined()
@@ -108,7 +107,6 @@ describe('a Feed Item’s attribution', () => {
 
     await user.click(await screen.findByRole('link', { name: 'First light' }))
     await openedArticle()
-    expect(wayBack().textContent).toBe('Digest')
 
     await user.click(wayBack())
     expect(await screen.findByRole('heading', { level: 2, name: 'Today' })).toBeDefined()
@@ -134,7 +132,6 @@ describe('a Feed Item’s attribution', () => {
     await user.click(within(results).getAllByRole('link', { name: 'Field Notes' })[0] as HTMLElement)
 
     await openedFeed()
-    expect(wayBack().textContent).toBe('Search')
 
     await user.click(wayBack())
     expect(await screen.findByRole('region', { name: 'Search results' })).toBeDefined()
@@ -151,7 +148,7 @@ describe('a Feed Item’s attribution', () => {
     await user.click(attribution)
 
     await openedFeed()
-    expect(wayBack().textContent).toBe('Library')
+    expect(wayBack().getAttribute('href')).toBe('/saved')
   })
 
   it('leaves a save that outlived its Subscription with nowhere to go', async () => {
@@ -173,7 +170,6 @@ describe('a Feed Item’s attribution', () => {
     await user.click(attribution)
 
     await openedFeed()
-    expect(wayBack().textContent).toBe('Reader')
 
     await user.click(wayBack())
     expect(await openedArticle()).toBeDefined()
@@ -182,7 +178,7 @@ describe('a Feed Item’s attribution', () => {
 })
 
 describe('the way back out of an opened screen', () => {
-  it('names the Feed an article was opened from', async () => {
+  it('says Back rather than naming the Feed an article was opened from', async () => {
     reading('/feeds/1')
     render(<App />)
     const user = userEvent.setup()
@@ -191,7 +187,7 @@ describe('the way back out of an opened screen', () => {
 
     await openedArticle()
     expect(window.location.pathname).toBe('/reader/3')
-    expect(wayBack().textContent).toBe('Field Notes')
+    expect(wayBack().textContent).toBe('Back')
 
     await user.click(wayBack())
     expect(await openedFeed()).toBeDefined()
@@ -206,7 +202,6 @@ describe('the way back out of an opened screen', () => {
     await user.click(await screen.findByRole('link', { name: 'First light' }))
 
     await openedArticle()
-    expect(wayBack().textContent).toBe('Library')
 
     await user.click(wayBack())
     expect(window.location.pathname).toBe('/saved')
@@ -217,7 +212,6 @@ describe('the way back out of an opened screen', () => {
     render(<App />)
     await openedArticle()
 
-    expect(wayBack().textContent).toBe('Digest')
     expect(wayBack().getAttribute('href')).toBe('/digest')
   })
 
@@ -226,7 +220,6 @@ describe('the way back out of an opened screen', () => {
     render(<App />)
     await openedFeed()
 
-    expect(wayBack().textContent).toBe('Feeds')
     expect(wayBack().getAttribute('href')).toBe('/feeds')
   })
 
@@ -242,7 +235,6 @@ describe('the way back out of an opened screen', () => {
 
     await user.click(wayBack())
     await openedFeed()
-    expect(wayBack().textContent).toBe('Digest')
 
     await user.click(wayBack())
     expect(window.location.pathname).toBe('/digest')
@@ -288,17 +280,17 @@ describe('the way back out of an opened screen', () => {
     window.history.back()
 
     await openedArticle()
-    expect(wayBack().textContent).toBe('Library')
+    expect(wayBack().getAttribute('href')).toBe('/saved')
     expect(activeTab()).toBe('Library')
   })
 
   it('ignores a way back a history entry has no business holding', async () => {
     reading('/reader/3')
-    window.history.replaceState({ origin: { path: 'https://elsewhere.example', label: 'elsewhere' } }, '', '/reader/3')
+    window.history.replaceState({ origin: { path: 'https://elsewhere.example' } }, '', '/reader/3')
     render(<App />)
     await openedArticle()
 
-    expect(wayBack().textContent).toBe('Digest')
+    expect(wayBack().getAttribute('href')).toBe('/digest')
   })
 
   it('leaves for the feeds list once the Feed is unsubscribed, whatever led here', async () => {

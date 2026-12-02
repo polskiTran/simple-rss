@@ -53,7 +53,7 @@ interface FeedScreenProps {
   readonly feedId: number
   readonly origin: Origin
   onBack(origin: Origin): void
-  onOpenItem(feedItemId: number, feedTitle: string): void
+  onOpenItem(feedItemId: number): void
   onRenamed(): void
   onUnsubscribed(): void
 }
@@ -304,7 +304,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
                 <ItemRow
                   key={item.feedItemId}
                   item={item}
-                  onOpen={(feedItemId) => onOpenItem(feedItemId, detail.title)}
+                  onOpen={onOpenItem}
                   onSaved={(feedItemId, saved) =>
                     pages.set((current) => ({ ...current, items: withSaved(current.items, feedItemId, saved) }))
                   }

@@ -73,7 +73,7 @@ export function TitleLink({
 export function BackLink({ origin, onBack }: { readonly origin: Origin; onBack(origin: Origin): void }) {
   return (
     <RoutedLink className="x-grey x-link x-back" href={origin.path} onNavigate={() => onBack(origin)}>
-      {origin.label ?? 'Back'}
+      Back
     </RoutedLink>
   )
 }
