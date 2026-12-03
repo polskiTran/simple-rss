@@ -94,7 +94,9 @@ Every screen but Settings keeps its options and actions in one action cell
 (ADR 0037), never in rows of its ledger. At rest it is a four-point candy star,
 first point up, in the bottom-right corner, 52px in from each edge and 30px
 more from the bottom, so it clears the sticky legend (44px from each edge
-below 760px). It is the same star on every screen, and the draft of the logo.
+below 760px). It is the same star on every screen, and the logo:
+`favicon.png` (32px) and `apple-touch-icon.png` (180px, on light paper) in
+`src/client/public/` are this star rendered by `candy.ts` with the opened body.
 Hovering stretches its rays and pressing squashes it, and it springs back.
 
 Pressing it, or `.` from anywhere but a field, opens it: the rays fold into a
