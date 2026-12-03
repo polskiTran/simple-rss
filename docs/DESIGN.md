@@ -2,14 +2,13 @@
 
 The client's interface is one ledger on a twelve-column grid (ADR 0033). Its
 tokens and primitives live in `src/client/ui/` (`tokens.css`, `primitives.css`,
-and `index.ts`, documented in `docs/DESIGN_SYSTEM.md` and showcased in
-`docs/design/system/index.html`); screen-specific layouts live in
+`cell.css` and `index.ts`, documented in `docs/DESIGN_SYSTEM.md`); screen-specific layouts live in
 `src/client/screens/screens.css`, and `src/client/styles.css` adds only the
 fonts, the Tailwind base Streamdown's code blocks need, and the Appearance
 switch. The screens were ported from the
 prototype at `docs/design/prototype/index.html`, opened from disk with data
 exported by `docs/design/prototype/export-dev-data.mjs` into `.data/`; the
-prototype and system showcase are design references, never served and outside
+prototype is a design reference, never served and outside
 the build. When this file and the stylesheets disagree, the stylesheets are what
 ship, and a change that improves the product changes both.
 
@@ -29,7 +28,8 @@ ship, and a change that improves the product changes both.
   a fold, a field or a Lane card, bleeds half a unit past its text on each side.
 - **Controls.** Choices are words in a row, the chosen one in ink at weight 500
   and the rest grey, so the choice never rests on colour alone; actions are ink words (`x-action`) 24px apart; fields sit on the page tone. A
-  screen's options and actions are rows of its own ledger, never a menu. Every
+  screen's options and actions live in its action cell (ADR 0037), never in
+  rows of its ledger; the ledger keeps what the screen says. Every
   link and word underlines under keyboard focus, titles and places included; a
   focused field or select deepens its tone and takes a 1px ink line along its
   foot, and the Day calendar underlines the focused date so the shown date's
@@ -39,8 +39,9 @@ ship, and a change that improves the product changes both.
 - **Surfaces.** No hairlines, borders, radii or shadows; the one drawn line is
   the ink foot of a focused field. Separation is space
   and tone: `--x-tone` under a hovered or focused row, and an unfolded fold.
+  The action cell is the one exception, below.
 - **Colour.** OKLCH, greyscale paper and ink, warm hue 95. Colour appears only
-  in data: a Feed's name and Cadence take its Rhythm's colour — Firehose
+  in data, and in the action cell's pink: a Feed's name and Cadence take its Rhythm's colour — Firehose
   `oklch(0.63 0.19 35)`, Daily `oklch(0.78 0.14 82)`, Weekly
   `oklch(0.62 0.12 150)`, Monthly `oklch(0.52 0.08 250)`, Inactive grey — with
   lightness capped at 0.49 on light paper and held at 0.745 or more on dark, so
@@ -87,14 +88,48 @@ Scope and it submits to Search results; `/` focuses it, except while another
 field has focus. Below 760px the
 places and Settings share the first line and the search line follows.
 
+## Action cell
+
+Every screen but Settings keeps its options and actions in one action cell
+(ADR 0037), never in rows of its ledger. At rest it is a four-point candy star,
+first point up, in the bottom-right corner, 52px in from each edge and 30px
+more from the bottom, so it clears the sticky legend (44px from each edge
+below 760px). It is the same star on every screen, and the logo:
+`favicon.png` (32px) and `apple-touch-icon.png` (180px, on light paper) in
+`src/client/public/` are this star rendered by `candy.ts` with the opened body.
+Hovering stretches its rays and pressing squashes it, and it springs back.
+
+Pressing it, or `.` from anywhere but a field, opens it: the rays fold into a
+round core and the screen's arms grow out of it, up and to the left, fused to
+it by necks of the same material, each a little after the last, while the page
+dims to 55% and the arms settle onto frosted glass. Below 760px the arms stack
+above the corner instead. The arms are Actions (actions as ink words, the
+links, the Add a Feed form), Time (the Digest's Day) and View (each choice
+as a row: its grey label, then its words, the chosen one marked by an ink
+square; below 760px the label sits above its words). A count, where the screen has one, heads the first arm. The arms are a
+labelled dialog: focus moves to the first control in them (after a touch, to
+the arms themselves), Tab stays inside, and Escape, `.`, the core or a press
+anywhere else closes it, running the motion backwards, and returns focus to the
+star. An action that leads into the page, a Feed's Edit or Unsubscribe, closes
+the cell and leaves focus where the page puts it. Every word and link underlines
+under keyboard focus and on hover, and stays ink. While an arm grows or shrinks, its words and frost show only inside its gel,
+so they emerge from under the rim as the gel reaches them. Under reduced motion
+the cell opens and closes at once.
+
+The material is pink candy: a see-through body, deeper at the rim, lit white
+from the top left and pink from the bottom right, over a soft pink glow. Its
+words are dark pink, its grey a lighter dark pink, both at 4.5:1 on the body in
+light and dark. Without WebGL2 the star and the arms are plain pink. Nothing
+moves or paints while the cell rests.
+
 ## Digest
 
-The ledger is three rows: Layout, Index, Columns or Wall (kept per device);
-Firehose, Fold or Lane; and Day, the day shown, which opens a 5-week calendar
-to pick another. Above them a line appears only when there is nothing to show:
-no Feeds yet, with Add a Feed; nothing yet while the Feeds have still to
-publish, with See your Feeds; nothing on or before the day; or the Digest
-failing to load, with Retry.
+The Digest's action cell holds the Day, the day shown with a 5-week calendar
+to pick another (picking one closes the cell), and two choices: Layout, Index,
+Columns or Wall (kept per device), and Firehose, Fold or Lane. Its ledger
+holds one line, only when there is nothing to show: no Feeds yet, with Add a
+Feed; nothing yet while the Feeds have still to publish, with See your Feeds;
+nothing on or before the day; or the Digest failing to load, with Retry.
 
 In the Index layout, days follow as rows: title, Feed, time, with Save
 revealed on hover or keyboard focus (it fades, so it stays in the tab order).
@@ -133,8 +168,8 @@ titles it reveals fading in. Its head keeps one line and one place in both
 states, so only the rows below it move. Under reduced motion the height changes at once and only the fades
 remain.
 
-A Firehose Feed is treated one of two ways, chosen in the Firehose row and kept
-per device:
+A Firehose Feed is treated one of two ways, chosen in the action cell's Firehose
+row and kept per device:
 
 - **Fold** (default). Each Firehose Feed's Feed Items for the day become one
   row where its latest stands: the count, the latest title in grey, the Feed,
@@ -154,9 +189,7 @@ per device:
 A ledger in three groups separated by one and a half units:
 
 - **Identity and pulse.** The Feed's name in weight 500 and its Rhythm colour
-  beside its home page link, with Refresh now and Edit at the trailing end (on
-  a phone, which leaves the way back to the system's back gesture, at the end
-  of the name's line, so the name and description stay together); the description below it when present; and one
+  beside its home page link; the description below it when present; and one
   summary line carrying the Rhythm, 30-day item count, Feed Availability with
   when it was last checked, and the date subscribed. Edit turns the name and
   description lines themselves into fields on the page tone, with Save changes
@@ -167,21 +200,25 @@ A ledger in three groups separated by one and a half units:
 - **Cadence.** 26 weeks of Cadence as hard 9px squares, each day with items a
   button that brings that day into view. The squares stay under 24px because
   the Feed Items below reach every day too (ADR 0034).
-- **Subscription.** Polling Interval and Reading Source as words, with
-  Unsubscribe at the trailing end of the Reading Source row. Unsubscribe opens a
-  toned confirmation block below the row saying what it does, with a confirming
-  press (which unsubscribes and returns to Feeds) and Cancel.
+- **Unsubscribing.** Unsubscribe in the action cell closes it and opens a
+  toned confirmation block below the Cadence saying what it does, with a
+  confirming press (which takes focus, and unsubscribes and returns to Feeds)
+  and Cancel.
 
-Its Feed Items follow by day without a Feed column.
+The action cell holds Refresh now, Edit and Unsubscribe, then the Polling
+interval and the Reading Source as choices. Its Feed Items follow by day
+without a Feed column.
 
 ## Feeds
 
-The ledger counts the Subscriptions, then Add a Feed and Import. Add a Feed is
+The action cell counts the Subscriptions and holds Add a Feed and Import; the
+ledger says only that the Feeds are loading or that there are none. Add a Feed is
 an address line: a pasted address is read at once, a typed one after a pause;
 a site naming several Feeds lists them to choose from; the chosen Feed shows
 its Rhythm, its last Feed Item and its newest titles above Subscribe, which
 opens the new Feed. Import an OPML file reports what it added. With no Feeds
-yet, the address line takes focus; the empty Digest's Add a Feed leads here.
+yet, the action cell opens on arrival with the address line focused; the empty
+Digest's Add a Feed leads here.
 The Feeds follow grouped by Rhythm, each row the name, the site and its Feed
 Items over the last 30 days. A Feed not yet checked says Waiting for first
 check, and the list asks again every two seconds, up to thirty times, until
@@ -191,9 +228,10 @@ it answered.
 
 ## Library
 
-The ledger row names the Library, counts the saved Feed Items and names the
-order. Rows group by the month saved, or by Feed when ordered By Feed (chosen
-in the Order row, kept on the history entry). A row gives the title, the
+The action cell counts the saved Feed Items and holds Order: Newest saved,
+Oldest saved or By Feed (kept on the history entry). The ledger says only that
+the Library is loading, failed or empty. Rows group by the month saved, or by
+Feed when ordered By Feed. A row gives the title, the
 Feed in its Rhythm colour (grey with a tooltip once unsubscribed) and the day
 saved. Nothing carries the pink wash, since everything here is saved: Saved
 shows on hover or focus, and pressing it greys the row and leaves Save showing
@@ -201,10 +239,11 @@ so the change can be undone.
 
 ## Reader View
 
-The wall label on the left, in five groups a unit apart: the way back; the
-Feed, the day and time, and reading time; Save, the Discussion, Open the
-Original webpage and Copy link; the Reading Source and Text size, each on its
-own line half a unit apart; and how far read, which updates as the page grows.
+The wall label on the left, in groups a unit apart: the way back; the Feed,
+the day and time, and reading time; the Reading Source shown for now, when it
+is not the one chosen; and how far read, which updates as the page grows. The
+action cell holds Save, the Discussion, Open the Original webpage and Copy link
+(Copied for two seconds), then the Reading Source and Text size as choices.
 The reading time keeps its line while the body loads, so nothing below it
 moves when the body arrives. The title, the summary as an excerpt in grey
 (three lines, or whole when no body could be read) and the body in the main
@@ -228,14 +267,14 @@ Next and `j` follow the Digest's folding: from a quiet Feed they skip
 the Firehose, from a Firehose Feed they stay inside it; `k` steps back and
 Escape returns. From 761px to 1024px the label takes three columns and the
 body moves over by one. Below 760px the label sits above the title, each group
-a wrapping row and the two choices on lines of their own, and the outline is
-hidden.
+a wrapping row, and the outline is hidden.
 
 ## Search results
 
-The ledger quotes the search and counts what matched, then In, when the search
-has a Search Scope to leave (the scope's name or Everywhere), and Order, Best
-match or Newest (not for a search of Feeds). A Feed gone from the
+The ledger quotes the search and counts what matched. The action cell holds
+Search in, when the search has a Search Scope to leave (the scope's name or
+Everywhere), and Order, Best match or Newest (not for a search of Feeds); a
+search of Feeds with no Search Scope to leave has no cell. A Feed gone from the
 Subscriptions says so and offers Search everywhere.
 
 Feeds whose names match come first, as the Feeds screen's rows. Matching Feed
@@ -286,7 +325,9 @@ the whole row opens its Feed Item (a Firehose fold's head unfolds it) while the
 Feed's name stays its own link; the row takes the tone the moment it is
 pressed. The day or month label sticks to the top on the page tone while its
 rows scroll under it, and the page keeps that much clear at its top when focus
-moves, so a focused row never sits hidden under the label. The Digest's and Library's ledger rows set their label in
-a 5.5rem column beside the choice, half a unit above and below, and each
-choice word, place and action is padded by half a unit so its tap target meets its
-neighbour's, and words that wrap sit a unit apart so their targets meet line to line too.
+moves, so a focused row never sits hidden under the label. Each place and
+ledger action is padded by half a unit so its tap target meets its
+neighbour's, and words that wrap sit a unit apart so their targets meet line to
+line too. In the action cell every word is a quarter unit above and below, so
+each is at least 24px tall and stacked words meet, and the star itself is a
+64px target.

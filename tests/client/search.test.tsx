@@ -5,6 +5,7 @@ import { App } from '../../src/client/app.js'
 import type { MatchRange, SearchResults } from '../../src/shared/api.js'
 import { day, digest, searchResult } from './fixtures.js'
 import { stubApi } from './stub-api.js'
+import { chooseInCell } from './cell.js'
 
 const result = (feedItemId: number, title: string, date: string, saved = false) =>
   searchResult({ feedItemId, title: { text: title, matches: [] }, date: day(date), saved })
@@ -135,7 +136,7 @@ describe('the search line in the top bar', () => {
     render(<App />)
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Newest' }))
+    await chooseInCell(user, 'Search', 'Newest')
 
     expect(await screen.findByRole('link', { name: 'Tide chronology' })).toBeDefined()
     expect(window.location.search).toBe('?q=chronology&sort=newest')
@@ -152,7 +153,7 @@ describe('the search line in the top bar', () => {
     render(<App />)
 
     expect(await screen.findByText('Nothing in your Feeds matches.')).toBeDefined()
-    expect(screen.queryByRole('button', { name: 'Newest' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Newest', hidden: true })).toBeNull()
   })
 
   it('marks exactly the ranges the server matched, in the title and the snippet alike', async () => {
@@ -233,7 +234,7 @@ describe('the search line in the top bar', () => {
     await user.click(within(group).getByRole('button', { name: 'Search only here' }))
 
     await waitFor(() => expect(api.requestsTo('GET /api/search?q=light&feed=2')).toHaveLength(1))
-    expect(await screen.findByRole('button', { name: 'The Slow Press', pressed: true })).toBeDefined()
+    expect(await screen.findByRole('button', { name: 'The Slow Press', pressed: true, hidden: true })).toBeDefined()
     expect(screen.queryByRole('link', { name: 'Morning light' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Search only here' })).toBeNull()
   })

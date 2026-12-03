@@ -5,6 +5,7 @@ import type { CreateSubscriptionResponse, FeedPreviewResponse } from '../../src/
 import { App } from '../../src/client/app.js'
 import { day, feedPreview, subscription, UNCHECKED, unavailable } from './fixtures.js'
 import { stubApi, type Reply } from './stub-api.js'
+import { openCell } from './cell.js'
 
 const FEED = subscription()
 
@@ -34,15 +35,19 @@ afterEach(() => {
 
 type User = ReturnType<typeof userEvent.setup>
 
-const address = () => screen.findByRole<HTMLInputElement>('textbox', { name: 'Add a Feed' })
+async function address(user: User) {
+  await screen.findByText(/^No Feeds yet\.$|Subscriptions?$/)
+  const cell = screen.queryByRole('dialog', { name: 'Feeds options' }) ?? (await openCell(user, 'Feeds'))
+  return within(cell).getByRole<HTMLInputElement>('textbox', { name: 'Add a Feed' })
+}
 
 async function lookUp(user: User, line: string) {
-  await user.click(await address())
+  await user.click(await address(user))
   await user.paste(line)
 }
 
 async function addByAddress(user: User, line: string) {
-  await user.type(await address(), line)
+  await user.type(await address(user), line)
   await user.keyboard('{Enter}')
 }
 
@@ -178,7 +183,7 @@ describe('Add a Feed', () => {
     const user = userEvent.setup()
 
     await lookUp(user, 'old.example')
-    await user.clear(await address())
+    await user.clear(await address(user))
     await user.paste('journal.example')
     stale.resolve({ body: { kind: 'feed', feed: PREVIEWED } })
 
@@ -252,7 +257,7 @@ describe('Add a Feed', () => {
     openFeeds()
     const user = userEvent.setup()
 
-    await user.type(await address(), 'field notes')
+    await user.type(await address(user), 'field notes')
 
     expect(
       await screen.findByText('Enter a site or feed address, like lowtechmagazine.com.', {}, { timeout: 2000 }),
@@ -283,7 +288,7 @@ describe('Add a Feed', () => {
 
     await lookUp(user, PREVIEWED.feedUrl)
     await user.click(await screen.findByRole('button', { name: 'Subscribe to Field Notes' }))
-    const field = await address()
+    const field = await address(user)
     await user.type(field, 'other.example')
 
     expect(field.value).toBe(PREVIEWED.feedUrl)
@@ -341,7 +346,9 @@ describe('the Feeds list', () => {
     openFeeds()
 
     expect(await screen.findByText('No Feeds yet.')).toBeDefined()
-    await waitFor(async () => expect(document.activeElement).toBe(await address()))
+    await waitFor(async () =>
+      expect(document.activeElement).toBe(await screen.findByRole('textbox', { name: 'Add a Feed' })),
+    )
   })
 })
 

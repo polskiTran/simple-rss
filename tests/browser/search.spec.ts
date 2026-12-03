@@ -1,5 +1,15 @@
 import type { Page } from '@playwright/test'
-import { addFeed, claim, expect, expectNoHorizontalOverflow, goTo, test, type Installation } from './installation.js'
+import {
+  addFeed,
+  claim,
+  expect,
+  expectNoHorizontalOverflow,
+  goTo,
+  openCell,
+  openFeeds,
+  test,
+  type Installation,
+} from './installation.js'
 
 async function openDigest(page: Page, installation: Installation): Promise<void> {
   await claim(page, installation.url)
@@ -50,8 +60,7 @@ test.describe('the search line', () => {
     await page.keyboard.press('/')
     await expect(field).toBeFocused()
 
-    await goTo(page, 'Feeds')
-    const address = page.getByRole('textbox', { name: 'Add a Feed' })
+    const address = (await openFeeds(page)).getByRole('textbox', { name: 'Add a Feed' })
     await address.focus()
     await page.keyboard.press('/')
     await expect(address).toBeFocused()
@@ -107,17 +116,22 @@ test.describe('the search line', () => {
     await expect(page).toHaveURL(`${installation.url}/feeds/2`)
 
     await search(page, 'notes', 'Search this Feed')
-    const scopes = page.getByRole('group', { name: 'Search in' })
     await expect(page).toHaveURL(`${installation.url}/search?q=notes&feed=2`)
     await expect(results(page).getByRole('link', { name: 'Slow water' })).toBeVisible()
     await expect(results(page).getByRole('link', { name: 'First light' })).toHaveCount(0)
-    await expect(scopes.getByRole('button', { name: 'The Quiet Coast' })).toHaveAttribute('aria-pressed', 'true')
+    const scopes = async () => (await openCell(page, 'Search')).getByRole('group', { name: 'Search in' })
+    await expect((await scopes()).getByRole('button', { name: 'The Quiet Coast' })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
 
-    await scopes.getByRole('button', { name: 'Everywhere' }).click()
+    await (await scopes()).getByRole('button', { name: 'Everywhere' }).click()
+    await page.keyboard.press('Escape')
     await expect(page).toHaveURL(`${installation.url}/search?q=notes`)
     await expect(results(page).getByRole('link', { name: 'First light' })).toBeVisible()
 
-    await scopes.getByRole('button', { name: 'This Feed' }).click()
+    await (await scopes()).getByRole('button', { name: 'This Feed' }).click()
+    await page.keyboard.press('Escape')
     await expect(page).toHaveURL(`${installation.url}/search?q=notes&feed=2`)
     await expect(results(page).getByRole('link', { name: 'First light' })).toHaveCount(0)
   })

@@ -3,7 +3,7 @@ import type { AuthStatus } from '../../shared/api.js'
 import { rhythmOf } from '../../shared/rhythm.js'
 import { fetchSubscriptions } from '../api.js'
 import { useArrival } from '../arrival.js'
-import { editable } from '../editable.js'
+import { holdsKeys } from '../editable.js'
 import {
   locationAt,
   type Navigation,
@@ -15,7 +15,15 @@ import {
   sectionPath,
 } from '../routing.js'
 import { SEARCH_SCOPE_COPY } from '../search-scope.js'
-import { Action, Notice, ReportSaveFailure, RoutedLink, SubscriptionsContext, TextField } from '../ui/index.js'
+import {
+  Action,
+  ActionCellHost,
+  Notice,
+  ReportSaveFailure,
+  RoutedLink,
+  SubscriptionsContext,
+  TextField,
+} from '../ui/index.js'
 import { useResource, valueInView } from '../use-resource.js'
 import { DigestScreen } from './digest-screen.js'
 import { FeedScreen } from './feed-screen.js'
@@ -60,6 +68,7 @@ export function Shell({ navigation, onAccessChanged }: ShellProps) {
             </Notice>
             {screen}
           </main>
+          <ActionCellHost />
         </div>
       </ReportSaveFailure>
     </SubscriptionsContext>
@@ -183,7 +192,7 @@ function SearchLine({ navigation }: { readonly navigation: Navigation }) {
   useEffect(() => {
     const focusSearch = (event: KeyboardEvent) => {
       if (event.isComposing || event.key !== '/' || event.altKey || event.ctrlKey || event.metaKey) return
-      if (editable(event.target)) return
+      if (holdsKeys(event.target)) return
       event.preventDefault()
       field.current?.focus()
     }

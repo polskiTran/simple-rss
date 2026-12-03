@@ -76,7 +76,7 @@ Use `CONTEXT.md` terms verbatim — each entry lists the synonyms to avoid. `CON
 
 <important if="you are building or restyling UI">
 
-`docs/DESIGN_SYSTEM.md` is the component and token contract, `docs/DESIGN.md` has the screen specs (ADR 0033), and `docs/design/system/index.html` is the interactive HTML showcase — one ledger on a twelve-column grid, Geist at 13px, greyscale with colour only in data, no borders, radii or shadows.
+`docs/DESIGN_SYSTEM.md` is the component and token contract, and `docs/DESIGN.md` has the screen specs (ADR 0033): one ledger on a twelve-column grid, Geist at 13px, greyscale with colour only in data, no borders, radii or shadows; the action cell is the one rounded, coloured surface (ADR 0037).
 
 Tokens and primitive styles live in `src/client/ui/tokens.css` and `src/client/ui/primitives.css`; screen-only layouts live in `src/client/screens/screens.css`. Build screens strictly from the primitives exported by `src/client/ui/index.ts` (`Action`, `ActionRow`, `Options`, `TextField`, `LedgerRow`, `Section`, `ItemRow`, `Legend`, `Notice`, `LoadFailure`, `SaveAction`, …) — never import `@base-ui/react/*`, write raw `<button>`/`<input>`/`<textarea>`/`<select>`, or use primitive `x-` classes inside `src/client/screens/`. `biome.jsonc` and `tests/client/design-foundation.test.ts` enforce these boundaries along with token-only spacing/type/motion, contrast, hover gating, and the export-to-doc ratchet on `docs/DESIGN_SYSTEM.md`.
 </important>

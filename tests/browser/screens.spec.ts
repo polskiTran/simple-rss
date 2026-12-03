@@ -1,4 +1,15 @@
-import { addFeed, claim, expect, expectFieldsClearOfTheirLabels, goTo, test, USER_PASSWORD } from './installation.js'
+import {
+  addFeed,
+  claim,
+  expect,
+  expectFieldsClearOfTheirLabels,
+  goTo,
+  openCell,
+  pressInFeed,
+  test,
+  unsubscribe,
+  USER_PASSWORD,
+} from './installation.js'
 
 test.describe('the screens and the top bar', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
@@ -31,8 +42,11 @@ test.describe('the screens and the top bar', () => {
     await group.getByRole('button', { name: 'Search only here' }).click()
     await expect(page).toHaveURL(/[?&]feed=\d+/)
     await expect(
-      page.getByRole('group', { name: 'Search in' }).getByRole('button', { name: 'Field Notes' }),
+      (await openCell(page, 'Search')).getByRole('group', { name: 'Search in' }).getByRole('button', {
+        name: 'Field Notes',
+      }),
     ).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
     await expect(
       page.getByRole('region', { name: 'Field Notes' }).getByRole('link', { name: 'First light' }),
     ).toBeVisible()
@@ -53,9 +67,15 @@ test.describe('the screens and the top bar', () => {
     await expect(form.getByText('That password isn’t right. Passwords are case-sensitive.')).toBeVisible()
 
     const field = form.getByLabel('Password', { exact: true })
+    const settled = () =>
+      form.evaluate((element) =>
+        Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+      )
+    await settled()
     const width = (await field.boundingBox())?.width
     await form.getByRole('button', { name: 'Show password' }).click()
     await expect(form.getByRole('button', { name: 'Hide password' })).toBeVisible()
+    await settled()
     expect((await field.boundingBox())?.width).toBe(width)
 
     await form.getByLabel('Password', { exact: true }).fill(USER_PASSWORD)
@@ -76,14 +96,13 @@ test.describe('the screens and the top bar', () => {
     await page.getByRole('button', { name: 'Subscribe to Field Notes' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Field Notes' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await pressInFeed(page, 'Edit')
     await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused()
     await page.keyboard.insertText('Morning Notes')
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Morning Notes' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Unsubscribe', exact: true }).click()
-    await page.getByRole('button', { name: 'Unsubscribe from Morning Notes' }).click()
+    await unsubscribe(page, 'Morning Notes')
     await expect(page.getByText('No Feeds yet.')).toBeVisible()
   })
 
@@ -100,8 +119,9 @@ test.describe('the screens and the top bar', () => {
     await expect(page.getByRole('button', { name: 'Saved First light' })).toBeVisible()
     await places.getByRole('link', { name: 'Library' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Library' })).toBeAttached()
-    await expect(page.getByText('1 saved Feed Item')).toBeVisible()
     await expect(page.getByRole('link', { name: 'First light' })).toBeVisible()
+    await expect((await openCell(page, 'Library')).getByText('1 saved Feed Item')).toBeVisible()
+    await page.keyboard.press('Escape')
 
     await page.keyboard.press('/')
     await expect(page.getByRole('search').getByRole('searchbox')).toBeFocused()
@@ -115,26 +135,18 @@ test.describe('the screens on a phone', () => {
     await claim(page, installation.url)
     await goTo(page, 'Feeds')
     await expectFieldsClearOfTheirLabels(page)
+    await page.keyboard.press('Escape')
 
     await addFeed(page, installation.feedUrl)
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await pressInFeed(page, 'Edit')
     await expect(page.getByRole('textbox', { name: 'Name' })).toBeFocused()
     await expectFieldsClearOfTheirLabels(page)
   })
 
-  test('the Feed keeps its verbs on the name’s line, and Save changes after the Description', async ({
-    page,
-    installation,
-  }) => {
+  test('the Feed’s edit form puts Save changes after the Description', async ({ page, installation }) => {
     await claim(page, installation.url)
     await addFeed(page, installation.feedUrl)
-    const name = await page.getByRole('heading', { level: 1, name: 'Field Notes' }).boundingBox()
-    const refresh = await page.getByRole('button', { name: 'Refresh now' }).boundingBox()
-    const edit = await page.getByRole('button', { name: 'Edit', exact: true }).boundingBox()
-    expect(refresh?.y).toBe(edit?.y)
-    expect(Math.abs((refresh?.y ?? 0) - (name?.y ?? 0))).toBeLessThan(8)
-
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await pressInFeed(page, 'Edit')
     const description = await page.getByRole('textbox', { name: 'Description' }).boundingBox()
     const save = await page.getByRole('button', { name: 'Save changes' }).boundingBox()
     expect(save?.y).toBeGreaterThanOrEqual((description?.y ?? 0) + (description?.height ?? 0))

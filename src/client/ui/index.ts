@@ -1,3 +1,4 @@
+export { ActionCell, ActionCellHost, type Cell, type CellAction, type CellChoice, cellChoice } from './action-cell.js'
 export { Action, ActionLink, ActionRow, FileAction, LinkAction } from './action.js'
 export { CadenceGrid, DayCalendar } from './calendar.js'
 export { Options } from './choice.js'
@@ -6,5 +7,5 @@ export { PasswordField, SelectField, SubmitRow, TextArea, TextField } from './fi
 export { Ledger, LedgerRow, Section } from './ledger.js'
 export { BackLink, ExternalLink, FeedLink, RoutedLink, TitleLink } from './links.js'
 export { FeedRow, FoldToggle, ItemRow, Legend, type ListedItem, OlderDays, Row } from './list.js'
-export { ReportSaveFailure, SaveAction, withSaved } from './save.js'
+export { ReportSaveFailure, SaveAction, useSaveToggle, withSaved } from './save.js'
 export { SubscriptionsContext, useRhythmOf } from './subscriptions-context.js'

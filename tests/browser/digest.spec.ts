@@ -6,6 +6,7 @@ import {
   expectNoBoxPastTheSideEdge,
   expectNoHorizontalOverflow,
   goTo,
+  openCell,
   test,
   UNBROKEN_TITLE,
   type Installation,
@@ -145,7 +146,6 @@ test.describe('the Digest', () => {
     await expect(page).toHaveTitle('Digest — simple')
     await expect(page.getByRole('heading', { level: 1 })).toBeFocused()
     await page.waitForResponse('**/api/digest/days')
-    await expect(page.getByRole('button', { name: /^\w+day \d+ \w+$/ })).toBeVisible()
     await expect.poll(() => scrolled(page)).toBe(left)
     expect(await page.evaluate(() => history.length)).toBe(entries)
 
@@ -209,10 +209,11 @@ test.describe('the Digest', () => {
     await page.goto(`${installation.url}/digest?from=${daysAgo(1)}`)
     await expect(page.getByText('Nothing on or before this day.')).toBeVisible()
 
-    await page.getByRole('button', { name: /^\w+day \d+ \w+$/ }).click()
-    await page.getByRole('group', { name: 'Days' }).locator('[data-today]').click()
+    const cell = await openCell(page, 'Digest')
+    await cell.getByRole('group', { name: 'Days' }).locator('[data-today]').click()
     await expect(today(page)).toBeVisible()
     await expect(page).toHaveURL(/\/digest$/)
+    await expect(page.getByRole('button', { name: 'Digest options' })).toHaveAttribute('aria-expanded', 'false')
   })
 })
 

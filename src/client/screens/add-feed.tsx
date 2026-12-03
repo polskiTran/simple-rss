@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, useTransition } from 'react'
+import { useId, useState, useTransition } from 'react'
 import type { CreateSubscriptionResponse, FeedPreview, OpmlImportReport } from '../../shared/api.js'
 import { RHYTHM_LABELS, rhythmOf } from '../../shared/rhythm.js'
 import { importOpml } from '../api.js'
@@ -9,11 +9,9 @@ import { Action, FileAction, InlineStatus, LedgerRow, Options, TextField } from 
 const PREVIEW_TITLES = 4
 
 export function AddFeedRows({
-  focused,
   onSubscribed,
   onImported,
 }: {
-  readonly focused: boolean
   onSubscribed(created: CreateSubscriptionResponse): void
   onImported(): void
 }) {
@@ -21,11 +19,7 @@ export function AddFeedRows({
   const { lookup, answer, failure } = adding
   const [importing, startImporting] = useTransition()
   const [imported, setImported] = useState('')
-  const field = useRef<HTMLInputElement>(null)
   const addressId = useId()
-  useEffect(() => {
-    if (focused) field.current?.focus()
-  }, [focused])
 
   const importFile = (file: File) => {
     if (importing) return
@@ -51,7 +45,6 @@ export function AddFeedRows({
           }}
         >
           <TextField
-            ref={field}
             id={addressId}
             type="text"
             inputMode="url"

@@ -6,6 +6,8 @@ import { useScreenTitle } from '../arrival.js'
 import { counted, monthName, relativeDay, shortDate } from '../day-names.js'
 import { useKept } from '../routing.js'
 import {
+  ActionCell,
+  cellChoice,
   FeedLink,
   ItemRow,
   Ledger,
@@ -13,7 +15,6 @@ import {
   Legend,
   LoadFailure,
   OlderDays,
-  Options,
   Section,
   useRhythmOf,
 } from '../ui/index.js'
@@ -63,6 +64,11 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
       </span>
     )
 
+  const chooseOrder = (next: Order) => {
+    keepOrder(next === 'newest' ? undefined : next)
+    if ((next === 'feed' ? 'newest' : next) !== fetchOrder) setUnsaved(new Set())
+  }
+  const listed = library !== undefined && library.total > 0
   const byFeed = order === 'feed'
   const groups = library
     ? byFeed
@@ -80,32 +86,26 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
 
   return (
     <div className="x-library">
-      <Ledger>
-        <LedgerRow label={<h1 className="visually-hidden">Library</h1>} mobile="side">
-          {library ? (
-            library.total === 0 ? (
+      <ActionCell
+        name="Library"
+        note={listed ? counted(library.total - unsaved.size, 'saved Feed Item') : undefined}
+        view={[cellChoice('Order', ORDERS, order, chooseOrder)]}
+      />
+      {listed ? (
+        <h1 className="visually-hidden">Library</h1>
+      ) : (
+        <Ledger>
+          <LedgerRow label={<h1 className="visually-hidden">Library</h1>} mobile="side">
+            {library ? (
               'Nothing saved yet. Save a Feed Item from the Digest, a Feed or the Reader View.'
+            ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
+              <LoadFailure subject="The Library" kind={state.kind} onRetry={retry} />
             ) : (
-              counted(library.total - unsaved.size, 'saved Feed Item')
-            )
-          ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
-            <LoadFailure subject="The Library" kind={state.kind} onRetry={retry} />
-          ) : (
-            <span className="x-grey">Loading the Library</span>
-          )}
-        </LedgerRow>
-        <LedgerRow label="Order" mobile="side">
-          <Options
-            label="Order"
-            options={ORDERS}
-            value={order}
-            onChange={(next) => {
-              keepOrder(next === 'newest' ? undefined : next)
-              if ((next === 'feed' ? 'newest' : next) !== fetchOrder) setUnsaved(new Set())
-            }}
-          />
-        </LedgerRow>
-      </Ledger>
+              <span className="x-grey">Loading the Library</span>
+            )}
+          </LedgerRow>
+        </Ledger>
+      )}
 
       {library ? (
         <div className={byFeed ? 'x-plain x-lands' : 'x-lands'} aria-busy={state.kind === 'loading'}>

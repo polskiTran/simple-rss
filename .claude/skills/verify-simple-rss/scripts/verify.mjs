@@ -154,7 +154,7 @@ function probe() {
   }
   const pastEdge = [...document.querySelectorAll('.x-page *')]
     .filter((element) => element.getBoundingClientRect().right > edge + 0.5 && !clipped(element))
-    .filter((element) => !element.closest('.visually-hidden'))
+    .filter((element) => !element.closest('.visually-hidden, .x-cell[data-phase="open"]'))
     .map((element) => `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}`)
 
   const brokenWords = []
@@ -192,6 +192,39 @@ function probe() {
   }
 }
 
+function cellProbe() {
+  const edge = { w: document.documentElement.clientWidth, h: window.innerHeight }
+  const frosts = [...document.querySelectorAll('.x-cell-frost')]
+  return [...document.querySelectorAll('.x-cell-arm')].flatMap((arm, index) => {
+    const box = arm.getBoundingClientRect()
+    const frost = frosts[index]?.getBoundingClientRect()
+    const name = arm.getAttribute('aria-label')
+    const found = []
+    if (box.left < -0.5 || box.top < -0.5 || box.right > edge.w + 0.5 || box.bottom > edge.h + 0.5)
+      found.push(`${name} past the screen edge`)
+    if (arm.scrollWidth > arm.clientWidth || arm.scrollHeight > arm.clientHeight)
+      found.push(`${name} overflows its arm`)
+    const contentRight =
+      box.right - Number.parseFloat(getComputedStyle(arm).paddingRight) * (box.width / arm.offsetWidth)
+    for (const part of arm.querySelectorAll('*')) {
+      const { right } = part.getBoundingClientRect()
+      if (right > contentRight + 0.5) {
+        found.push(`${name} spills past its arm: ${part.className}`)
+        break
+      }
+    }
+    if (
+      frost &&
+      (box.left < frost.left - 0.5 ||
+        box.top < frost.top - 0.5 ||
+        box.right > frost.right + 0.5 ||
+        box.bottom > frost.bottom + 0.5)
+    )
+      found.push(`${name} off its gel`)
+    return found
+  })
+}
+
 function findingsOf(metrics, targetName, screen) {
   const found = []
   const at = `${targetName}/${screen}`
@@ -200,6 +233,7 @@ function findingsOf(metrics, targetName, screen) {
   for (const word of metrics.brokenWords) found.push(`${at}: word broken across lines: ${word}`)
   for (const error of metrics.errors) found.push(`${at}: page error: ${error}`)
   for (const call of metrics.unanswered) found.push(`${at}: no answer for ${call}`)
+  for (const arm of metrics.cell ?? []) found.push(`${at}: ${arm}`)
   return found
 }
 
@@ -216,11 +250,23 @@ function barFindings(results, targetName) {
     )
 }
 
+const SOFTWARE_WEBGL = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']
+const CELL_SETTLES_MS = 1200
+
 async function sweep(args) {
-  const { tag = 'run', data = 'worst', screens, targets, browser: engine = 'chromium', rtl, params } = options(args)
+  const {
+    tag = 'run',
+    data = 'worst',
+    screens,
+    targets,
+    browser: engine = 'chromium',
+    rtl,
+    cell,
+    params,
+  } = options(args)
   if (!ownVite()) throw new Error('no instance of ours. Run: verify.mjs up')
   const out = join(EVIDENCE, tag)
-  const browser = await playwright[engine].launch()
+  const browser = await playwright[engine].launch(engine === 'chromium' ? { args: SOFTWARE_WEBGL } : {})
   const metrics = {}
   const findings = []
   const query = params.length > 0 ? params.join('&') : ''
@@ -271,8 +317,19 @@ async function sweep(args) {
             .map((animation) => animation.finished),
         ),
       )
+      const opened = cell === 'open' && (await page.locator('.x-cell-star').count()) > 0
+      if (opened) {
+        await page.locator('.x-cell-star').click()
+        await page.waitForSelector('.x-cell[data-phase="open"]')
+        await page.waitForTimeout(CELL_SETTLES_MS)
+      }
       await page.screenshot({ path: join(out, targetName, `${screen}.png`) })
-      const measured = { ...(await page.evaluate(probe)), errors: [...errors], unanswered: [...new Set(unanswered)] }
+      const measured = {
+        ...(await page.evaluate(probe)),
+        cell: opened ? await page.evaluate(cellProbe) : [],
+        errors: [...errors],
+        unanswered: [...new Set(unanswered)],
+      }
       metrics[targetName][screen] = measured
       findings.push(...findingsOf(measured, targetName, screen))
     }
@@ -280,7 +337,10 @@ async function sweep(args) {
     await context.close()
   }
   await browser.close()
-  writeFileSync(join(out, 'metrics.json'), JSON.stringify({ data, engine, query, rtl, metrics, findings }, null, 2))
+  writeFileSync(
+    join(out, 'metrics.json'),
+    JSON.stringify({ data, engine, query, rtl, cell, metrics, findings }, null, 2),
+  )
   console.log(`${Object.keys(metrics).length} targets, ${findings.length} findings. evidence: ${out}`)
   for (const finding of findings) console.log(`  ${finding}`)
   if (findings.length > 0) process.exitCode = 1

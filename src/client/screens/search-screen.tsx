@@ -13,6 +13,8 @@ import { counted, dayAndTime } from '../day-names.js'
 import { SEARCH_SCOPE_COPY } from '../search-scope.js'
 import {
   Action,
+  ActionCell,
+  cellChoice,
   FeedLink,
   FeedRow,
   ItemRow,
@@ -20,7 +22,6 @@ import {
   LedgerRow,
   Legend,
   LoadFailure,
-  Options,
   Section,
   useRhythmOf,
   withSaved,
@@ -80,8 +81,38 @@ export function SearchScreen({
       'results' in current ? { ...current, results: withSaved(current.results, feedItemId, isSaved) } : current,
     )
 
+  const choices = [
+    ...(scoped
+      ? [
+          cellChoice(
+            'Search in',
+            [
+              { value: 'scoped', label: answer?.scope === 'feed' ? answer.feed.title : SCOPE_LABELS[scoped.kind] },
+              { value: 'everywhere', label: SCOPE_LABELS.everywhere },
+            ],
+            scope.kind === 'everywhere' ? 'everywhere' : 'scoped',
+            (chosen) => onScope(chosen === 'everywhere' ? { kind: 'everywhere' } : scoped),
+          ),
+        ]
+      : []),
+    ...(scope.kind === 'subscriptions'
+      ? []
+      : [
+          cellChoice(
+            'Order',
+            [
+              { value: 'best', label: 'Best match' },
+              { value: 'newest', label: 'Newest' },
+            ],
+            sort,
+            onSort,
+          ),
+        ]),
+  ]
+
   return (
     <div>
+      {choices.length > 0 ? <ActionCell name="Search" view={choices} /> : null}
       <Ledger>
         <LedgerRow label="Search" mobile="side">
           <h1 className="x-search-query">“{line}”</h1>{' '}
@@ -89,35 +120,6 @@ export function SearchScreen({
             {tally}
           </span>
         </LedgerRow>
-        {scoped ? (
-          <LedgerRow label="In" mobile="side">
-            <Options
-              label="Search in"
-              options={[
-                {
-                  value: 'scoped',
-                  label: answer?.scope === 'feed' ? answer.feed.title : SCOPE_LABELS[scoped.kind],
-                },
-                { value: 'everywhere', label: SCOPE_LABELS.everywhere },
-              ]}
-              value={scope.kind === 'everywhere' ? 'everywhere' : 'scoped'}
-              onChange={(chosen) => onScope(chosen === 'everywhere' ? { kind: 'everywhere' } : scoped)}
-            />
-          </LedgerRow>
-        ) : null}
-        {scope.kind === 'subscriptions' ? null : (
-          <LedgerRow label="Order" mobile="side">
-            <Options
-              label="Sort results"
-              options={[
-                { value: 'best', label: 'Best match' },
-                { value: 'newest', label: 'Newest' },
-              ]}
-              value={sort}
-              onChange={onSort}
-            />
-          </LedgerRow>
-        )}
         {gone ? (
           <LedgerRow label="">
             That Feed isn’t among your Subscriptions.{' '}

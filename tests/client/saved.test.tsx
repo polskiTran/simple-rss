@@ -5,6 +5,7 @@ import { App } from '../../src/client/app.js'
 import type { Library } from '../../src/shared/api.js'
 import { library, libraryItem } from './fixtures.js'
 import { stubApi } from './stub-api.js'
+import { chooseInCell } from './cell.js'
 
 const LIBRARY = library()
 
@@ -109,7 +110,7 @@ describe('the Library', () => {
     openLibrary()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Oldest saved' }))
+    await chooseInCell(user, 'Library', 'Oldest saved')
 
     await waitFor(() => expect(titles()).toEqual(['A June letter', 'First light']))
     await user.click(screen.getByRole('button', { name: 'Show older saves' }))
@@ -126,7 +127,7 @@ describe('the Library', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Show older saves' }))
-    await user.click(screen.getByRole('button', { name: 'Oldest saved' }))
+    await chooseInCell(user, 'Library', 'Oldest saved')
     await waitFor(() => expect(titles()).toEqual(['A June letter', 'First light']))
 
     stalePage.resolve({ body: library({ items: [libraryItem({ feedItemId: 9, title: 'A newer save' })] }) })
@@ -141,7 +142,7 @@ describe('the Library', () => {
     openLibrary()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'By Feed' }))
+    await chooseInCell(user, 'Library', 'By Feed')
 
     expect(screen.getByRole('heading', { level: 2, name: 'Field Notes' })).toBeDefined()
     expect(screen.getByRole('heading', { level: 2, name: 'The Slow Press' })).toBeDefined()

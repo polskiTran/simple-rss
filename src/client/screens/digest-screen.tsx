@@ -1,4 +1,4 @@
-import { use, useEffect, useLayoutEffect, useRef, useState } from 'react'
+import { use, useEffect, useLayoutEffect, useRef } from 'react'
 import {
   type DateKey,
   dateKeySchema,
@@ -9,13 +9,14 @@ import {
 } from '../../shared/api.js'
 import { fetchDigest, fetchDigestCalendar } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
-import { counted, dayTitle, longDay } from '../day-names.js'
+import { counted, dayTitle } from '../day-names.js'
 import { playArrivals, playDayChange } from '../motion.js'
 import { sectionPath, useKept } from '../routing.js'
 import { useStoredChoice } from '../stored-choice.js'
 import {
-  Action,
+  ActionCell,
   ActionLink,
+  cellChoice,
   DayCalendar,
   FeedLink,
   FoldToggle,
@@ -25,7 +26,6 @@ import {
   Legend,
   LoadFailure,
   OlderDays,
-  Options,
   Row,
   SaveAction,
   Section,
@@ -85,7 +85,6 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
       })),
   }
 
-  const [picking, setPicking] = useState(false)
   const list = useRef<HTMLDivElement>(null)
   const shownDays = useRef<{ readonly first: string; readonly count: number }>(undefined)
   const firstDay = digest?.groups[0]?.date
@@ -124,9 +123,51 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
       <LoadFailure subject="The Digest" kind={state.kind} onRetry={retry} />
     ) : null
 
+  const shownDay = start.from ?? today
+  const cell = (
+    <ActionCell
+      name="Digest"
+      revision={shownDay}
+      time={{
+        label: 'Day',
+        summary: shownDay && today ? dayTitle(shownDay, today) : '',
+        node:
+          days && today ? (
+            <DayCalendar
+              label="Days"
+              today={today}
+              days={days.days}
+              current={shownDay}
+              onPick={(date) => onStart({ from: date === days.today ? undefined : date })}
+            />
+          ) : (
+            <span className="x-grey">Loading the days</span>
+          ),
+      }}
+      view={[
+        cellChoice(
+          'Layout',
+          DIGEST_LAYOUT.options.map((option) => ({ value: option, label: LAYOUT_LABELS[option] })),
+          layout,
+          DIGEST_LAYOUT.choose,
+        ),
+        cellChoice(
+          'Firehose',
+          [
+            { value: 'fold', label: 'Fold' },
+            { value: 'lane', label: 'Lane' },
+          ],
+          treatment,
+          FIREHOSE_TREATMENT.choose,
+        ),
+      ]}
+    />
+  )
+
   if (!ready && !notice) {
     return (
       <div key="waiting" className="x-digest">
+        {cell}
         <Ledger>
           <LedgerRow label="" mobile="side">
             <span className="x-grey x-waiting">Loading the Digest</span>
@@ -138,52 +179,15 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
 
   return (
     <div className="x-digest x-lands">
-      <Ledger>
-        <h1 className="visually-hidden">Digest</h1>
-        {notice ? (
+      {cell}
+      <h1 className="visually-hidden">Digest</h1>
+      {notice ? (
+        <Ledger>
           <LedgerRow label="" mobile="side">
             {notice}
           </LedgerRow>
-        ) : null}
-        <LedgerRow label="Layout" mobile="side">
-          <Options
-            label="Layout"
-            options={DIGEST_LAYOUT.options.map((option) => ({ value: option, label: LAYOUT_LABELS[option] }))}
-            value={layout}
-            onChange={DIGEST_LAYOUT.choose}
-          />
-        </LedgerRow>
-        <LedgerRow label="Firehose" mobile="side">
-          <Options
-            label="Firehose"
-            options={[
-              { value: 'fold', label: 'Fold' },
-              { value: 'lane', label: 'Lane' },
-            ]}
-            value={treatment}
-            onChange={FIREHOSE_TREATMENT.choose}
-          />
-        </LedgerRow>
-        {today ? (
-          <LedgerRow label="Day" mobile="side">
-            <Action aria-expanded={picking} onClick={() => setPicking((shown) => !shown)}>
-              {longDay(start.from ?? today)}
-            </Action>
-            {picking && days ? (
-              <DayCalendar
-                label="Days"
-                today={today}
-                days={days.days}
-                current={start.from ?? today}
-                onPick={(date) => {
-                  setPicking(false)
-                  onStart({ from: date === days.today ? undefined : date })
-                }}
-              />
-            ) : null}
-          </LedgerRow>
-        ) : null}
-      </Ledger>
+        </Ledger>
+      ) : null}
 
       {ready ? (
         <div ref={list} aria-busy={state.kind === 'loading'}>
