@@ -110,8 +110,9 @@ the arms themselves), Tab stays inside, and Escape, `.`, the core or a press
 anywhere else closes it, running the motion backwards, and returns focus to the
 star. An action that leads into the page, a Feed's Edit or Unsubscribe, closes
 the cell and leaves focus where the page puts it. Every word and link underlines
-under keyboard focus and on hover, and stays ink. Under reduced motion the cell
-opens and closes at once.
+under keyboard focus and on hover, and stays ink. While an arm grows or shrinks, its words and frost show only inside its gel,
+so they emerge from under the rim as the gel reaches them. Under reduced motion
+the cell opens and closes at once.
 
 The material is pink candy: a see-through body, deeper at the rim, lit white
 from the top left and pink from the bottom right, over a soft pink glow. Its

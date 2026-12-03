@@ -23,9 +23,10 @@ import {
   openedLayout,
   type Rect,
   restingLayout,
+  type Shape,
   type Size,
 } from './cell-geometry.js'
-import { MOTION, type Phase, useCandy } from './cell-stage.js'
+import { MOTION, type Phase, type Reveal, useCandy } from './cell-stage.js'
 
 interface CellOption<Value extends string> {
   readonly value: Value
@@ -177,6 +178,50 @@ function useArmSizes() {
   return { sizes, measure }
 }
 
+const UNDER_RIM = 12
+
+function clipTo(element: HTMLElement, gel: Shape, margin: number): string {
+  const left = element.offsetLeft
+  const top = element.offsetTop
+  const right = left + element.offsetWidth
+  const bottom = top + element.offsetHeight
+  const inset = [gel.y - top, right - (gel.x + gel.w), bottom - (gel.y + gel.h), gel.x - left].map(
+    (side) => `${Math.max(0, side + margin)}px`,
+  )
+  return `inset(${inset.join(' ')} round ${Math.max(0, gel.radius)}px)`
+}
+
+function useGelReveal() {
+  const [gel] = useState(() => {
+    const layers = new Set<HTMLElement>()
+    const clipped = { actions: new Set<HTMLElement>(), time: new Set<HTMLElement>(), view: new Set<HTMLElement>() }
+    const frosts = { actions: new Set<HTMLElement>(), time: new Set<HTMLElement>(), view: new Set<HTMLElement>() }
+    const reveal: Reveal = (frame, settled) => {
+      const transform = `translate(${frame.x}px, ${frame.y}px) scale(${frame.scale})`
+      for (const layer of layers) layer.style.transform = transform
+      for (const arm of ARMS) {
+        for (const element of clipped[arm])
+          element.style.clipPath = settled ? '' : clipTo(element, frame.arms[arm], UNDER_RIM)
+        for (const element of frosts[arm]) element.style.clipPath = settled ? '' : clipTo(element, frame.arms[arm], 0)
+      }
+    }
+    const track = (set: Set<HTMLElement>) => (element: HTMLElement | null) => {
+      if (!element) return
+      set.add(element)
+      return () => {
+        set.delete(element)
+      }
+    }
+    return {
+      reveal,
+      layer: track(layers),
+      follow: (arm: Arm) => track(clipped[arm]),
+      frost: (arm: Arm) => track(frosts[arm]),
+    }
+  })
+  return gel
+}
+
 function useOpening(key: string, opens: boolean, closingFor: number) {
   const [phase, setPhase] = useState<Phase>(opens ? 'open' : 'closed')
   const [shownFor, setShownFor] = useState(key)
@@ -209,10 +254,10 @@ function useOpening(key: string, opens: boolean, closingFor: number) {
   return { phase, open: phase === 'open', setOpen }
 }
 
-function placed(layout: CellLayout, reduced: boolean): CSSProperties {
+function placed(layout: CellLayout, glides: boolean): CSSProperties {
   return {
     transform: `translate(${layout.x}px, ${layout.y}px) scale(${layout.scale})`,
-    transition: reduced ? 'none' : `transform ${MOTION.travel.duration}ms ${MOTION.travel.curve.css}`,
+    transition: glides ? `transform ${MOTION.travel.duration}ms ${MOTION.travel.curve.css}` : 'none',
   }
 }
 
@@ -245,21 +290,34 @@ function Bloom({ cell }: { readonly cell: Cell }) {
     [hasActions, hasTime, hasView],
   )
   const { sizes, measure } = useArmSizes()
+  const { reveal, layer, follow, frost } = useGelReveal()
+  const [armRefs] = useState(() => {
+    const both = (arm: Arm) => (element: HTMLElement | null) => {
+      const unmeasure = measure[arm](element)
+      const unfollow = follow(arm)(element)
+      return () => {
+        unmeasure?.()
+        unfollow?.()
+      }
+    }
+    return { actions: both('actions'), time: both('time'), view: both('view') }
+  })
   const opened = openedLayout(viewport, sizes, present, phone)
   const layout = open ? opened : restingLayout(viewport, hovered, pressed)
-  const drawn = useCandy(canvas, { layout, phase, pressed, dark, reduced, viewport })
+  const drawn = useCandy(canvas, { layout, phase, pressed, dark, reduced, viewport }, reveal)
   const label = `${cell.name} options`
+  const place = placed(layout, !drawn && !reduced)
 
   return (
     <div ref={setHost} className="x-cell" data-phase={phase} data-material={drawn ? 'candy' : 'flat'}>
-      <div className="x-cell-layer" aria-hidden="true" style={placed(layout, reduced)}>
+      <div ref={layer} className="x-cell-layer" aria-hidden="true" style={place}>
         {present.map((arm) => (
-          <div key={arm} className="x-cell-frost" style={boxed(opened.boxes[arm])} />
+          <div key={arm} ref={frost(arm)} className="x-cell-frost" style={boxed(opened.boxes[arm])} />
         ))}
       </div>
       <canvas ref={canvas} className="x-cell-gel" />
       <Dialog.Root open={open} onOpenChange={setOpen} modal="trap-focus" triggerId={triggerId}>
-        <div className="x-cell-layer" style={placed(layout, reduced)}>
+        <div ref={layer} className="x-cell-layer" style={place}>
           <Dialog.Trigger
             ref={star}
             id={triggerId}
@@ -281,8 +339,9 @@ function Bloom({ cell }: { readonly cell: Cell }) {
           <Dialog.Portal keepMounted container={host}>
             <Dialog.Backdrop className="x-cell-scrim" />
             <Dialog.Popup
+              ref={layer}
               className="x-cell-layer x-cell-arms"
-              style={placed(layout, reduced)}
+              style={place}
               hidden={false}
               inert={!open}
               aria-hidden={open ? undefined : true}
@@ -296,7 +355,7 @@ function Bloom({ cell }: { readonly cell: Cell }) {
               {present.map((arm) => (
                 <section
                   key={arm}
-                  ref={measure[arm]}
+                  ref={armRefs[arm]}
                   className="x-cell-arm"
                   aria-label={`${cell.name}, ${ARM_NAMES[arm]}`}
                   style={{ left: opened.boxes[arm].x, top: opened.boxes[arm].y }}

@@ -1,6 +1,6 @@
 import { type RefObject, useLayoutEffect, useRef, useState } from 'react'
 import { createCandy, MOST_SHAPES } from './candy.js'
-import { type CellLayout, type Rect, SHAPE_NAMES, type Shape, type Size } from './cell-geometry.js'
+import { type Arm, type CellLayout, type Rect, SHAPE_NAMES, type Shape, type Size } from './cell-geometry.js'
 import { createMotion, EASE, GROW, PRESS, SHRINK, type Timing, TRAVEL } from './cell-motion.js'
 
 export type Phase = 'closed' | 'open' | 'closing'
@@ -13,6 +13,15 @@ export interface Scene {
   readonly reduced: boolean
   readonly viewport: Size
 }
+
+export interface GelFrame {
+  readonly x: number
+  readonly y: number
+  readonly scale: number
+  readonly arms: Readonly<Record<Arm, Shape>>
+}
+
+export type Reveal = (frame: GelFrame, settled: boolean) => void
 
 export const MOTION = {
   travel: { duration: 560, delay: 0, curve: TRAVEL },
@@ -109,7 +118,7 @@ function fieldOf(extent: Rect): Rect {
   }
 }
 
-function createStage(canvas: HTMLCanvasElement) {
+function createStage(canvas: HTMLCanvasElement, reveal: Reveal) {
   const motion = createMotion()
   const boxes = new Float32Array(MOST_SHAPES * 4)
   const turns = new Float32Array(MOST_SHAPES * 4)
@@ -142,6 +151,14 @@ function createStage(canvas: HTMLCanvasElement) {
       NOWHERE,
     )
 
+  const sample = (name: string, target: Shape, now: number): Shape => {
+    const [x = 0, y = 0, turn = 0] = motion.at(`${name} transform`, now)
+    const [w = 0] = motion.at(`${name} width`, now)
+    const [h = 0] = motion.at(`${name} height`, now)
+    const [radius = 0] = motion.at(`${name} radius`, now)
+    return { ...target, x, y, w, h, radius, turn }
+  }
+
   const paint = (now: number) => {
     frame = 0
     if (!scene) return
@@ -152,12 +169,9 @@ function createStage(canvas: HTMLCanvasElement) {
     let count = 0
     let extent = NOWHERE
     for (const [name, target] of shapesOf(scene.layout)) {
-      const [x = 0, y = 0, turn = 0] = motion.at(`${name} transform`, now)
-      const [w = 0] = motion.at(`${name} width`, now)
-      const [h = 0] = motion.at(`${name} height`, now)
-      const [radius = 0] = motion.at(`${name} radius`, now)
+      const shape = sample(name, target, now)
+      const { x, y, w, h, radius, turn } = shape
       if (w < 0.5 || h < 0.5 || count >= MOST_SHAPES) continue
-      const shape = { ...target, x, y, w, h, radius, turn }
       const angle = (turn * Math.PI) / 180
       boxes.set([x + (Math.cos(angle) * w) / 2, y + h / 2 + (Math.sin(angle) * w) / 2, w / 2, h / 2], count * 4)
       turns.set([Math.cos(angle), Math.sin(angle), radius, 0], count * 4)
@@ -170,6 +184,20 @@ function createStage(canvas: HTMLCanvasElement) {
     const needed = snapped(onScreen(extent, anchor, scale), pixels, scene.viewport)
     const wanted = union(needed, snapped(onScreen(goal, scene.layout, scene.layout.scale), pixels, scene.viewport))
     const settled = motion.settled(now)
+    const { shapes } = scene.layout
+    reveal(
+      {
+        x: anchorX,
+        y: anchorY,
+        scale,
+        arms: {
+          actions: sample('actions', shapes.actions, now),
+          time: sample('time', shapes.time, now),
+          view: sample('view', shapes.view, now),
+        },
+      },
+      settled,
+    )
     if (ratio !== pixels || !contains(placed, wanted)) place(snapped(widened(wanted), pixels, scene.viewport))
     else if (settled && placed.w * placed.h > needed.w * needed.h * 1.5) place(needed)
     candy.reserve(fieldOf(union(extent, goal)))
@@ -220,20 +248,20 @@ function createStage(canvas: HTMLCanvasElement) {
   }
 }
 
-export function useCandy(canvas: RefObject<HTMLCanvasElement | null>, scene: Scene): boolean {
+export function useCandy(canvas: RefObject<HTMLCanvasElement | null>, scene: Scene, reveal: Reveal): boolean {
   const stage = useRef<ReturnType<typeof createStage>>(undefined)
   const [drawn, setDrawn] = useState(true)
   useLayoutEffect(() => {
     const element = canvas.current
     if (!element) return
-    const created = createStage(element)
+    const created = createStage(element, reveal)
     stage.current = created
     setDrawn(created !== undefined)
     return () => {
       created?.stop()
       stage.current = undefined
     }
-  }, [canvas])
+  }, [canvas, reveal])
   useLayoutEffect(() => {
     stage.current?.show(scene)
   })
