@@ -4,6 +4,7 @@
 @import '@fontsource-variable/geist-mono/wght.css';
 @import './ui/tokens.css';
 @import './ui/primitives.css';
+@import './ui/cell.css';
 @import './screens/screens.css';
 
 @source '../../node_modules/streamdown/dist/*.js';

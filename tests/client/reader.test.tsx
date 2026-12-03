@@ -1,10 +1,11 @@
-import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { App } from '../../src/client/app.js'
 import type { ReaderArticle } from '../../src/shared/api.js'
 import { digest, digestGroup, digestItem, readerArticle, readerItem } from './fixtures.js'
 import { stubApi, type StubbedApi } from './stub-api.js'
+import { chooseInCell, openCell } from './cell.js'
 
 const ITEM = readerItem({
   nextInDigest: { feedItemId: 4, title: 'Evening notes', feedTitle: 'Field Notes', displayTime: '09:31' },
@@ -65,10 +66,10 @@ describe('Reader View', () => {
     expect(screen.queryByText(/for now/)).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Feed methods' })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Feed content' }))
+    await chooseInCell(user, 'Reader View', 'Feed content')
     expect(screen.getByRole('heading', { name: 'Feed methods' })).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'Dawn' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Feed content' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Feed content', hidden: true }).getAttribute('aria-pressed')).toBe('true')
   })
 
   it('uses the Subscription preference without requesting the original and ignores a held old source', async () => {
@@ -85,14 +86,14 @@ describe('Reader View', () => {
     const user = userEvent.setup()
 
     expect(await screen.findByRole('heading', { name: 'Feed methods' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Feed content' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Feed content', hidden: true }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('1 min read, shortened')).toBeDefined()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(0)
 
-    await user.click(screen.getByRole('button', { name: 'Original webpage' }))
+    await chooseInCell(user, 'Reader View', 'Original webpage')
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(1)
     expect(screen.getByText('Reading the Original webpage')).toBeDefined()
-    await user.click(screen.getByRole('button', { name: 'Feed content' }))
+    await chooseInCell(user, 'Reader View', 'Feed content')
     original.resolve({ body: ARTICLE })
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Feed methods' })).toBeDefined())
@@ -105,7 +106,9 @@ describe('Reader View', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Dawn' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Original webpage' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Original webpage', hidden: true }).getAttribute('aria-pressed')).toBe(
+      'true',
+    )
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(1)
   })
 
@@ -113,7 +116,7 @@ describe('Reader View', () => {
     reading().on('GET /api/items/3', { body: { ...ITEM, discussionUrl: 'https://news.ycombinator.com/item?id=1' } })
     const { unmount } = render(<App />)
 
-    const discussion = await screen.findByRole('link', { name: 'Discussion' })
+    const discussion = await screen.findByRole('link', { name: 'Discussion', hidden: true })
     expect(discussion.getAttribute('href')).toBe('https://news.ycombinator.com/item?id=1')
     expect(discussion.getAttribute('target')).toBe('_blank')
     expect(discussion.getAttribute('rel')).toBe('noopener noreferrer')
@@ -122,7 +125,7 @@ describe('Reader View', () => {
     reading()
     render(<App />)
     expect(await screen.findByRole('heading', { level: 1, name: 'First light' })).toBeDefined()
-    expect(screen.queryByRole('link', { name: 'Discussion' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Discussion', hidden: true })).toBeNull()
   })
 
   it('reads Feed Content without claiming a failure when the Original webpage has no link', async () => {
@@ -135,7 +138,7 @@ describe('Reader View', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Feed methods' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Feed content' }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Feed content', hidden: true }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.queryByText(/couldn’t be read/)).toBeNull()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(0)
   })
@@ -149,14 +152,14 @@ describe('Reader View', () => {
     expect(screen.getByText('Today')).toBeDefined()
     await screen.findByText('4 min read')
 
-    const original = screen.getByRole('link', { name: 'Open the Original webpage' })
+    const original = screen.getByRole('link', { name: 'Open the Original webpage', hidden: true })
     expect(original.getAttribute('href')).toBe('https://journal.example/first-light')
     expect(original.getAttribute('target')).toBe('_blank')
     expect(original.getAttribute('rel')).toBe('noopener noreferrer')
 
     expect(await screen.findByRole('heading', { name: 'Dawn' })).toBeDefined()
     expect(screen.getByText(/turns from grey to/)).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Save First light' }).getAttribute('aria-pressed')).toBe('false')
+    expect(screen.getByRole('button', { name: 'Save', hidden: true }).getAttribute('aria-pressed')).toBe('false')
     expect(screen.getByRole('link', { name: /Evening notes/ }).getAttribute('href')).toBe('/reader/4')
   })
 
@@ -167,11 +170,12 @@ describe('Reader View', () => {
     render(<App />)
     const user = userEvent.setup()
 
-    const toggle = await screen.findByRole('button', { name: 'Save First light' })
+    await screen.findByRole('heading', { level: 1, name: 'First light' })
+    const toggle = within(await openCell(user, 'Reader View')).getByRole('button', { name: 'Save' })
     await user.click(toggle)
 
     await waitFor(() => expect(toggle.getAttribute('aria-pressed')).toBe('true'))
-    expect(toggle.getAttribute('aria-label')).toBe('Saved First light')
+    expect(toggle.textContent).toBe('Saved')
     expect(api.requestsTo('PUT /api/library/3')).toHaveLength(1)
   })
 
@@ -183,7 +187,8 @@ describe('Reader View', () => {
     render(<App />)
     const user = userEvent.setup()
 
-    const toggle = await screen.findByRole('button', { name: 'Save First light' })
+    await screen.findByRole('heading', { level: 1, name: 'First light' })
+    const toggle = within(await openCell(user, 'Reader View')).getByRole('button', { name: 'Save' })
     await user.click(toggle)
 
     expect(await screen.findByText('“First light” couldn’t be saved. Try once more.')).toBeDefined()
@@ -307,8 +312,8 @@ describe('Reader View', () => {
 
     expect(await screen.findByText('A clear morning over the valley.')).toBeDefined()
     expect(screen.getByRole('heading', { level: 1, name: 'First light' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Save First light' })).toBeDefined()
-    expect(screen.queryByRole('link', { name: 'Open the Original webpage' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Save', hidden: true })).toBeDefined()
+    expect(screen.queryByRole('link', { name: 'Open the Original webpage', hidden: true })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(0)
   })

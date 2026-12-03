@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="../../../node_modules/@fontsource-variable/geist-mono/wght.css">
 <link rel="stylesheet" href="../../../src/client/ui/tokens.css">
 <link rel="stylesheet" href="../../../src/client/ui/primitives.css">
+<link rel="stylesheet" href="../../../src/client/ui/cell.css">
 <link rel="stylesheet" href="../../../src/client/screens/screens.css">
 <style>
 :root { color-scheme: light dark; }
@@ -493,6 +494,55 @@ button { cursor: pointer; text-align: start; }
     row-gap: var(--x-quarter);
   }
 }
+
+.ds-cell-stage {
+  min-height: calc(var(--x-unit) * 34);
+  overflow: hidden;
+}
+
+.ds-cell-stage .x-cell {
+  position: absolute;
+}
+
+.ds-cell-page {
+  transition: opacity var(--duration-cell-dim) ease;
+}
+
+.ds-cell-stage:has([data-phase="open"]) .ds-cell-page {
+  opacity: 0.55;
+}
+
+.ds-cell-stage .x-cell-star {
+  left: auto;
+  top: auto;
+  right: var(--x-unit);
+  bottom: var(--x-unit);
+  width: calc(var(--x-unit) * 5);
+  height: calc(var(--x-unit) * 5);
+}
+
+.ds-cell-arms {
+  position: absolute;
+  left: var(--x-unit);
+  right: calc(var(--x-unit) * 3);
+  bottom: calc(var(--x-unit) * 6);
+  display: grid;
+  justify-items: end;
+  row-gap: var(--x-unit);
+}
+
+.ds-cell-panel {
+  position: relative;
+}
+
+.ds-cell-stage .x-cell-frost {
+  inset: 0;
+}
+
+.ds-cell-stage .x-cell-arm {
+  position: relative;
+  max-width: 100%;
+}
 </style>
 </head>
 <body class="x">
@@ -550,6 +600,7 @@ button { cursor: pointer; text-align: start; }
         <div class="ds-nav-heading">Primitives</div>
         <div class="ds-nav-list">
           <a href="#actions" class="ds-nav-link" data-page-link="actions">Actions &amp; Options</a>
+          <a href="#cell" class="ds-nav-link" data-page-link="cell">Action Cell</a>
           <a href="#fields" class="ds-nav-link" data-page-link="fields">Fields &amp; Forms</a>
           <a href="#rows" class="ds-nav-link" data-page-link="rows">Ledger &amp; Rows</a>
           <a href="#fold" class="ds-nav-link" data-page-link="fold">Fold, Lane &amp; Cards</a>
@@ -567,7 +618,7 @@ button { cursor: pointer; text-align: start; }
         <h1 class="ds-page-title">Introduction</h1>
         <p class="ds-lead">
           One ledger on a twelve-column grid. Geist at 13px, warm OKLCH greyscale paper and ink, colour only in data,
-          and zero borders, radii or shadows. Every screen composes closed primitives from <span class="x-mono">src/client/ui/</span>
+          and zero borders, radii or shadows outside the one action cell. Every screen composes closed primitives from <span class="x-mono">src/client/ui/</span>
           — never raw markup or ad-hoc classes.
         </p>
       </header>
@@ -579,7 +630,7 @@ button { cursor: pointer; text-align: start; }
         <div class="ds-pillars">
           <div class="ds-pillar">
             <div class="x-medium">1. Space and tone, never chrome</div>
-            <div class="x-grey">No borders, no border-radius, no box-shadows. Separation comes from 12px multiples and surface tones (<span class="x-mono">--x-tone</span>, <span class="x-mono">--x-wash</span>).</div>
+            <div class="x-grey">No borders, no border-radius, no box-shadows. Separation comes from 12px multiples and surface tones (<span class="x-mono">--x-tone</span>, <span class="x-mono">--x-wash</span>). The action cell is the one exception (ADR 0037).</div>
           </div>
           <div class="ds-pillar">
             <div class="x-medium">2. Colour carries data only</div>
@@ -587,7 +638,7 @@ button { cursor: pointer; text-align: start; }
           </div>
           <div class="ds-pillar">
             <div class="x-medium">3. Closed primitives, zero drift</div>
-            <div class="x-grey">Screens import <span class="x-mono">Action</span>, <span class="x-mono">Options</span>, <span class="x-mono">ItemRow</span>, <span class="x-mono">Legend</span>, <span class="x-mono">Field</span>. Biome &amp; Vitest block raw controls in <span class="x-mono">screens/</span>.</div>
+            <div class="x-grey">Screens import <span class="x-mono">ActionCell</span>, <span class="x-mono">Action</span>, <span class="x-mono">Options</span>, <span class="x-mono">ItemRow</span>, <span class="x-mono">Legend</span>, <span class="x-mono">Field</span>. Biome &amp; Vitest block raw controls in <span class="x-mono">screens/</span>.</div>
           </div>
           <div class="ds-pillar">
             <div class="x-medium">4. Unseen craft details</div>
@@ -599,32 +650,10 @@ button { cursor: pointer; text-align: start; }
       <section class="ds-section">
         <div class="ds-section-head">
           <h2 class="ds-section-title">Live Specimen</h2>
-          <span class="x-grey">Interactive — click Save, switch Options, unfold the Firehose</span>
+          <span class="x-grey">Interactive — click Save, unfold the Firehose. A screen’s options live in its <a href="#cell" class="x-link" data-page-link="cell">action cell</a></span>
         </div>
         <div class="ds-stage-stack">
           <div class="ds-stage">
-            <div class="x-grid x-ledger-row" data-mobile="side">
-              <div class="x-c-label">Layout</div>
-              <div class="x-c-main">
-                <div class="x-words" role="group" aria-label="Demo layout" data-radio-group>
-                  <button type="button" class="x-opt" aria-pressed="true">Index</button>
-                  <button type="button" class="x-opt" aria-pressed="false">Columns</button>
-                  <button type="button" class="x-opt" aria-pressed="false">Wall</button>
-                </div>
-              </div>
-              <div class="x-c-end">Per device</div>
-            </div>
-            <div class="x-grid x-ledger-row" data-mobile="side" style="margin-bottom: calc(var(--x-unit) * 2);">
-              <div class="x-c-label">Actions</div>
-              <div class="x-c-main">
-                <span class="x-actions">
-                  <button type="button" class="x-action" data-busy-demo>Refresh now</button>
-                  <button type="button" class="x-action" data-toast="Opened inline editor">Edit name and description</button>
-                  <button type="button" class="x-action" data-toast="Confirmed unsubscribe flow">Unsubscribe</button>
-                </span>
-              </div>
-            </div>
-
             <section class="x-day x-grid">
               <h3 class="x-day-label">Today</h3>
               <div class="x-rows">
@@ -677,7 +706,7 @@ button { cursor: pointer; text-align: start; }
             </section>
           </div>
           <div class="ds-stage-bar">
-            <span class="x-grey">Primitives shown: <span class="x-ink">LedgerRow · Options · ActionRow · Section · ItemRow · SaveAction · Fold</span></span>
+            <span class="x-grey">Primitives shown: <span class="x-ink">Section · ItemRow · SaveAction · Fold</span></span>
             <button type="button" class="x-action" data-jump="rows">Inspect Row spec →</button>
           </div>
         </div>
@@ -693,6 +722,11 @@ button { cursor: pointer; text-align: start; }
             <span>Primitive</span>
             <span>Replaces hand-rolled pattern</span>
             <span>Mechanical guard</span>
+          </div>
+          <div class="ds-spec-row">
+            <span class="x-mono">ActionCell</span>
+            <span>Rows of options and actions above a screen’s content</span>
+            <span>No <span class="x-mono">x-cell-*</span> class in <span class="x-mono">screens/</span>; its own 4.5:1 contrast and the one radius exemption</span>
           </div>
           <div class="ds-spec-row">
             <span class="x-mono">Action / ActionRow</span>
@@ -1062,16 +1096,16 @@ button { cursor: pointer; text-align: start; }
       <section class="ds-section">
         <div class="ds-section-head">
           <h2 class="ds-section-title">Action States</h2>
-          <span class="x-grey">Click “Refresh now” to test busy transition</span>
+          <span class="x-grey">Click “Save changes” to test busy transition</span>
         </div>
         <div class="ds-stage">
           <div class="x-grid x-ledger-row" data-mobile="side">
             <div class="x-c-label">Default</div>
             <div class="x-c-main">
               <span class="x-actions">
-                <button type="button" class="x-action" data-busy-demo>Refresh now</button>
-                <button type="button" class="x-action" data-toast="Edit triggered">Edit name and description</button>
-                <button type="button" class="x-action" data-toast="Unsubscribe toggled">Unsubscribe</button>
+                <button type="button" class="x-action" data-busy-demo>Save changes</button>
+                <button type="button" class="x-action" data-toast="Cancelled">Cancel</button>
+                <button type="button" class="x-action" data-toast="Signed out">Sign out</button>
               </span>
             </div>
           </div>
@@ -1080,7 +1114,7 @@ button { cursor: pointer; text-align: start; }
             <div class="x-c-label">Busy / Disabled</div>
             <div class="x-c-main">
               <span class="x-actions">
-                <button type="button" class="x-action" aria-busy="true" data-disabled>Refreshing</button>
+                <button type="button" class="x-action" aria-busy="true" data-disabled>Saving</button>
                 <button type="button" class="x-action" data-disabled>Save changes</button>
                 <button type="button" class="x-action" data-toast="Cancelled">Cancel</button>
               </span>
@@ -1108,25 +1142,15 @@ button { cursor: pointer; text-align: start; }
         </div>
         <div class="ds-stage">
           <div class="x-grid x-ledger-row" data-mobile="side">
-            <div class="x-c-label">Polling interval</div>
+            <div class="x-c-label">Theme</div>
             <div class="x-c-main">
-              <div class="x-words" role="group" aria-label="Polling interval" data-radio-group>
-                <button type="button" class="x-opt" aria-pressed="false">15 min</button>
-                <button type="button" class="x-opt" aria-pressed="true">Hourly</button>
-                <button type="button" class="x-opt" aria-pressed="false">6 hours</button>
-                <button type="button" class="x-opt" aria-pressed="false">Daily</button>
+              <div class="x-words" role="group" aria-label="Theme" data-radio-group>
+                <button type="button" class="x-opt" aria-pressed="true">System</button>
+                <button type="button" class="x-opt" aria-pressed="false">Light</button>
+                <button type="button" class="x-opt" aria-pressed="false">Dark</button>
               </div>
             </div>
-          </div>
-          <div class="x-grid x-ledger-row" data-mobile="side">
-            <div class="x-c-label">Reading Source</div>
-            <div class="x-c-main">
-              <div class="x-words" role="group" aria-label="Reading Source" data-radio-group>
-                <button type="button" class="x-opt" aria-pressed="true">Original webpage</button>
-                <button type="button" class="x-opt" aria-pressed="false" aria-disabled="true">Feed Content</button>
-              </div>
-            </div>
-            <div class="x-c-end">Unavailable option dimmed</div>
+            <div class="x-c-end">Settings</div>
           </div>
           <div class="x-grid x-ledger-row">
             <div class="x-c-label">Declared Feeds</div>
@@ -1136,7 +1160,7 @@ button { cursor: pointer; text-align: start; }
                 <button type="button" class="x-opt" aria-pressed="false">Link log (RSS 2.0)</button>
               </div>
             </div>
-            <div class="x-c-end"><span class="x-mono">orientation="vertical"</span></div>
+            <div class="x-c-end">Add a Feed, <span class="x-mono">orientation="vertical"</span></div>
           </div>
         </div>
       </section>
@@ -1153,6 +1177,123 @@ button { cursor: pointer; text-align: start; }
             <div class="x-grey">Hand-space actions with <span class="x-mono">{'\u2003'}</span> or <span class="x-mono">' '</span> — drifts to 13px / 4px.</div>
             <span><button type="button" class="x-action">Save changes</button>&#8195;<button type="button" class="x-action">Cancel</button></span>
           </div>
+        </div>
+      </section>
+    </article>
+
+    <!-- ==================== ACTION CELL ==================== -->
+    <article class="ds-page" data-page="cell">
+      <header class="ds-page-head">
+        <h1 class="ds-page-title">Action Cell</h1>
+        <p class="ds-lead">
+          A screen’s options and actions live in one action cell, not in rows above its content (ADR 0037). The screen
+          publishes them with <span class="x-mono">ActionCell</span>; the shell draws them once with
+          <span class="x-mono">ActionCellHost</span> in the bottom-right corner. At rest the cell is a four-point candy star, the
+          same on every screen. Opening it folds the rays into the core and grows the screen’s arms: Actions, Time and View.
+          It is the one rounded, coloured and lit surface; Settings has no cell.
+        </p>
+      </header>
+
+      <section class="ds-section">
+        <div class="ds-section-head">
+          <h2 class="ds-section-title">At rest and open</h2>
+          <span class="x-grey">Press the star or <span class="x-mono">.</span> to open; Escape or a press on the page closes it</span>
+        </div>
+        <div class="ds-stage ds-cell-stage">
+          <div class="ds-cell-page" data-cell-page>
+            <div class="x-grid x-ledger-row">
+              <div class="x-c-label">Back</div>
+              <div class="x-c-main"><span class="x-feed" data-rhythm="weekly">Robin Sloan</span></div>
+            </div>
+            <div class="x-grid x-ledger-row">
+              <div class="x-c-label"></div>
+              <div class="x-c-main x-grey">robinsloan.com · Weekly · 6 Feed Items across 5 of the last 30 days</div>
+            </div>
+            <section class="x-day x-grid">
+              <h3 class="x-day-label">Today</h3>
+              <div class="x-rows">
+                <div class="x-row"><span class="x-t"><span class="x-title">A small note on why warm greyscale reads better</span></span><span class="x-d">09:42</span></div>
+                <div class="x-row"><span class="x-t"><span class="x-title">Twelve columns, zero max-width, one base unit</span></span><span class="x-d">08:15</span></div>
+              </div>
+            </section>
+          </div>
+          <div class="x-cell" data-phase="closed" data-material="flat" data-cell-demo>
+            <div class="ds-cell-arms" role="dialog" aria-label="Feed options" aria-hidden="true" inert>
+              <div class="ds-cell-panel">
+                <div class="x-cell-frost"></div>
+                <section class="x-cell-arm" aria-label="Feed, Actions">
+                  <div class="x-cell-list">
+                    <button type="button" class="x-cell-opt" data-busy-demo><span class="x-cell-mark" aria-hidden="true"></span>Refresh now</button>
+                    <button type="button" class="x-cell-opt" data-toast="Edit opens the name field"><span class="x-cell-mark" aria-hidden="true"></span>Edit</button>
+                    <button type="button" class="x-cell-opt" data-toast="Unsubscribe asks to confirm"><span class="x-cell-mark" aria-hidden="true"></span>Unsubscribe</button>
+                  </div>
+                </section>
+              </div>
+              <div class="ds-cell-panel">
+                <div class="x-cell-frost"></div>
+                <section class="x-cell-arm" aria-label="Feed, View">
+                  <div class="x-cell-choices">
+                  <div class="x-cell-row">
+                    <span class="x-cell-label" id="cell-demo-polling-interval">Polling interval</span>
+                    <div class="x-cell-options" role="group" aria-labelledby="cell-demo-polling-interval" data-cell-choice>
+                        <button type="button" class="x-cell-opt" aria-pressed="false"><span class="x-cell-mark" aria-hidden="true"></span>30 minutes</button>
+                        <button type="button" class="x-cell-opt" aria-pressed="true"><span class="x-cell-mark" aria-hidden="true"></span>1 hour</button>
+                        <button type="button" class="x-cell-opt" aria-pressed="false"><span class="x-cell-mark" aria-hidden="true"></span>2 hours</button>
+                        <button type="button" class="x-cell-opt" aria-pressed="false"><span class="x-cell-mark" aria-hidden="true"></span>6 hours</button>
+                        <button type="button" class="x-cell-opt" aria-pressed="false"><span class="x-cell-mark" aria-hidden="true"></span>12 hours</button>
+                        <button type="button" class="x-cell-opt" aria-pressed="false"><span class="x-cell-mark" aria-hidden="true"></span>1 day</button>
+                    </div>
+                  </div>
+                  <div class="x-cell-row">
+                    <span class="x-cell-label" id="cell-demo-reading-source">Reading Source</span>
+                    <div class="x-cell-options" role="group" aria-labelledby="cell-demo-reading-source" data-cell-choice>
+                        <button type="button" class="x-cell-opt" aria-pressed="true"><span class="x-cell-mark" aria-hidden="true"></span>Original webpage</button>
+                        <button type="button" class="x-cell-opt" aria-pressed="false"><span class="x-cell-mark" aria-hidden="true"></span>Feed content</button>
+                    </div>
+                  </div>
+                  </div>
+                </section>
+              </div>
+            </div>
+            <button type="button" class="x-cell-star" aria-label="Feed options" aria-expanded="false" data-cell-star><svg class="x-cell-flat" viewBox="-64 -64 128 128" aria-hidden="true"><circle r="28"/><rect x="0" y="-14" width="66" height="28" rx="14" transform="rotate(-90)"/><rect x="0" y="-14" width="66" height="28" rx="14"/><rect x="0" y="-14" width="66" height="28" rx="14" transform="rotate(90)"/><rect x="0" y="-14" width="66" height="28" rx="14" transform="rotate(180)"/></svg></button>
+          </div>
+        </div>
+        <div class="ds-stage-bar">
+          <span class="x-grey">Shown in the plain fallback, as without WebGL2. The app draws the candy material in <span class="x-mono">candy.ts</span>.</span>
+        </div>
+      </section>
+
+      <section class="ds-section">
+        <div class="ds-section-head">
+          <h2 class="ds-section-title">What each screen’s arms hold</h2>
+          <span class="x-grey">A count, where the screen has one, heads the first arm</span>
+        </div>
+        <div class="ds-spec">
+          <div class="ds-spec-row ds-spec-head"><span>Screen</span><span>Actions</span><span>Time and View</span></div>
+          <div class="ds-spec-row"><span>Digest</span><span>—</span><span class="x-grey">Time: the Day calendar · View: Layout, Firehose</span></div>
+          <div class="ds-spec-row"><span>Library</span><span>—</span><span class="x-grey">View: Order, headed by the count</span></div>
+          <div class="ds-spec-row"><span>Feeds</span><span>Add a Feed and Import, headed by the count</span><span class="x-grey">Opens on arrival when there are no Feeds</span></div>
+          <div class="ds-spec-row"><span>Feed</span><span>Refresh now, Edit, Unsubscribe</span><span class="x-grey">View: Polling interval, Reading Source</span></div>
+          <div class="ds-spec-row"><span>Reader View</span><span>Save, Discussion, Open the Original webpage, Copy link</span><span class="x-grey">View: Reading Source, Text size</span></div>
+          <div class="ds-spec-row"><span>Search</span><span>—</span><span class="x-grey">View: Search in, Order, when the search has a choice</span></div>
+          <div class="ds-spec-row"><span>Settings</span><span>No cell</span><span class="x-grey">—</span></div>
+        </div>
+      </section>
+
+      <section class="ds-section">
+        <div class="ds-section-head">
+          <h2 class="ds-section-title">Material &amp; Motion</h2>
+          <span class="x-grey">Nothing runs at rest; frames are drawn only while a shape moves</span>
+        </div>
+        <div class="ds-spec">
+          <div class="ds-spec-row"><span>Travel</span><span>560ms, with overshoot</span><span class="x-grey">The star folds its rays and the cell moves to its open place (<span class="x-mono">MOTION</span> in <span class="x-mono">cell-stage.ts</span>)</span></div>
+          <div class="ds-spec-row"><span>Arms</span><span>520ms grow, 380ms shrink</span><span class="x-grey">Each arm after its own delay, fused to the core by goo</span></div>
+          <div class="ds-spec-row"><span>Press</span><span>140ms</span><span class="x-grey">Hover stretches the rays; press squashes the star and it springs back</span></div>
+          <div class="ds-spec-row"><span>Dim</span><span><span class="x-mono">--duration-cell-dim</span></span><span class="x-grey">The page fades to 55% while the cell is open</span></div>
+          <div class="ds-spec-row"><span>Frost</span><span><span class="x-mono">--duration-cell-frost</span> after <span class="x-mono">--delay-cell-frost</span></span><span class="x-grey">The arms sit on frosted glass</span></div>
+          <div class="ds-spec-row"><span>Words</span><span><span class="x-mono">--duration-enter</span> after <span class="x-mono">--delay-cell-arms</span></span><span class="x-grey">The arms’ words fade in once the gel has grown</span></div>
+          <div class="ds-spec-row"><span>Reduced motion</span><span>0ms</span><span class="x-grey">All of it is instant</span></div>
+          <div class="ds-spec-row"><span>Contrast</span><span>≥ 4.5:1</span><span class="x-grey">The cell’s ink and grey on its body, in both schemes</span></div>
         </div>
       </section>
     </article>
@@ -1438,7 +1579,8 @@ button { cursor: pointer; text-align: start; }
         <h1 class="ds-page-title">Calendar &amp; Cadence</h1>
         <p class="ds-lead">
           Two data-dense grid primitives: the 5-week <span class="x-mono">DayCalendar</span> (Digest date jump) and the
-          26-week <span class="x-mono">CadenceGrid</span> (Feed publishing history tinted by its Rhythm).
+          26-week <span class="x-mono">CadenceGrid</span> (Feed publishing history tinted by its Rhythm). The calendar is the
+          Digest’s Day, held in its action cell’s Time arm.
         </p>
       </header>
 
@@ -1501,17 +1643,11 @@ button { cursor: pointer; text-align: start; }
 
       <section class="ds-section">
         <div class="ds-section-head">
-          <h2 class="ds-section-title">Reader View Rail Controls</h2>
-          <span class="x-grey">Copy link resets after 2s · Outline underlines on focus-visible</span>
+          <h2 class="ds-section-title">Reader View Contents</h2>
+          <span class="x-grey">Outline underlines on focus-visible · Save, the Discussion, the Original webpage and Copy link live in the <a href="#cell" class="x-link" data-page-link="cell">action cell</a></span>
         </div>
         <div class="ds-stage">
           <div class="x-grid">
-            <div class="x-c-label" style="display: grid; row-gap: var(--x-half);">
-              <div><button type="button" class="x-save x-save-shown" aria-pressed="false" data-save-btn>Save</button></div>
-              <div><a href="#feedback" class="x-grey x-link">Discussion</a></div>
-              <div><a href="#feedback" class="x-grey x-link">Open the Original webpage</a></div>
-              <div><button type="button" class="x-grey x-link" id="copy-link-demo">Copy link</button></div>
-            </div>
             <div class="x-c-main">
               <div class="x-grey" style="margin-bottom: var(--x-quarter);">Contents</div>
               <div style="display: grid; justify-items: start; row-gap: var(--x-quarter);">
@@ -1637,18 +1773,26 @@ for (const btn of document.querySelectorAll('[data-library-save]')) {
   })
 }
 
+const busyWords = {
+  Retry: ['Retrying', 'The Feed answered.'],
+  'Refresh now': ['Refreshing', 'The Feed answered.'],
+  'Save changes': ['Saving', 'Saved.'],
+}
+
 for (const btn of document.querySelectorAll('[data-busy-demo]')) {
   btn.addEventListener('click', () => {
     if (btn.getAttribute('aria-busy') === 'true') return
-    const orig = btn.textContent
+    const word = [...btn.childNodes].findLast((node) => node.nodeType === Node.TEXT_NODE)
+    const orig = word.textContent
+    const [busy, done] = busyWords[orig] ?? [orig, 'Done.']
     btn.setAttribute('aria-busy', 'true')
     btn.setAttribute('data-disabled', '')
-    btn.textContent = orig === 'Retry' ? 'Retrying' : 'Refreshing'
+    word.textContent = busy
     setTimeout(() => {
       btn.removeAttribute('aria-busy')
       btn.removeAttribute('data-disabled')
-      btn.textContent = orig
-      showToast('The Feed answered.')
+      word.textContent = orig
+      showToast(done)
     }, 900)
   })
 }
@@ -1879,16 +2023,33 @@ document.querySelector('[data-cadence-rhythm]')?.addEventListener('click', (e) =
   document.getElementById('cadence-wrap').setAttribute('data-rhythm', btn.dataset.r)
 })
 
-let copyTimer = 0
-document.getElementById('copy-link-demo')?.addEventListener('click', (e) => {
-  const btn = e.currentTarget
-  clearTimeout(copyTimer)
-  btn.textContent = 'Copied'
-  showToast('Link copied.')
-  copyTimer = setTimeout(() => {
-    btn.textContent = 'Copy link'
-  }, 2000)
-})
+const cellDemo = document.querySelector('[data-cell-demo]')
+if (cellDemo) {
+  const star = cellDemo.querySelector('[data-cell-star]')
+  const arms = cellDemo.querySelector('.ds-cell-arms')
+  const setOpen = (open) => {
+    cellDemo.dataset.phase = open ? 'open' : 'closed'
+    star.setAttribute('aria-expanded', String(open))
+    arms.inert = !open
+    arms.toggleAttribute('aria-hidden', !open)
+    if (open) arms.querySelector('button')?.focus()
+    else if (arms.contains(document.activeElement)) star.focus()
+  }
+  star.addEventListener('click', () => setOpen(cellDemo.dataset.phase !== 'open'))
+  document.querySelector('[data-cell-page]')?.addEventListener('click', () => setOpen(false))
+  document.addEventListener('keydown', (e) => {
+    if (!cellDemo.closest('[data-active]')) return
+    if (e.key === 'Escape' && cellDemo.dataset.phase === 'open') setOpen(false)
+    if (e.key === '.' && !e.target.closest('input, textarea, select')) setOpen(cellDemo.dataset.phase !== 'open')
+  })
+  for (const group of cellDemo.querySelectorAll('[data-cell-choice]')) {
+    group.addEventListener('click', (e) => {
+      const btn = e.target.closest('.x-cell-opt')
+      if (!btn) return
+      for (const b of group.querySelectorAll('.x-cell-opt')) b.setAttribute('aria-pressed', String(b === btn))
+    })
+  }
+}
 </script>
 </body>
 </html>

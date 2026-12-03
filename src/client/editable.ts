@@ -6,3 +6,7 @@ export function editable(target: EventTarget | null): boolean {
     (target instanceof HTMLElement && target.isContentEditable)
   )
 }
+
+export function holdsKeys(target: EventTarget | null): boolean {
+  return editable(target) || (target instanceof Element && target.closest('[role="dialog"]') !== null)
+}

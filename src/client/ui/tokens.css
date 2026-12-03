@@ -28,6 +28,12 @@
   --duration-enter: 240ms;
   --duration-exit: 180ms;
   --delay-waiting: 400ms;
+  --duration-cell-dim: 320ms;
+  --duration-cell-out: 120ms;
+  --duration-cell-frost: 260ms;
+  --duration-cell-frost-out: 160ms;
+  --delay-cell-arms: 200ms;
+  --delay-cell-frost: 220ms;
   --scale-press: 0.96;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.2, 0, 0, 1);

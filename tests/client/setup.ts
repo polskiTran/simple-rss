@@ -33,7 +33,16 @@ const played: Pick<Animation, 'finished' | 'cancel'> = {
 }
 // SAFETY: the client only awaits `finished` and calls `cancel`.
 Element.prototype.animate = () => played as Animation
-window.matchMedia = (query) => ({ matches: false, media: query }) as MediaQueryList
+window.matchMedia = (query) => {
+  const list: Pick<MediaQueryList, 'matches' | 'media' | 'addEventListener' | 'removeEventListener'> = {
+    matches: false,
+    media: query,
+    addEventListener() {},
+    removeEventListener() {},
+  }
+  // SAFETY: the client reads `matches` and adds or removes change listeners, nothing else.
+  return list as MediaQueryList
+}
 window.ResizeObserver = class {
   observe() {}
   unobserve() {}

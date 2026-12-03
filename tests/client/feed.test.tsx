@@ -6,6 +6,7 @@ import { App } from '../../src/client/app.js'
 import { cadenceWindow as cadence } from './cadence-window.js'
 import { day, feedDetail, feedItemRow, feedItems, subscription, unavailable } from './fixtures.js'
 import { stubApi } from './stub-api.js'
+import { chooseInCell, openCell } from './cell.js'
 
 const DETAIL = feedDetail({
   subscribedDate: day('2026-05-20'),
@@ -167,7 +168,8 @@ describe('managing one Feed', () => {
     openFeed()
     const user = userEvent.setup()
 
-    const choice = await screen.findByRole('group', { name: 'Polling interval' })
+    await screen.findByText('journal.example')
+    const choice = within(await openCell(user, 'Feed')).getByRole('group', { name: 'Polling interval' })
     expect(within(choice).getByRole('button', { name: '2 hours' }).getAttribute('aria-pressed')).toBe('true')
     await user.click(within(choice).getByRole('button', { name: '6 hours' }))
 
@@ -188,7 +190,8 @@ describe('managing one Feed', () => {
     openFeed()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Refresh now' }))
+    await screen.findByText('journal.example')
+    await chooseInCell(user, 'Feed', 'Refresh now')
 
     expect(await screen.findByText('Refreshed. The Feed shows 2 Feed Items.')).toBeDefined()
     expect(api.requestsTo('POST /api/feeds/1/refresh')).toHaveLength(1)
@@ -201,7 +204,7 @@ describe('managing one Feed', () => {
     expect(await screen.findByText(/the publisher is answering with an error/i)).toBeDefined()
     expect(screen.getByText(/last reached/i)).toBeDefined()
     expect(screen.getByRole('link', { name: 'First light' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Refresh now' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Refresh now', hidden: true })).toBeDefined()
   })
 
   it('says what unsubscribing means before doing it, and lets the User keep the Feed', async () => {
@@ -209,12 +212,14 @@ describe('managing one Feed', () => {
     openFeed()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Unsubscribe' }))
+    await screen.findByText('journal.example')
+    await user.click(within(await openCell(user, 'Feed')).getByRole('button', { name: 'Unsubscribe' }))
 
     expect(screen.getByText('Its Feed Items leave the Digest. Saved ones stay in the Library.')).toBeDefined()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Unsubscribe from Field Notes' }))
     expect(api.requestsTo('DELETE /api/feeds/1')).toHaveLength(0)
 
-    await user.click(screen.getByRole('button', { name: 'Unsubscribe', expanded: true }))
+    await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
     expect(screen.queryByRole('button', { name: 'Unsubscribe from Field Notes' })).toBeNull()
     expect(api.requestsTo('DELETE /api/feeds/1')).toHaveLength(0)
@@ -225,7 +230,8 @@ describe('managing one Feed', () => {
     openFeed()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Unsubscribe' }))
+    await screen.findByText('journal.example')
+    await user.click(within(await openCell(user, 'Feed')).getByRole('button', { name: 'Unsubscribe' }))
     await user.click(screen.getByRole('button', { name: 'Unsubscribe from Field Notes' }))
 
     await waitFor(() => expect(window.location.pathname).toBe('/feeds'))
@@ -240,12 +246,13 @@ describe('managing one Feed', () => {
     openFeed()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Unsubscribe' }))
+    await screen.findByText('journal.example')
+    await user.click(within(await openCell(user, 'Feed')).getByRole('button', { name: 'Unsubscribe' }))
     await user.click(screen.getByRole('button', { name: 'Unsubscribe from Field Notes' }))
 
     expect(await screen.findByText('The Feed couldn’t be unsubscribed. Try again in a moment.')).toBeDefined()
     expect(window.location.pathname).toBe('/feeds/1')
-    expect(screen.getByRole('button', { name: 'Unsubscribe' })).toBeDefined()
+    expect(screen.queryByRole('button', { name: 'Unsubscribe from Field Notes' })).toBeNull()
   })
 })
 

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../../src/client/app.js'
 import { cadenceWindow } from './cadence-window.js'
+import { openCell } from './cell.js'
 import type { SearchResults } from '../../src/shared/api.js'
 import {
   digest,
@@ -57,9 +58,9 @@ function wayBack() {
 }
 
 function pressedScope() {
-  const scopes = screen.getByRole('group', { name: 'Search in' })
+  const scopes = screen.getByRole('group', { name: 'Search in', hidden: true })
   return within(scopes)
-    .getAllByRole('button')
+    .getAllByRole('button', { hidden: true })
     .find((scope) => scope.getAttribute('aria-pressed') === 'true')?.textContent
 }
 
@@ -111,7 +112,8 @@ describe('a Feed Item’s attribution', () => {
     await user.click(wayBack())
     expect(await screen.findByRole('heading', { level: 2, name: 'Today' })).toBeDefined()
     expect(window.location.pathname + window.location.search).toBe('/digest?from=2026-08-07')
-    expect(screen.getByRole('button', { name: 'Friday 7 August' })).toBeDefined()
+    const shownDay = screen.getByRole('button', { name: /on 7 August 2026$/, hidden: true })
+    expect(shownDay.getAttribute('aria-current')).toBe('date')
   })
 
   it('opens its Feed from a search result, and that Feed returns to the results', async () => {
@@ -300,7 +302,7 @@ describe('the way back out of an opened screen', () => {
     await user.click(await screen.findByRole('link', { name: 'Field Notes' }))
     await openedFeed()
 
-    await user.click(screen.getByRole('button', { name: 'Unsubscribe' }))
+    await user.click(within(await openCell(user, 'Feed')).getByRole('button', { name: 'Unsubscribe' }))
     await user.click(screen.getByRole('button', { name: 'Unsubscribe from Field Notes' }))
 
     await waitFor(() => expect(window.location.pathname).toBe('/feeds'))
@@ -383,16 +385,18 @@ describe('the scope a search takes from its screen', () => {
     expect(pressedScope()).toBe('Field Notes')
     expect(activeTab()).toBe('Feeds')
 
-    await user.click(screen.getByRole('button', { name: 'Everywhere' }))
+    await user.click(within(await openCell(user, 'Search')).getByRole('button', { name: 'Everywhere' }))
+    await user.keyboard('{Escape}')
     expect(await screen.findByRole('link', { name: 'Coast light' })).toBeDefined()
     expect(window.location.pathname + window.location.search).toBe('/search?q=light')
     expect(api.requestsTo('GET /api/search?q=light')).toHaveLength(1)
     expect(pressedScope()).toBe('Everywhere')
     expect(activeTab()).toBe('Digest')
 
-    await user.click(screen.getByRole('button', { name: 'This Feed' }))
+    const cell = await openCell(user, 'Search')
+    await user.click(within(cell).getByRole('button', { name: 'This Feed' }))
     expect(window.location.pathname + window.location.search).toBe('/search?q=light&feed=1')
-    expect(await screen.findByRole('button', { name: 'Field Notes', pressed: true })).toBeDefined()
+    expect(await within(cell).findByRole('button', { name: 'Field Notes', pressed: true })).toBeDefined()
   })
 
   it('keeps its scope in the address, so a reloaded or shared search answers the same', async () => {
@@ -437,8 +441,9 @@ describe('the scope a search takes from its screen', () => {
       },
     })
     render(<App />)
-    const _user = userEvent.setup()
+    const user = userEvent.setup()
     await screen.findByText('No Feeds yet.')
+    await user.keyboard('{Escape}')
 
     await search('field', 'Search your Feeds')
 
@@ -456,7 +461,7 @@ describe('the scope a search takes from its screen', () => {
     await search('light')
 
     await screen.findByRole('region', { name: 'Search results' })
-    expect(screen.queryByRole('group', { name: 'Search in' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Search in', hidden: true })).toBeNull()
   })
 })
 

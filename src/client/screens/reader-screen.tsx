@@ -12,23 +12,25 @@ import {
 import { fetchDigest, fetchReaderItem } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
 import { dayTitle } from '../day-names.js'
-import { editable } from '../editable.js'
+import { holdsKeys } from '../editable.js'
 import { articleFailure, fetchArticleThroughDeadlines, STAGE_NOTES } from '../reader-article.js'
 import { READING_SOURCE_LABELS, READING_SOURCE_OPTIONS, resolvedReadingSource } from '../reading-source.js'
 import { type Origin, readerPath } from '../routing.js'
 import { storedChoice, useStoredChoice } from '../stored-choice.js'
 import {
   Action,
+  ActionCell,
   ActionRow,
   BackLink,
+  type CellAction,
+  cellChoice,
   ExternalLink,
   FeedLink,
   LinkAction,
   LoadFailure,
-  Options,
   RoutedLink,
-  SaveAction,
   useRhythmOf,
+  useSaveToggle,
 } from '../ui/index.js'
 import { useResource, valueInView } from '../use-resource.js'
 import { queueAround } from './firehose.js'
@@ -69,6 +71,7 @@ export function ReaderScreen({ feedItemId, origin, onBack, onStep, onOpenFeed }:
     const failed = state.kind === 'unavailable' || state.kind === 'unreachable'
     return (
       <div className="x-reader x-grid" aria-busy={!failed}>
+        <ActionCell name="Reader View" actions={[{ kind: 'action', label: 'Save', busy: true, onPress: () => {} }]} />
         <div className="x-reader-label">
           <div className="x-reader-group">
             <BackLink origin={origin} onBack={onBack} />
@@ -147,6 +150,8 @@ function OpenReader({
   const rhythmOf = useRhythmOf()
   const textSize = useStoredChoice(TEXT_SIZE)
   const [chosen, setChosen] = useState<ReadingSource>(item.readingSource)
+  const save = useSaveToggle({ feedItemId: item.feedItemId, title: item.title, saved: item.saved, onSaved })
+  const { copied, copy } = useCopied()
   const source = resolvedReadingSource(chosen, item)
   const [sourceState, { retry: retrySource }] = useResource<Shown, ReaderDeadlineStage>(
     `${item.feedItemId} ${source}`,
@@ -178,7 +183,7 @@ function OpenReader({
   const excerptIsAll = failed && !shown
 
   const key = useEffectEvent((event: KeyboardEvent) => {
-    if (event.altKey || event.ctrlKey || event.metaKey || editable(event.target)) return
+    if (event.altKey || event.ctrlKey || event.metaKey || holdsKeys(event.target)) return
     if (event.key === 'j' && following) onStep(following.feedItemId)
     else if (event.key === 'k' && previous) onStep(previous.feedItemId)
     else if (event.key === 'Escape') onBack(origin)
@@ -189,6 +194,16 @@ function OpenReader({
   }, [])
 
   const time = queue?.reading.displayTime
+  const { discussionUrl, link } = item
+  const links: CellAction[] = [
+    ...(discussionUrl ? [{ kind: 'link', label: 'Discussion', href: discussionUrl } as const] : []),
+    ...(link
+      ? [
+          { kind: 'link', label: 'Open the Original webpage', href: link } as const,
+          { kind: 'action', label: copied ? 'Copied' : 'Copy link', onPress: () => copy(link) } as const,
+        ]
+      : []),
+  ]
   return (
     <article
       className="x-reader x-grid"
@@ -197,6 +212,33 @@ function OpenReader({
       data-text={textSize}
       data-arrived={arrived ? '' : undefined}
     >
+      <ActionCell
+        name="Reader View"
+        actions={[
+          { kind: 'action', label: save.shown ? 'Saved' : 'Save', pressed: save.shown, onPress: save.toggle },
+          ...links,
+        ]}
+        view={[
+          cellChoice(
+            'Reading Source',
+            READING_SOURCE_OPTIONS.map((option) => ({
+              ...option,
+              disabled: option.value === 'feed-content' ? !item.feedContent : !item.link,
+            })),
+            source,
+            setChosen,
+          ),
+          cellChoice(
+            'Text size',
+            TEXT_SIZES.map((size) => ({ value: size, label: TEXT_SIZE_LABELS[size] })),
+            textSize,
+            TEXT_SIZE.choose,
+          ),
+        ]}
+      />
+      <span className="visually-hidden" role="status">
+        {copied ? 'Link copied.' : ''}
+      </span>
       <div className="x-reader-label">
         <div className="x-reader-group">
           <BackLink origin={origin} onBack={onBack} />
@@ -218,52 +260,11 @@ function OpenReader({
             ) : null}
           </div>
         </div>
-        <div className="x-reader-group">
-          <div>
-            <SaveAction
-              alwaysShown
-              feedItemId={item.feedItemId}
-              title={item.title}
-              saved={item.saved}
-              onSaved={onSaved}
-            />
-          </div>
-          {item.discussionUrl ? (
-            <div>
-              <ExternalLink tone="grey" href={item.discussionUrl}>
-                Discussion
-              </ExternalLink>
-            </div>
-          ) : null}
-          {item.link ? (
-            <div>
-              <ExternalLink tone="grey" href={item.link}>
-                Open the Original webpage
-              </ExternalLink>
-            </div>
-          ) : null}
-          {item.link ? <CopyLink link={item.link} /> : null}
-        </div>
-        <div className="x-reader-group x-reader-choices">
-          <Options
-            label="Reading Source"
-            options={READING_SOURCE_OPTIONS.map((option) => ({
-              ...option,
-              disabled: option.value === 'feed-content' ? !item.feedContent : !item.link,
-            }))}
-            value={source}
-            onChange={setChosen}
-          />
-          {shown && shown.source !== source ? (
+        {shown && shown.source !== source ? (
+          <div className="x-reader-group">
             <div className="x-grey x-reader-settle">{READING_SOURCE_LABELS[shown.source]} for now</div>
-          ) : null}
-          <Options
-            label="Text size"
-            options={TEXT_SIZES.map((size) => ({ value: size, label: TEXT_SIZE_LABELS[size] }))}
-            value={textSize}
-            onChange={TEXT_SIZE.choose}
-          />
-        </div>
+          </div>
+        ) : null}
         <div className="x-reader-group x-reader-progress">
           <ReadProgress />
         </div>
@@ -333,28 +334,18 @@ function daysAround({ date, today }: Pick<ReaderItem, 'date' | 'today'>): Digest
   return after > today ? { from: date } : { from: after, through: date }
 }
 
-function CopyLink({ link }: { readonly link: string }) {
+function useCopied() {
   const [copied, setCopied] = useState(false)
   const timer = useRef<number>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
-  return (
-    <div>
-      <LinkAction
-        onClick={() => {
-          void navigator.clipboard?.writeText(link).then(() => {
-            setCopied(true)
-            window.clearTimeout(timer.current)
-            timer.current = window.setTimeout(() => setCopied(false), COPY_RESET_MS)
-          })
-        }}
-      >
-        {copied ? 'Copied' : 'Copy link'}
-      </LinkAction>
-      <span className="visually-hidden" role="status">
-        {copied ? 'Link copied.' : ''}
-      </span>
-    </div>
-  )
+  const copy = (link: string) => {
+    void navigator.clipboard?.writeText(link).then(() => {
+      setCopied(true)
+      window.clearTimeout(timer.current)
+      timer.current = window.setTimeout(() => setCopied(false), COPY_RESET_MS)
+    })
+  }
+  return { copied, copy }
 }
 
 function ReadProgress() {

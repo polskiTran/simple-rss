@@ -239,10 +239,6 @@
   row-gap: var(--x-unit);
   min-width: 0;
   overflow-wrap: anywhere;
-
-  & .x-save {
-    margin-inline-end: 0;
-  }
 }
 
 .x-reader-group > :is(div, a) {
@@ -251,11 +247,6 @@
 
 .x-reader-group > a {
   display: block;
-}
-
-.x-reader-choices {
-  display: grid;
-  row-gap: var(--x-half);
 }
 
 .x-reader-main {
@@ -927,7 +918,7 @@
     padding-top: 0;
   }
 
-  .x-reader-group:not(.x-reader-choices) {
+  .x-reader-group {
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--x-unit);

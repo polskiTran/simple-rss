@@ -2,21 +2,28 @@ import { readdir, readFile } from 'node:fs/promises'
 import { resolve } from 'node:path'
 import { beforeAll, describe, expect, it } from 'vitest'
 
-const SHEETS = [
+const LEDGER_SHEETS = [
   'src/client/styles.css',
   'src/client/ui/tokens.css',
   'src/client/ui/primitives.css',
   'src/client/screens/screens.css',
 ] as const
+const CELL_SHEET = 'src/client/ui/cell.css'
 
+let ledger: string
+let cell: string
 let css: string
 
+const read = (sheet: string) => readFile(resolve(process.cwd(), sheet), 'utf8')
+
 beforeAll(async () => {
-  css = (await Promise.all(SHEETS.map((sheet) => readFile(resolve(process.cwd(), sheet), 'utf8')))).join('\n')
+  ledger = (await Promise.all(LEDGER_SHEETS.map(read))).join('\n')
+  cell = await read(CELL_SHEET)
+  css = `${ledger}\n${cell}`
 })
 
-function declarations(property: string): string[] {
-  const code = css.replace(/\/\*[\s\S]*?\*\//g, '')
+function declarations(property: string, sheet = css): string[] {
+  const code = sheet.replace(/\/\*[\s\S]*?\*\//g, '')
   return [...code.matchAll(new RegExp(`(?:^|[;{\\s])${property}\\s*:\\s*([^;{}]+)`, 'g'))].map(([, value]) =>
     (value ?? '').trim(),
   )
@@ -29,15 +36,17 @@ describe('colour', () => {
   })
 
   it('binds each colour token once for both schemes', () => {
-    const bound = css.match(/--x-(?:paper|tone|tone-deep|ink|grey|wash)\s*:\s*[^;]+/g) ?? []
+    const bound = ledger.match(/--x-(?:paper|tone|tone-deep|ink|grey|wash)\s*:\s*[^;]+/g) ?? []
     expect(bound.length).toBe(6)
     for (const token of bound) expect(token).toMatch(/:\s*light-dark\(/)
   })
 })
 
-function tokens(): Map<string, readonly [string, string]> {
+function tokens(sheet = ledger): Map<string, readonly [string, string]> {
   const raw = new Map(
-    [...css.matchAll(/--x-([\w-]+)\s*:\s*([^;]+);/g)].map(([, name = '', value = '']) => [name, value.trim()] as const),
+    [...sheet.matchAll(/--x-([\w-]+)\s*:\s*([^;]+);/g)].map(
+      ([, name = '', value = '']) => [name, value.trim()] as const,
+    ),
   )
   const resolveToken = (name: string): readonly [string, string] => {
     const value = raw.get(name) ?? ''
@@ -47,7 +56,9 @@ function tokens(): Map<string, readonly [string, string]> {
     throw new Error(`--x-${name} is not a colour`)
   }
   return new Map(
-    [...raw.keys()].filter((name) => raw.get(name)?.includes('oklch')).map((name) => [name, resolveToken(name)]),
+    [...raw.keys()]
+      .filter((name) => /^(?:light-dark\()?oklch\(/.test(raw.get(name) ?? ''))
+      .map((name) => [name, resolveToken(name)]),
   )
 }
 
@@ -97,6 +108,15 @@ describe('contrast', () => {
     for (const { text, ground, leastRatio } of CONTRAST_PROMISES) {
       const ratio = contrast(colours.get(text)?.[side] ?? '', colours.get(ground)?.[side] ?? '')
       expect(ratio, `${text} on ${ground}`).toBeGreaterThanOrEqual(leastRatio)
+    }
+  })
+
+  it.each(['light', 'dark'] as const)('sets the action cell’s words at 4.5:1 on its body in %s', (mode) => {
+    const colours = tokens(cell)
+    const side = mode === 'light' ? 0 : 1
+    for (const text of ['cell-ink', 'cell-grey']) {
+      const ratio = contrast(colours.get(text)?.[side] ?? '', colours.get('cell-ground')?.[side] ?? '')
+      expect(ratio, `${text} on cell-ground`).toBeGreaterThanOrEqual(4.5)
     }
   })
 
@@ -163,8 +183,8 @@ describe('scale', () => {
 })
 
 describe('shape', () => {
-  it('has no rounded corners', () => {
-    for (const value of declarations('border-radius')) expect(value).toBe('0')
+  it('has no rounded corners outside the action cell', () => {
+    for (const value of declarations('border-radius', ledger)) expect(value).toBe('0')
   })
 
   it('never sets words in capitals', () => {
@@ -291,7 +311,6 @@ describe('primitive boundary', () => {
       'x-rows',
       'x-save',
       'x-save-failure',
-      'x-save-shown',
       'x-select',
       'x-title',
       'x-words',
@@ -303,7 +322,7 @@ describe('primitive boundary', () => {
       const source = await readFile(resolve(root, file), 'utf8')
       for (const [, classAttr = ''] of source.matchAll(/className=(?:"([^"]+)"|'([^']+)')/g)) {
         for (const name of classAttr.split(/\s+/)) {
-          if (primitiveClasses.has(name)) violations.push(`${file}: .${name}`)
+          if (primitiveClasses.has(name) || name.startsWith('x-cell')) violations.push(`${file}: .${name}`)
         }
       }
     }

@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../../src/client/app.js'
 import { cadenceWindow } from './cadence-window.js'
+import { openCell } from './cell.js'
 import type { Digest } from '../../src/shared/api.js'
 import { day, digest, digestGroup, digestItem, subscription } from './fixtures.js'
 import { stubApi } from './stub-api.js'
@@ -35,11 +36,10 @@ describe('the Digest', () => {
     openDigest()
 
     expect(await screen.findByText('Loading the Digest')).toBeDefined()
-    expect(screen.queryByRole('group', { name: 'Layout' })).toBeNull()
+    expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
 
     answer.resolve()
     expect(await screen.findByRole('heading', { level: 2, name: 'Today' })).toBeDefined()
-    expect(screen.getByRole('group', { name: 'Layout' })).toBeDefined()
     expect(screen.queryByText('Loading the Digest')).toBeNull()
   })
 
@@ -217,8 +217,7 @@ describe('the Digest from a day', () => {
     const user = userEvent.setup()
 
     await screen.findByRole('heading', { level: 2, name: 'Today' })
-    await user.click(screen.getByRole('button', { name: 'Saturday 8 August' }))
-    const days = screen.getByRole('group', { name: 'Days' })
+    const days = within(await openCell(user, 'Digest')).getByRole('group', { name: 'Days' })
     expect(
       within(days).getByRole('button', { name: '2 Feed Items on 8 August 2026' }).getAttribute('aria-current'),
     ).toBe('date')
@@ -229,8 +228,8 @@ describe('the Digest from a day', () => {
     expect(await screen.findByRole('link', { name: 'Four letters' })).toBeDefined()
     expect(screen.queryByRole('group', { name: 'Days' })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Monday 3 August' }))
-    await user.click(screen.getByRole('button', { name: '2 Feed Items on 8 August 2026' }))
+    const again = await openCell(user, 'Digest')
+    await user.click(within(again).getByRole('button', { name: '2 Feed Items on 8 August 2026' }))
 
     expect(window.location.search).toBe('')
     expect(await screen.findByRole('link', { name: 'First light' })).toBeDefined()
@@ -243,8 +242,8 @@ describe('the Digest from a day', () => {
     const user = userEvent.setup()
 
     await screen.findByRole('heading', { level: 2, name: 'Today' })
-    await user.click(screen.getByRole('button', { name: 'Saturday 8 August' }))
-    await user.click(screen.getByRole('button', { name: '4 Feed Items on 3 August 2026' }))
+    const cell = await openCell(user, 'Digest')
+    await user.click(within(cell).getByRole('button', { name: '4 Feed Items on 3 August 2026' }))
 
     await waitFor(() => expect(api.requestsTo('GET /api/digest?from=2026-08-03')).toHaveLength(1))
     expect(screen.getByRole('link', { name: 'First light' })).toBeDefined()

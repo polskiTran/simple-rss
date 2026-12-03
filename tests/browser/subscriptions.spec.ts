@@ -1,5 +1,16 @@
 import type { Page } from '@playwright/test'
-import { addFeed, claim, expect, expectNoHorizontalOverflow, goTo, test, type Installation } from './installation.js'
+import {
+  addFeed,
+  claim,
+  expect,
+  expectNoHorizontalOverflow,
+  goTo,
+  openCell,
+  openFeeds,
+  pressInFeed,
+  test,
+  type Installation,
+} from './installation.js'
 
 async function subscribe(page: Page, installation: Installation): Promise<void> {
   await claim(page, installation.url)
@@ -9,8 +20,8 @@ async function subscribe(page: Page, installation: Installation): Promise<void> 
 
 async function subscribeFromSite(page: Page, installation: Installation): Promise<void> {
   await claim(page, installation.url)
-  await goTo(page, 'Feeds')
-  await page.getByRole('textbox', { name: 'Add a Feed' }).fill(installation.siteUrl)
+  const cell = await openFeeds(page)
+  await cell.getByRole('textbox', { name: 'Add a Feed' }).fill(installation.siteUrl)
 
   const choices = page.getByRole('group', { name: 'Feeds named by publisher.example' })
   await expect(choices.getByRole('button', { name: 'Field Notes' })).toHaveAttribute('aria-pressed', 'true')
@@ -71,16 +82,17 @@ async function expectOpenFeed(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: 'Today' }).getByRole('link', { name: 'First light' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
 
-  const interval = page.getByRole('group', { name: 'Polling interval' })
+  const cell = await openCell(page, 'Feed')
+  const interval = cell.getByRole('group', { name: 'Polling interval' })
   await expect(interval.getByRole('button', { name: '2 hours', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await interval.getByRole('button', { name: '6 hours', exact: true }).click()
   await expect(interval.getByRole('button', { name: '6 hours', exact: true })).toHaveAttribute('aria-pressed', 'true')
 
-  const refresh = page.getByRole('button', { name: 'Refresh now' })
-  await refresh.click()
+  await cell.getByRole('button', { name: 'Refresh now' }).click()
   await expect(page.getByText('Refreshed. The Feed shows 1 Feed Item.')).toBeVisible()
-  await page.getByRole('button', { name: 'Refresh now' }).click()
+  await cell.getByRole('button', { name: 'Refresh now' }).click()
   await expect(page.getByText('Checked a moment ago. Wait a little before retrying.')).toBeVisible()
+  await page.keyboard.press('Escape')
 }
 
 test.describe('desktop Feeds and Feed', () => {
@@ -110,7 +122,7 @@ test.describe('desktop Feeds and Feed', () => {
     await subscribe(page, installation)
     await openFeed(page)
 
-    const choice = page.getByRole('group', { name: 'Reading Source' })
+    const choice = (await openCell(page, 'Feed')).getByRole('group', { name: 'Reading Source' })
     const original = choice.getByRole('button', { name: 'Original webpage' })
     await expect(original).toHaveAttribute('aria-pressed', 'true')
     await original.focus()
@@ -118,9 +130,12 @@ test.describe('desktop Feeds and Feed', () => {
     await page.keyboard.press('Space')
 
     await expect(choice.getByRole('button', { name: 'Feed content' })).toHaveAttribute('aria-pressed', 'true')
+    await page.keyboard.press('Escape')
     await openFeed(page)
     await expect(
-      page.getByRole('group', { name: 'Reading Source' }).getByRole('button', { name: 'Feed content' }),
+      (await openCell(page, 'Feed')).getByRole('group', { name: 'Reading Source' }).getByRole('button', {
+        name: 'Feed content',
+      }),
     ).toHaveAttribute('aria-pressed', 'true')
   })
 
@@ -134,7 +149,7 @@ test.describe('desktop Feeds and Feed', () => {
     const itemsTopBefore = await page
       .getByRole('region', { name: 'Today' })
       .evaluate((el) => el.getBoundingClientRect().top)
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await pressInFeed(page, 'Edit')
 
     const name = page.getByRole('textbox', { name: 'Name' })
     const description = page.getByRole('textbox', { name: 'Description' })
@@ -157,7 +172,7 @@ test.describe('desktop Feeds and Feed', () => {
     await expect(page.getByText('read weekly')).toBeVisible()
     await openFeed(page, 'Tech tabloid')
 
-    await page.getByRole('button', { name: 'Edit', exact: true }).click()
+    await pressInFeed(page, 'Edit')
     await expect(name).toHaveValue('Tech tabloid')
     await expect(description).toHaveValue('read weekly')
     await name.fill('')
@@ -170,7 +185,7 @@ test.describe('desktop Feeds and Feed', () => {
   test('asks before unsubscribing, then leaves for an empty Feeds list', async ({ page, installation }) => {
     await subscribe(page, installation)
     await openFeed(page)
-    await page.getByRole('button', { name: 'Unsubscribe', exact: true }).click()
+    await pressInFeed(page, 'Unsubscribe')
 
     await expect(page.getByText('Its Feed Items leave the Digest. Saved ones stay in the Library.')).toBeVisible()
     await page.getByRole('button', { name: 'Unsubscribe from Field Notes' }).click()
@@ -212,11 +227,14 @@ test.describe('phone Feeds and Feed', () => {
 test.describe('an opened Feed on the narrowest phone', () => {
   test.use({ viewport: { width: 320, height: 640 } })
 
-  test('fits its actions and its Cadence inside the screen', async ({ page, installation }) => {
+  test('fits its options, its actions and its Cadence inside the screen', async ({ page, installation }) => {
     await subscribe(page, installation)
     await expect(page.getByRole('group', { name: '26 weeks of Cadence for Field Notes' })).toBeVisible()
 
-    await expect(page.getByRole('button', { name: 'Unsubscribe', exact: true })).toBeInViewport({ ratio: 1 })
+    const cell = await openCell(page, 'Feed')
+    await expect(cell.getByRole('button', { name: 'Unsubscribe', exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(cell.getByRole('button', { name: '1 day', exact: true })).toBeInViewport({ ratio: 1 })
+    await expect(cell.getByRole('button', { name: 'Feed content', exact: true })).toBeInViewport({ ratio: 1 })
     await expectNoHorizontalOverflow(page)
   })
 })

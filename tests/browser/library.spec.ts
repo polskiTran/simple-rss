@@ -1,5 +1,16 @@
 import type { Page } from '@playwright/test'
-import { addFeed, claim, expect, expectNoHorizontalOverflow, goTo, test, type Installation } from './installation.js'
+import {
+  addFeed,
+  claim,
+  expect,
+  expectNoHorizontalOverflow,
+  goTo,
+  openCell,
+  saveFromReader,
+  test,
+  type Installation,
+  unsubscribe,
+} from './installation.js'
 
 async function subscribe(page: Page, installation: Installation): Promise<void> {
   await claim(page, installation.url)
@@ -25,7 +36,7 @@ test.describe('the Library', () => {
     await goTo(page, 'Library')
     await expect(titleIn(page, 'First light')).toBeVisible()
     await expect(page.getByRole('main').getByRole('link', { name: 'Field Notes' })).toBeVisible()
-    await expect(page.getByText('1 saved Feed Item')).toBeVisible()
+    await expect((await openCell(page, 'Library')).getByText('1 saved Feed Item')).toBeVisible()
 
     await page.reload()
     await titleIn(page, 'First light').hover()
@@ -118,8 +129,7 @@ test.describe('the Library', () => {
     await expect(page).toHaveURL(/\/feeds\/\d+$/)
     await expect(page.locator('.x-back')).toHaveAttribute('href', '/saved')
 
-    await page.getByRole('button', { name: 'Unsubscribe', exact: true }).click()
-    await page.getByRole('button', { name: 'Unsubscribe from Field Notes' }).click()
+    await unsubscribe(page, 'Field Notes')
     await expect(page).toHaveURL(/\/feeds$/)
 
     await goTo(page, 'Library')
@@ -135,8 +145,7 @@ test.describe('the Library at phone width', () => {
     await subscribe(page, installation)
     await goTo(page, 'Digest')
     await titleIn(page, 'First light').click()
-    await page.getByRole('button', { name: 'Save First light' }).click()
-    await expect(page.getByRole('button', { name: 'Saved First light' })).toHaveAttribute('aria-pressed', 'true')
+    await saveFromReader(page)
     await page.goBack()
 
     await goTo(page, 'Library')
@@ -154,8 +163,7 @@ test.describe('the Library on a touch screen', () => {
     await expect(page.getByRole('button', { name: 'Save First light' })).toBeHidden()
 
     await titleIn(page, 'First light').tap()
-    await page.getByRole('button', { name: 'Save First light' }).tap()
-    await expect(page.getByRole('button', { name: 'Saved First light' })).toHaveAttribute('aria-pressed', 'true')
+    await saveFromReader(page)
     await page.goBack()
 
     await goTo(page, 'Library')

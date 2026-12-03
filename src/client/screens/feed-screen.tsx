@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import {
   CADENCE_STRIP_DAYS,
   type DateKey,
@@ -29,9 +29,11 @@ import { READING_SOURCE_OPTIONS } from '../reading-source.js'
 import type { Origin } from '../routing.js'
 import {
   Action,
+  ActionCell,
   ActionRow,
   BackLink,
   CadenceGrid,
+  cellChoice,
   ExternalLink,
   InlineStatus,
   ItemRow,
@@ -41,7 +43,6 @@ import {
   LoadFailure,
   Notice,
   OlderDays,
-  Options,
   Section,
   TextArea,
   TextField,
@@ -78,6 +79,10 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [unsubscribing, startUnsubscribing] = useTransition()
+  const confirm = useRef<HTMLButtonElement>(null)
+  useEffect(() => {
+    if (confirming) confirm.current?.focus()
+  }, [confirming])
 
   useEffect(() => {
     if (wanted === undefined || pages.older === 'loading' || pages.older === 'failed') return
@@ -92,6 +97,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
       state.error.status === 404
     return (
       <div>
+        <ActionCell name="Feed" actions={[{ kind: 'action', label: 'Refresh now', busy: true, onPress: () => {} }]} />
         <Ledger>
           <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
             {state.kind === 'loading' ? (
@@ -171,6 +177,33 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
 
   return (
     <div data-rhythm={rhythm}>
+      <ActionCell
+        name="Feed"
+        actions={[
+          {
+            kind: 'action',
+            label: refreshing ? 'Refreshing' : 'Refresh now',
+            busy: refreshing,
+            onPress: refresh,
+          },
+          { kind: 'action', label: 'Edit', closes: true, onPress: () => setEditing(true) },
+          { kind: 'action', label: 'Unsubscribe', closes: true, onPress: () => setConfirming(true) },
+        ]}
+        view={[
+          cellChoice(
+            'Polling interval',
+            POLLING_INTERVAL_MINUTES.map((minutes) => ({ value: String(minutes), label: INTERVALS[minutes] })),
+            String(detail.schedule.pollingIntervalMinutes),
+            (chosen) => {
+              const minutes = POLLING_INTERVAL_MINUTES.find((offered) => String(offered) === chosen)
+              if (minutes !== undefined) change(() => intervalOf(feedId, minutes), 'The interval couldn’t be changed.')
+            },
+          ),
+          cellChoice('Reading Source', READING_SOURCE_OPTIONS, detail.readingSource, (source: ReadingSource) =>
+            change(() => updateReadingSource(feedId, source), 'The Reading Source couldn’t be changed.'),
+          ),
+        ]}
+      />
       <Ledger>
         <div className="x-feed-group x-feed-identity">
           {editing ? (
@@ -184,19 +217,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
             />
           ) : (
             <>
-              <LedgerRow
-                label={<BackLink origin={origin} onBack={onBack} />}
-                actions={
-                  <ActionRow>
-                    <Action busy={refreshing} onClick={refresh}>
-                      {refreshing ? 'Refreshing' : 'Refresh now'}
-                    </Action>
-                    <Action tone="grey" onClick={() => setEditing(true)}>
-                      Edit
-                    </Action>
-                  </ActionRow>
-                }
-              >
+              <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
                 <div className="x-feed-head">
                   <h1 className="x-tinted">{detail.title}</h1>
                   {detail.homePageUrl ? (
@@ -234,45 +255,12 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
         </div>
 
         <div className="x-feed-group">
-          <LedgerRow label="Polling interval" mobile="side">
-            <Options
-              label="Polling interval"
-              options={POLLING_INTERVAL_MINUTES.map((minutes) => ({
-                value: String(minutes),
-                label: INTERVALS[minutes],
-              }))}
-              value={String(detail.schedule.pollingIntervalMinutes)}
-              onChange={(chosen) => {
-                const minutes = POLLING_INTERVAL_MINUTES.find((offered) => String(offered) === chosen)
-                if (minutes !== undefined)
-                  change(() => intervalOf(feedId, minutes), 'The interval couldn’t be changed.')
-              }}
-            />
-          </LedgerRow>
-          <LedgerRow
-            label="Reading Source"
-            mobile="side"
-            actions={
-              <Action tone="grey" aria-expanded={confirming} onClick={() => setConfirming((shown) => !shown)}>
-                Unsubscribe
-              </Action>
-            }
-          >
-            <Options
-              label="Reading Source"
-              options={READING_SOURCE_OPTIONS}
-              value={detail.readingSource}
-              onChange={(source: ReadingSource) =>
-                change(() => updateReadingSource(feedId, source), 'The Reading Source couldn’t be changed.')
-              }
-            />
-          </LedgerRow>
           {confirming ? (
             <LedgerRow label="">
               <div className="x-feed-confirm">
                 <p className="x-grey">Its Feed Items leave the Digest. Saved ones stay in the Library.</p>
                 <ActionRow>
-                  <Action busy={unsubscribing} onClick={unsubscribe}>
+                  <Action ref={confirm} busy={unsubscribing} onClick={unsubscribe}>
                     {unsubscribing ? 'Unsubscribing' : `Unsubscribe from ${detail.title}`}
                   </Action>
                   <Action tone="grey" disabled={unsubscribing} onClick={() => setConfirming(false)}>

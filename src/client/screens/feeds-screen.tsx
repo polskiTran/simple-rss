@@ -5,7 +5,17 @@ import { refreshFeed } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
 import { counted } from '../day-names.js'
 import { retryFailure, unavailableNote } from '../feed-language.js'
-import { Action, FeedRow, Ledger, LedgerRow, Legend, Notice, Section, SubscriptionsContext } from '../ui/index.js'
+import {
+  Action,
+  ActionCell,
+  FeedRow,
+  Ledger,
+  LedgerRow,
+  Legend,
+  Notice,
+  Section,
+  SubscriptionsContext,
+} from '../ui/index.js'
 import { AddFeedRows } from './add-feed.js'
 
 const POLL_INTERVAL_MS = 2_000
@@ -56,26 +66,36 @@ export function FeedsScreen({
 
   return (
     <div>
-      <Ledger>
-        <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>
-          {list === undefined ? (
-            <span className="x-grey">Loading the Feeds</span>
-          ) : list.length === 0 ? (
-            'No Feeds yet.'
-          ) : (
-            counted(list.length, 'Subscription')
-          )}
-        </LedgerRow>
-        <AddFeedRows
-          focused={list?.length === 0}
-          onSubscribed={({ subscription }) => onSubscribed(subscription.feedId)}
-          onImported={() => {
-            setRound(0)
-            onReload()
-          }}
-        />
-        <Notice aria-live="polite">{notice}</Notice>
-      </Ledger>
+      <ActionCell
+        name="Feeds"
+        revision={list === undefined ? 'loading' : 'loaded'}
+        opens={list?.length === 0}
+        note={list && list.length > 0 ? counted(list.length, 'Subscription') : undefined}
+        actions={[
+          {
+            kind: 'form',
+            node: (
+              <AddFeedRows
+                onSubscribed={({ subscription }) => onSubscribed(subscription.feedId)}
+                onImported={() => {
+                  setRound(0)
+                  onReload()
+                }}
+              />
+            ),
+          },
+        ]}
+      />
+      {list && list.length > 0 ? (
+        <h1 className="visually-hidden">Feeds</h1>
+      ) : (
+        <Ledger>
+          <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>
+            {list === undefined ? <span className="x-grey">Loading the Feeds</span> : 'No Feeds yet.'}
+          </LedgerRow>
+        </Ledger>
+      )}
+      <Notice aria-live="polite">{notice}</Notice>
 
       {tiers.map(({ rhythm, members }) => (
         <Section key={rhythm} id={`rhythm-${rhythm}`} label={RHYTHM_LABELS[rhythm]} rhythm={rhythm}>

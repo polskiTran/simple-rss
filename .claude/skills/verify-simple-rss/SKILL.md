@@ -53,6 +53,7 @@ node .claude/skills/verify-simple-rss/scripts/verify.mjs sweep --tag <name>
 | `--param` | A URL parameter such as `variant=A`, repeatable | none |
 | `--browser` | `chromium`, `webkit` | `chromium` |
 | `--rtl` | `true` mirrors the page | off |
+| `--cell` | `open` presses each screen's action cell star and captures the arms once they settle | closed |
 
 The targets are the widths where layout bugs have turned up: both sides of the 1024px layout break (`d1025` and `t1024`), portrait tablets, a phone, the narrowest phone and 200% zoom. `t1024`, `t820`, `p390` and `p320` run as a mobile browser, with touch and overlay scrollbars, so `scrollbar-gutter` reserves no width there.
 
@@ -60,7 +61,7 @@ The targets are the widths where layout bugs have turned up: both sides of the 1
 
 `reader` opens the Digest's first Feed Item and waits for its body. Each screen waits for running animations to finish before its screenshot. `--data empty` skips `feed` and `reader`, which need a Feed Item.
 
-It exits 1 on any finding: sideways scrolling, an element past the screen edge, a word broken across lines, a page error, a mocked screen calling an unanswered API, or a top bar whose box or search line moves between screens. Numbers in `metrics.json` are raw. Never round them to compare.
+It exits 1 on any finding: sideways scrolling, an open cell's arm past the screen edge, off its gel or spilling past its padding, an element past the screen edge, a word broken across lines, a page error, a mocked screen calling an unanswered API, or a top bar whose box or search line moves between screens. Numbers in `metrics.json` are raw. Never round them to compare.
 
 **Before and after.** Capture before you edit, so you reproduce the problem with the data that shows it.
 

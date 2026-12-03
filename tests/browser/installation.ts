@@ -3,7 +3,7 @@ import type { AddressInfo } from 'node:net'
 import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
-import { expect, test as base, type Page } from '@playwright/test'
+import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { createLogger } from '../../src/server/logger.js'
 import { bootService, type BootedService } from '../support/boot-service.js'
 import { UpstreamFixtures } from '../support/upstream-fixtures.js'
@@ -304,9 +304,40 @@ export async function goTo(page: Page, place: 'Digest' | 'Library' | 'Feeds' | '
   await page.getByRole('banner').getByRole('link', { name: place, exact: true }).click()
 }
 
-export async function addFeed(page: Page, url: string): Promise<void> {
+export type CellName = 'Digest' | 'Library' | 'Feeds' | 'Feed' | 'Reader View' | 'Search'
+
+export async function openCell(page: Page, name: CellName): Promise<Locator> {
+  const cell = page.getByRole('dialog', { name: `${name} options` })
+  if ((await cell.count()) === 0) await page.getByRole('button', { name: `${name} options` }).click()
+  await expect(cell).toHaveCount(1)
+  return cell
+}
+
+export async function openFeeds(page: Page): Promise<Locator> {
   await goTo(page, 'Feeds')
-  await page.getByRole('textbox', { name: 'Add a Feed' }).fill(url)
+  await expect(page.getByText('Loading the Feeds')).toHaveCount(0)
+  return openCell(page, 'Feeds')
+}
+
+export async function saveFromReader(page: Page): Promise<void> {
+  const cell = await openCell(page, 'Reader View')
+  await cell.getByRole('button', { name: 'Save', exact: true }).click()
+  await expect(cell.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true')
+}
+
+export async function pressInFeed(page: Page, action: 'Refresh now' | 'Edit' | 'Unsubscribe'): Promise<void> {
+  const cell = await openCell(page, 'Feed')
+  await cell.getByRole('button', { name: action, exact: true }).click()
+}
+
+export async function unsubscribe(page: Page, title: string): Promise<void> {
+  await pressInFeed(page, 'Unsubscribe')
+  await page.getByRole('button', { name: `Unsubscribe from ${title}` }).click()
+}
+
+export async function addFeed(page: Page, url: string): Promise<void> {
+  const cell = await openFeeds(page)
+  await cell.getByRole('textbox', { name: 'Add a Feed' }).fill(url)
   await page.getByRole('button', { name: /^Subscribe to / }).click()
   await page.waitForURL(/\/feeds\/\d+$/)
 }

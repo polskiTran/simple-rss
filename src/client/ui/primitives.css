@@ -390,7 +390,6 @@
 }
 
 .x-save[aria-pressed='true'],
-.x-save-shown,
 :is(.x-row, .x-lane-item, .x-card):has(:focus-visible) .x-save {
   opacity: 1;
 }
