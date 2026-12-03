@@ -67,9 +67,15 @@ test.describe('the screens and the top bar', () => {
     await expect(form.getByText('That password isn’t right. Passwords are case-sensitive.')).toBeVisible()
 
     const field = form.getByLabel('Password', { exact: true })
+    const settled = () =>
+      form.evaluate((element) =>
+        Promise.all(element.getAnimations({ subtree: true }).map((animation) => animation.finished)),
+      )
+    await settled()
     const width = (await field.boundingBox())?.width
     await form.getByRole('button', { name: 'Show password' }).click()
     await expect(form.getByRole('button', { name: 'Hide password' })).toBeVisible()
+    await settled()
     expect((await field.boundingBox())?.width).toBe(width)
 
     await form.getByLabel('Password', { exact: true }).fill(USER_PASSWORD)
