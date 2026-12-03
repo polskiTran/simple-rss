@@ -304,6 +304,22 @@ export async function goTo(page: Page, place: 'Digest' | 'Library' | 'Feeds' | '
   await page.getByRole('banner').getByRole('link', { name: place, exact: true }).click()
 }
 
+export async function expectOnScreen(locator: Locator): Promise<void> {
+  await expect(async () => {
+    const box = await locator.boundingBox()
+    const screen = await locator.page().evaluate(() => ({
+      width: document.documentElement.clientWidth,
+      height: document.documentElement.clientHeight,
+    }))
+    expect(box).not.toBeNull()
+    if (!box) return
+    expect(box.x).toBeGreaterThanOrEqual(0)
+    expect(box.y).toBeGreaterThanOrEqual(0)
+    expect(box.x + box.width).toBeLessThanOrEqual(screen.width)
+    expect(box.y + box.height).toBeLessThanOrEqual(screen.height)
+  }).toPass()
+}
+
 export type CellName = 'Digest' | 'Library' | 'Feeds' | 'Feed' | 'Reader View' | 'Search'
 
 export async function openCell(page: Page, name: CellName): Promise<Locator> {

@@ -1,5 +1,15 @@
 import type { Page } from '@playwright/test'
-import { addFeed, claim, expect, goTo, openCell, saveFromReader, test, type Installation } from './installation.js'
+import {
+  addFeed,
+  claim,
+  expect,
+  expectOnScreen,
+  goTo,
+  openCell,
+  saveFromReader,
+  test,
+  type Installation,
+} from './installation.js'
 
 async function openDigest(page: Page, installation: Installation): Promise<void> {
   await claim(page, installation.url)
@@ -42,6 +52,29 @@ test.describe('the action cell', () => {
     await page.keyboard.press('.')
     await expect(field).toHaveValue('.')
     await expect(opened(page, 'Digest')).toHaveCount(0)
+  })
+
+  test('takes an Escape pressed before focus reaches its arms, so the Reader View stays', async ({
+    page,
+    installation,
+  }) => {
+    await openDigest(page, installation)
+    await page.getByRole('main').getByRole('link', { name: 'First light', exact: true }).click()
+    await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
+    const reader = page.url()
+
+    const focusInArms = await star(page, 'Reader View').evaluate(async (element) => {
+      if (element instanceof HTMLElement) element.click()
+      await new Promise((resolve) => setTimeout(resolve))
+      const inArms = document.activeElement?.closest('[role="dialog"]') != null
+      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
+      return inArms
+    })
+
+    expect(focusInArms).toBe(false)
+    await expect(opened(page, 'Reader View')).toHaveCount(0)
+    await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
+    expect(page.url()).toBe(reader)
   })
 
   test('closes on a press outside without acting on the page under it', async ({ page, installation }) => {
@@ -93,11 +126,11 @@ test.describe('the action cell on the narrowest phone', () => {
     await openDigest(page, installation)
     await page.getByRole('main').getByRole('link', { name: 'First light', exact: true }).tap()
     await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
-    await expect(star(page, 'Reader View')).toBeInViewport({ ratio: 1 })
+    await expectOnScreen(star(page, 'Reader View'))
 
     const cell = await openCell(page, 'Reader View')
     for (const word of ['Save', 'Copy link', 'Large', 'Feed content']) {
-      await expect(cell.getByRole('button', { name: word, exact: true })).toBeInViewport({ ratio: 1 })
+      await expectOnScreen(cell.getByRole('button', { name: word, exact: true }))
     }
   })
 })

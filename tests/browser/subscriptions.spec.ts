@@ -4,6 +4,7 @@ import {
   claim,
   expect,
   expectNoHorizontalOverflow,
+  expectOnScreen,
   goTo,
   openCell,
   openFeeds,
@@ -232,9 +233,9 @@ test.describe('an opened Feed on the narrowest phone', () => {
     await expect(page.getByRole('group', { name: '26 weeks of Cadence for Field Notes' })).toBeVisible()
 
     const cell = await openCell(page, 'Feed')
-    await expect(cell.getByRole('button', { name: 'Unsubscribe', exact: true })).toBeInViewport({ ratio: 1 })
-    await expect(cell.getByRole('button', { name: '1 day', exact: true })).toBeInViewport({ ratio: 1 })
-    await expect(cell.getByRole('button', { name: 'Feed content', exact: true })).toBeInViewport({ ratio: 1 })
+    await expectOnScreen(cell.getByRole('button', { name: 'Unsubscribe', exact: true }))
+    await expectOnScreen(cell.getByRole('button', { name: '1 day', exact: true }))
+    await expectOnScreen(cell.getByRole('button', { name: 'Feed content', exact: true }))
     await expectNoHorizontalOverflow(page)
   })
 })
