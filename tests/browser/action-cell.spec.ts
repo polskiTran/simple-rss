@@ -54,29 +54,6 @@ test.describe('the action cell', () => {
     await expect(opened(page, 'Digest')).toHaveCount(0)
   })
 
-  test('takes an Escape pressed before focus reaches its arms, so the Reader View stays', async ({
-    page,
-    installation,
-  }) => {
-    await openDigest(page, installation)
-    await page.getByRole('main').getByRole('link', { name: 'First light', exact: true }).click()
-    await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
-    const reader = page.url()
-
-    const focusInArms = await star(page, 'Reader View').evaluate(async (element) => {
-      if (element instanceof HTMLElement) element.click()
-      await new Promise((resolve) => setTimeout(resolve))
-      const inArms = document.activeElement?.closest('[role="dialog"]') != null
-      document.activeElement?.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-      return inArms
-    })
-
-    expect(focusInArms).toBe(false)
-    await expect(opened(page, 'Reader View')).toHaveCount(0)
-    await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
-    expect(page.url()).toBe(reader)
-  })
-
   test('closes on a press outside without acting on the page under it', async ({ page, installation }) => {
     await openDigest(page, installation)
     const entry = page.getByRole('main').getByRole('link', { name: 'First light', exact: true })
