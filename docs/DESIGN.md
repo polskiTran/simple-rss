@@ -2,14 +2,13 @@
 
 The client's interface is one ledger on a twelve-column grid (ADR 0033). Its
 tokens and primitives live in `src/client/ui/` (`tokens.css`, `primitives.css`,
-`cell.css` and `index.ts`, documented in `docs/DESIGN_SYSTEM.md` and showcased in
-`docs/design/system/index.html`); screen-specific layouts live in
+`cell.css` and `index.ts`, documented in `docs/DESIGN_SYSTEM.md`); screen-specific layouts live in
 `src/client/screens/screens.css`, and `src/client/styles.css` adds only the
 fonts, the Tailwind base Streamdown's code blocks need, and the Appearance
 switch. The screens were ported from the
 prototype at `docs/design/prototype/index.html`, opened from disk with data
 exported by `docs/design/prototype/export-dev-data.mjs` into `.data/`; the
-prototype and system showcase are design references, never served and outside
+prototype is a design reference, never served and outside
 the build. When this file and the stylesheets disagree, the stylesheets are what
 ship, and a change that improves the product changes both.
 
