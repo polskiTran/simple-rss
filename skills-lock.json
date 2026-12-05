@@ -113,6 +113,13 @@
       "skillPath": "skills/build-design/SKILL.md",
       "computedHash": "78b640694e568d796dd9044256889d8b28853d98f3349dd08305ae9aeea4aaac"
     },
+    "choreograph": {
+      "source": "emilkowalski/skills",
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "sourceType": "github",
+      "skillPath": "skills/choreograph/SKILL.md",
+      "computedHash": "a33a7cf57eacff502f833778eed62244fb5a890bb25124dacde73bcf8716218c"
+    },
     "emil-design-eng": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
@@ -134,6 +141,13 @@
       "computedHash": "9ec1c8c622b2c3caf9bda1712440e25dd4f9bc6da1207db4fa80b784aa319186",
       "commit": "cdc447ac47ade70daa931b5134a56f9ba0b26e95"
     },
+    "fix-layout-shift": {
+      "source": "emilkowalski/skills",
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "sourceType": "github",
+      "skillPath": "skills/fix-layout-shift/SKILL.md",
+      "computedHash": "793dcba8da9e496154aafad4619f16bb1aeedf563e8c0491de1574f97ca8e3ea"
+    },
     "improve-animations": {
       "source": "emilkowalski/skill",
       "sourceType": "github",
@@ -147,6 +161,13 @@
       "sourceType": "github",
       "skillPath": "skills/interface-review/SKILL.md",
       "computedHash": "77008a18d758ea6f18f72f650b3dde6f71522bedfa349d25d548ed5f0b9c3e5a"
+    },
+    "learn-taste": {
+      "source": "emilkowalski/skills",
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
+      "sourceType": "github",
+      "skillPath": "skills/learn-taste/SKILL.md",
+      "computedHash": "edaec540d02abdad48727b7d769574d0ee42e79304826c899a7aba90ef0197c1"
     },
     "make-interfaces-feel-better": {
       "source": "jakubkrehel/make-interfaces-feel-better",
@@ -171,17 +192,17 @@
     },
     "remove-animations": {
       "source": "emilkowalski/skills",
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
       "sourceType": "github",
       "skillPath": "skills/remove-animations/SKILL.md",
-      "computedHash": "22491898575c9eed57fc1add66a072bfb5ed2cc946289c54f41c3d10b6be4204",
-      "commit": "cdc447ac47ade70daa931b5134a56f9ba0b26e95"
+      "computedHash": "22491898575c9eed57fc1add66a072bfb5ed2cc946289c54f41c3d10b6be4204"
     },
     "review-animations": {
-      "source": "emilkowalski/skill",
+      "source": "emilkowalski/skills",
+      "commit": "f2a50de0df80919bea4a498af1c7d2b38bce5ebf",
       "sourceType": "github",
       "skillPath": "skills/review-animations/SKILL.md",
-      "computedHash": "50f1de2394b88bb3433eca1e30da6866a4e310963d872a66af20ca77fd77f07d",
-      "commit": "cdc447ac47ade70daa931b5134a56f9ba0b26e95"
+      "computedHash": "50f1de2394b88bb3433eca1e30da6866a4e310963d872a66af20ca77fd77f07d"
     },
     "show-me": {
       "source": "humanlayer/skills",
