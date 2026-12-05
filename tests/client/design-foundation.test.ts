@@ -111,14 +111,19 @@ describe('contrast', () => {
     }
   })
 
-  it.each(['light', 'dark'] as const)('sets the action cell’s words at 4.5:1 on its body in %s', (mode) => {
-    const colours = tokens(cell)
-    const side = mode === 'light' ? 0 : 1
-    for (const text of ['cell-ink', 'cell-grey']) {
-      const ratio = contrast(colours.get(text)?.[side] ?? '', colours.get('cell-ground')?.[side] ?? '')
-      expect(ratio, `${text} on cell-ground`).toBeGreaterThanOrEqual(4.5)
-    }
-  })
+  it.each(['light', 'dark'] as const)(
+    'sets the action cell’s words at 4.5:1 on its body and in its wells in %s',
+    (mode) => {
+      const colours = tokens(cell)
+      const side = mode === 'light' ? 0 : 1
+      for (const ground of ['cell-ground', 'cell-well']) {
+        for (const text of ['cell-ink', 'cell-grey']) {
+          const ratio = contrast(colours.get(text)?.[side] ?? '', colours.get(ground)?.[side] ?? '')
+          expect(ratio, `${text} on ${ground}`).toBeGreaterThanOrEqual(4.5)
+        }
+      }
+    },
+  )
 
   it.each(['light', 'dark'] as const)('sets every Rhythm name at 4.5:1 on every ground in %s', (mode) => {
     const colours = tokens()

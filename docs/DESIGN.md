@@ -105,21 +105,27 @@ it by necks of the same material, each a little after the last, while the page
 dims to 55% and the arms settle onto frosted glass. Below 760px the arms stack
 above the corner instead. The arms are Actions (actions as ink words, the
 links, the Add a Feed form), Time (the Digest's Day) and View (each choice
-as a row: its grey label, then its words, the chosen one marked by an ink
-square; below 760px the label sits above its words). A count, where the screen has one, heads the first arm. The arms are a
+as a row: its grey label, then its words, the chosen one pressed into a well;
+below 760px the label sits above its words, which wrap whole). A count, where the screen has one, heads the first arm. The arms are a
 labelled dialog: focus moves to the first control in them (after a touch, to
 the arms themselves), Tab stays inside, and Escape, `.`, the core or a press
 anywhere else closes it, running the motion backwards, and returns focus to the
 star. An action that leads into the page, a Feed's Edit or Unsubscribe, closes
 the cell and leaves focus where the page puts it. Every word and link underlines
-under keyboard focus and on hover, and stays ink. While an arm grows or shrinks, its words and frost show only inside its gel,
+under keyboard focus and on hover, and stays ink. A word sinks into a well
+while it is pressed, and an action that stays pressed, Saved, keeps its well.
+The Add a Feed field is a well too, and under focus it takes the ink foot
+every field takes. While an arm grows or shrinks, its words and frost show only inside its gel,
 so they emerge from under the rim as the gel reaches them. Under reduced motion
 the cell opens and closes at once.
 
 The material is pink candy: a see-through body, deeper at the rim, lit white
 from the top left and pink from the bottom right, over a soft pink glow. Its
-words are dark pink, its grey a lighter dark pink, both at 4.5:1 on the body in
-light and dark. Without WebGL2 the star and the arms are plain pink. Nothing
+words are dark pink, its grey a lighter dark pink, both at 4.5:1 on the body
+and in a well in light and dark. A well is lit as the body is: shaded under
+its top-left lip, catching light along its bottom-right one, reaching three
+quarters of a unit past its word; under forced colours it draws a line
+instead. Without WebGL2 the star and the arms are plain pink. Nothing
 moves or paints while the cell rests.
 
 ## Digest

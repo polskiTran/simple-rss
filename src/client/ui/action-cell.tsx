@@ -166,7 +166,9 @@ function useArmSizes() {
       )
     const watch = (arm: Arm) => (element: HTMLElement | null) => {
       if (!element) return
-      const observer = new ResizeObserver(() => record(arm, { w: element.offsetWidth, h: element.offsetHeight }))
+      const measureArm = () => record(arm, { w: element.offsetWidth, h: element.offsetHeight })
+      measureArm()
+      const observer = new ResizeObserver(measureArm)
       observer.observe(element)
       return () => {
         observer.disconnect()
@@ -443,7 +445,6 @@ function ChoiceRow({ choice }: { readonly choice: CellChoice }) {
             disabled={option.disabled ?? false}
             aria-disabled={option.disabled ? true : undefined}
           >
-            <span className="x-cell-mark" aria-hidden="true" />
             {option.label}
           </Toggle>
         ))}
@@ -467,14 +468,12 @@ function ActionItem({ action, onClose }: { readonly action: CellAction; onClose(
             if (action.closes) onClose()
           }}
         >
-          <span className="x-cell-mark" aria-hidden="true" />
           {action.label}
         </Button>
       )
     case 'link':
       return (
         <a className="x-cell-opt" href={action.href} target="_blank" rel="noopener noreferrer">
-          <span className="x-cell-mark" aria-hidden="true" />
           {action.label}
         </a>
       )
