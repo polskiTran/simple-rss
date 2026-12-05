@@ -6,7 +6,10 @@ import './styles.css'
 
 applyAppearance(storedAppearance())
 
-if (import.meta.env.DEV) (await import('./dev/worst-case.js')).install()
+if (import.meta.env.DEV) {
+  ;(await import('./dev/worst-case.js')).install()
+  ;(await import('./dev/agentation.js')).install()
+}
 
 const container = document.getElementById('root')
 if (!container) {
