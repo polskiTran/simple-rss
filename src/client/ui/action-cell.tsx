@@ -190,7 +190,7 @@ function clipTo(element: HTMLElement, gel: Shape, margin: number): string {
   const inset = [gel.y - top, right - (gel.x + gel.w), bottom - (gel.y + gel.h), gel.x - left].map(
     (side) => `${Math.max(0, side + margin)}px`,
   )
-  return `inset(${inset.join(' ')} round ${Math.max(0, gel.radius)}px)`
+  return `inset(${inset.join(' ')} round ${Math.max(0, gel.radius - margin)}px)`
 }
 
 function useGelReveal() {
