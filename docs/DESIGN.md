@@ -17,7 +17,8 @@ ship, and a change that improves the product changes both.
 - **Type.** Geist at 13px on an 18px line, everywhere but the Reader View's
   title and body, which set 17px on 28px (15/25 and 19/31 under Text size).
   Weight 500 marks the current place, the chosen word of a choice, the current
-  Contents heading and the Reader View's title; nothing is set in capitals. Code is Geist Mono. Type is set in rem, so these are the
+  Contents heading and the Reader View's title; inside an article the publisher's
+  headings take 600 and bold 700 (ADR 0039). Nothing is set in capitals. Code is Geist Mono. Type is set in rem, so these are the
   sizes at the browser's default text size and they grow with it; spacing
   stays on the 12px unit, and a phone's fields keep their 16px (ADR 0029).
 - **Grid.** Twelve flush columns with a 12px gutter and a 12px page inset, no
@@ -41,7 +42,8 @@ ship, and a change that improves the product changes both.
   and tone: `--x-tone` under a hovered or focused row, and an unfolded fold.
   The action cell is the one exception, below.
 - **Colour.** OKLCH, greyscale paper and ink, warm hue 95. Colour appears only
-  in data, and in the action cell's pink: a Feed's name and Cadence take its Rhythm's colour — Firehose
+  in data, in the action cell's pink, and in an article's links, which take
+  `--x-link` blue (ADR 0039): a Feed's name and Cadence take its Rhythm's colour — Firehose
   `oklch(0.63 0.19 35)`, Daily `oklch(0.78 0.14 82)`, Weekly
   `oklch(0.62 0.12 150)`, Monthly `oklch(0.52 0.08 250)`, Inactive grey — with
   lightness capped at 0.49 on light paper and held at 0.745 or more on dark, so
@@ -274,7 +276,17 @@ pinned to the bottom edge in the Digest's columns from the frame it appears,
 however short the body or before it arrives, and under keyboard focus it takes the tone and underlines its title.
 Next and `j` follow the Digest's folding: from a quiet Feed they skip
 the Firehose, from a Firehose Feed they stay inside it; `k` steps back and
-Escape returns. From 761px to 1024px the label takes three columns and the
+Escape returns.
+The body sets the publisher's Markdown so its structure survives a skim
+(ADR 0039). A link is `--x-link` blue with an underline in the same blue at
+38%, full on hover. Bold is weight 700; italic is Geist's own italic at 500.
+H2 is 1.25em and H3 1.0625em, both at 600, with H4 at body size and H5 and H6
+in grey; each sits a third of a line above the text it titles. Blocks stand
+three quarters of a line apart. A quote keeps the ink on the tone, with a
+quarter-unit strip of the deeper tone along its start; a rule is three grey
+dots; a table puts its header on the tone and every other row on a lighter
+one. A footnote reference is a small grey number that scrolls to its note, and
+the notes close the body, smaller and grey, each scrolling back. From 761px to 1024px the label takes three columns and the
 body moves over by one. Below 760px the label sits above the title, each group
 a wrapping row, and the outline is hidden.
 

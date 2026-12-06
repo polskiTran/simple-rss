@@ -99,6 +99,8 @@ const CONTRAST_PROMISES: readonly ContrastPromise[] = [
   { text: 'ink', ground: 'tone-deep', leastRatio: 7 },
   { text: 'ink', ground: 'wash', leastRatio: 7 },
   { text: 'pink-ink', ground: 'pink', leastRatio: 4.5 },
+  { text: 'link', ground: 'paper', leastRatio: 4.5 },
+  { text: 'link', ground: 'tone', leastRatio: 4.5 },
 ]
 
 describe('contrast', () => {

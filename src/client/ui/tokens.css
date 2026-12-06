@@ -22,6 +22,7 @@
   --x-wash-deep: light-dark(oklch(0.915 0.04 355), oklch(0.345 0.05 355));
   --x-pink: light-dark(oklch(0.84 0.085 355), oklch(0.8 0.095 355));
   --x-pink-ink: oklch(0.27 0.06 355);
+  --x-link: light-dark(oklch(0.47 0.13 255), oklch(0.79 0.1 255));
   --x-underline-thickness: 1px;
   --x-underline-offset: 3px;
   --duration-press: 140ms;

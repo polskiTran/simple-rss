@@ -209,6 +209,7 @@ test.describe('Reader View', () => {
     const noteLink = page.getByRole('link', { name: /the notebook/ })
     await expect(noteLink).toHaveAttribute('href', 'https://publisher.example/notes')
     await expect(noteLink).toHaveAttribute('rel', 'noopener noreferrer')
+    await expect(noteLink).toHaveCSS('text-decoration-line', 'underline')
 
     const figureImage = page.locator('.article-body img.article-image')
     await expect(figureImage).toHaveAttribute('src', /^\/api\/reader\/image\?/)

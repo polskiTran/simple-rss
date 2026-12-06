@@ -49,6 +49,16 @@ describe('article markdown rendering', () => {
     expect(body.textContent).toContain('run')
   })
 
+  it('links a footnote reference and its note to each other inside the article', () => {
+    const body = bodyOf('A claim.[^1]\n\n[^1]: The source.')
+
+    const reference = body.querySelector('sup a')
+    const back = body.querySelector('[data-footnotes] li a')
+    expect(reference?.hasAttribute('target')).toBe(false)
+    expect(body.querySelector(reference?.getAttribute('href') ?? '')?.textContent).toContain('The source.')
+    expect(body.querySelector(back?.getAttribute('href') ?? '')).toBe(reference)
+  })
+
   it('renders nested lists, ordered lists, and quotes', () => {
     const body = bodyOf('- one\n  - inner\n- two\n\n1. first\n2. second\n\n> quoted words')
 

@@ -430,18 +430,21 @@ function feedItemsOf(dataset: Exclude<Dataset, 'demo'>, feedId: number): FeedIte
 }
 
 const ARTICLE = [
-  'The scheduler dropped roughly one job in ten thousand under load, and for a long time nobody could say why.',
+  'The scheduler dropped roughly one job in ten thousand under load, and for a long time *nobody* could say why.[^1]',
   '## What we measured',
-  'Every job carried a trace from enqueue to completion. The gaps clustered around leader elections, where a job acknowledged by the old leader never reached the new one.',
+  'Every job carried a trace from enqueue to completion, as the [tracing guide](https://docs.example.com/tracing) describes. The gaps clustered around **leader elections**, where a job acknowledged by the old leader never reached the new one.',
   '- Enqueue latency stayed flat\n- Completion latency doubled during elections\n- Lost jobs were always acknowledged',
   '## What we changed',
-  'We moved acknowledgement after replication, which made enqueue slower and loss impossible.',
+  'We moved acknowledgement after replication, which made enqueue slower and loss impossible. **A job is now acknowledged only after `replicate()` returns.** The patch is at https://git.example.com/scheduler/commit/9f2c4e1a7b3d5f60c8e2a4b6d8f0a1c3e5b7d9f2.',
   '> A job is not accepted until two machines know about it.',
   '```ts\nawait replicate(job)\nacknowledge(job)\n```',
   '### The cost',
   'Enqueue latency rose by four milliseconds at the median and twelve at the tail.',
+  '| Percentile | Before | After |\n| --- | --- | --- |\n| p50 | 3 ms | 7 ms |\n| p99 | 18 ms | 30 ms |',
+  '---',
   '## What we would do again',
   'Measure the gap before choosing a fix, and keep the fix small enough to delete.',
+  '[^1]: The first report came from a customer, not from our [own alerts](https://status.example.com/).',
 ].join('\n\n')
 
 function readerItemOf(dataset: Exclude<Dataset, 'demo'>, feedItemId: number): ReaderItem | undefined {

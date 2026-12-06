@@ -1,0 +1,479 @@
+<!doctype html>
+<html lang="en" data-appearance="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Article Markdown, prototype</title>
+<style>
+@font-face {
+  font-family: 'Geist Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  src: url('../../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-normal.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Geist Variable';
+  font-style: italic;
+  font-weight: 100 900;
+  src: url('../../../node_modules/@fontsource-variable/geist/files/geist-latin-wght-italic.woff2') format('woff2-variations');
+}
+@font-face {
+  font-family: 'Geist Mono Variable';
+  font-style: normal;
+  font-weight: 100 900;
+  src: url('../../../node_modules/@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2') format('woff2-variations');
+}
+
+:root {
+  color-scheme: light;
+  --x-unit: 12px;
+  --x-quarter: calc(var(--x-unit) / 4);
+  --x-half: calc(var(--x-unit) / 2);
+  --x-size: 0.8125rem;
+  --x-line: 1.125rem;
+  --x-code-line: 1.25rem;
+  --x-paper: light-dark(oklch(0.985 0.002 95), oklch(0.17 0.004 95));
+  --x-tone: light-dark(oklch(0.948 0.003 95), oklch(0.225 0.004 95));
+  --x-tone-deep: light-dark(oklch(0.915 0.003 95), oklch(0.27 0.004 95));
+  --x-ink: light-dark(oklch(0.21 0.004 95), oklch(0.93 0.004 95));
+  --x-grey: light-dark(oklch(0.5 0.004 95), oklch(0.71 0.004 95));
+  --x-wash: light-dark(oklch(0.945 0.03 355), oklch(0.3 0.045 355));
+  --x-pink: light-dark(oklch(0.84 0.085 355), oklch(0.8 0.095 355));
+  --x-pink-ink: oklch(0.27 0.06 355);
+  --x-read: 1.0625rem;
+  --x-read-leading: 1.75rem;
+}
+:root[data-appearance='dark'] { color-scheme: dark; }
+:root[data-text='small'] { --x-read: 0.9375rem; --x-read-leading: 1.5625rem; }
+:root[data-text='large'] { --x-read: 1.1875rem; --x-read-leading: 1.9375rem; }
+
+* { box-sizing: border-box; }
+html, body { margin: 0; background: var(--x-paper); }
+a { color: inherit; text-decoration: none; }
+
+.x {
+  font: 400 var(--x-size) / var(--x-line) 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  font-feature-settings: 'ss01';
+  color: var(--x-ink);
+  -webkit-font-smoothing: antialiased;
+  & ::selection { background: var(--x-pink); color: var(--x-pink-ink); }
+}
+
+.x-page { min-height: 100dvh; padding: var(--x-unit) var(--x-unit) 160px; }
+.x-grid { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--x-unit); }
+.x-grey { color: var(--x-grey); }
+
+.bar {
+  position: sticky; top: 0; z-index: 3;
+  margin: calc(var(--x-unit) * -1) calc(var(--x-unit) * -1) calc(var(--x-unit) * 3);
+  padding: var(--x-half) var(--x-unit);
+  background: var(--x-paper);
+  row-gap: var(--x-quarter);
+}
+.bar-title { grid-column: 1 / 3; }
+.choices { grid-column: span 2; display: flex; flex-wrap: wrap; column-gap: var(--x-unit); }
+.choices:first-of-type { grid-column: 3 / 5; }
+.choices > span { color: var(--x-grey); width: 100%; }
+.choices button {
+  all: unset; cursor: pointer; color: var(--x-grey);
+  &[aria-pressed='true'] { color: var(--x-ink); font-weight: 500; }
+  &:focus-visible { text-decoration: underline; text-underline-offset: 3px; }
+  @media (hover: hover) and (pointer: fine) { &:hover { color: var(--x-ink); } }
+}
+
+.reader { align-items: start; }
+.label { grid-column: 1 / 3; position: sticky; top: calc(var(--x-unit) * 5); display: grid; row-gap: var(--x-unit); padding-top: var(--x-half); }
+.label > div > div { padding: var(--x-quarter) 0; }
+.main { grid-column: 3 / 9; min-width: 0; padding-top: var(--x-quarter); }
+.title {
+  max-width: 66ch; margin: 0 0 calc(var(--x-read-leading) * 0.5);
+  font: 500 var(--x-read) / var(--x-read-leading) 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  text-wrap: balance;
+}
+.excerpt {
+  max-width: 66ch; margin: 0 0 calc(var(--x-read-leading) * 1.5);
+  font: 400 var(--x-read) / var(--x-read-leading) 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  color: var(--x-grey);
+}
+.notes { grid-column: 9 / 13; position: sticky; top: calc(var(--x-unit) * 5); padding-top: var(--x-half); color: var(--x-grey); }
+.notes ol { margin: 0; padding-inline-start: 1.5em; display: grid; row-gap: var(--x-half); }
+.notes li::marker { font-variant-numeric: tabular-nums; }
+.notes b { font-weight: 500; color: var(--x-ink); }
+[data-variant='current'] .notes-proposed, [data-variant='proposed'] .notes-current { display: none; }
+
+@media (max-width: 760px) {
+  .x-grid > *, .bar > .choices:first-of-type { grid-column: 1 / -1; }
+  .label, .notes { position: static; }
+  .notes { margin-top: calc(var(--x-unit) * 3); }
+}
+
+/* Shared by both variants: the article body's frame and code block as shipped. */
+.article-body {
+  max-width: 66ch;
+  margin: 0;
+  font: 400 var(--x-read) / var(--x-read-leading) 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+  color: var(--x-ink);
+  text-wrap: pretty;
+  overflow-wrap: break-word;
+
+  & :where(p, ul, ol, blockquote, .article-table, hr, pre, figure, section) { margin-block: 0; }
+  & :is(code, pre, kbd, samp) { font-family: 'Geist Mono Variable', ui-monospace, monospace; }
+  & pre {
+    padding: var(--x-unit);
+    background: var(--x-tone);
+    font-size: var(--x-size);
+    line-height: var(--x-code-line);
+    overflow-x: auto;
+  }
+  & .tok-k { color: light-dark(oklch(0.5 0.15 330), oklch(0.78 0.11 330)); }
+  & .tok-s { color: light-dark(oklch(0.5 0.12 150), oklch(0.8 0.11 150)); }
+  & .tok-c { color: var(--x-grey); }
+  & .article-image { display: block; max-width: 100%; height: auto; background: var(--x-tone); }
+  & .article-table { overflow-x: auto; }
+  & .article-table table {
+    min-width: 100%; border-collapse: collapse;
+    font: 400 var(--x-size) / var(--x-line) 'Geist Variable', ui-sans-serif, system-ui, sans-serif;
+    font-variant-numeric: tabular-nums;
+  }
+  & .article-table :is(th, td) { border: 0; text-align: start; }
+  & .footnotes h2 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+}
+
+/* Current: a faithful copy of `.x .article-body` in screens.css, after the
+   `a { text-decoration: none }` base rule in styles.css. */
+[data-variant='current'] .article-body {
+  & em { font-style: oblique 10deg; font-synthesis: style; }
+  & > * + * { margin-top: calc(var(--x-read-leading) * 0.7); }
+  & blockquote > * + * { margin-top: calc(var(--x-read-leading) * 0.5); }
+  & :is(h2, h3, h4, h5, h6) {
+    margin: calc(var(--x-read-leading) * 1.75) 0 0;
+    font-size: inherit; font-weight: 500; line-height: inherit;
+  }
+  & > :first-child { margin-top: 0; }
+  & :is(ul, ol) { padding-inline-start: 1.25em; }
+  & li + li { margin-top: 0.35em; }
+  & li::marker { color: var(--x-grey); }
+  & blockquote { margin-inline: 0; padding-inline-start: 1.25em; color: var(--x-grey); }
+  & hr { height: var(--x-read-leading); border: 0; }
+  & .article-link {
+    color: inherit;
+    text-decoration-color: var(--x-grey);
+    text-underline-offset: 0.2em;
+  }
+  & .fn-ref, & .fn-back { text-decoration: none; }
+  & .article-table :is(th, td) { padding: var(--x-quarter) var(--x-unit) var(--x-quarter) 0; }
+  & .article-table th { font-weight: 400; color: var(--x-grey); }
+  & code:not(pre code) { padding: 0.1em 0.3em; background: var(--x-tone); font-size: 0.85em; }
+  & input[type='checkbox'] { margin: 0 0.4em 0 0; }
+  & .task { list-style: none; }
+}
+
+/* Proposed. Rhythm: one --flow between blocks, headings pull toward what they title. */
+[data-variant='proposed'] .article-body {
+  --flow: calc(var(--x-read-leading) * 0.75);
+  --link: var(--x-ink);
+  --link-line: color-mix(in oklch, var(--x-ink) 32%, transparent);
+  --link-line-hover: var(--x-ink);
+  --link-thickness: 1px;
+
+  font-variant-ligatures: common-ligatures contextual;
+  hanging-punctuation: first;
+
+  & > * + * { margin-top: var(--flow); }
+  & > :first-child { margin-top: 0; }
+
+  & :is(h2, h3, h4, h5, h6) {
+    margin: calc(var(--x-read-leading) * 1.5) 0 0;
+    color: var(--x-ink);
+    text-wrap: balance;
+    scroll-margin-top: var(--x-unit);
+    & + * { margin-top: calc(var(--x-read-leading) * 0.35); }
+  }
+  & h2 {
+    margin-top: calc(var(--x-read-leading) * 2);
+    font-size: 1.25em; line-height: 1.3; font-weight: 600; letter-spacing: -0.012em;
+  }
+  & h3 { font-size: 1.0625em; line-height: 1.4; font-weight: 600; letter-spacing: -0.006em; }
+  & h4 { font-size: 1em; line-height: inherit; font-weight: 600; }
+  & :is(h5, h6) { font-size: 1em; line-height: inherit; font-weight: 500; color: var(--x-grey); }
+
+  --emphasis-ink: var(--x-ink);
+  & strong { font-weight: 700; color: var(--emphasis-ink); }
+  & em { font-style: italic; font-weight: 500; color: var(--emphasis-ink); }
+  & :is(strong em, em strong) { font-weight: 700; }
+  & del { color: var(--x-grey); text-decoration-thickness: 1px; }
+
+  & .article-link {
+    color: var(--link);
+    text-decoration-line: underline;
+    text-decoration-color: var(--link-line);
+    text-decoration-thickness: var(--link-thickness);
+    text-underline-offset: 0.22em;
+    text-decoration-skip-ink: auto;
+    transition: text-decoration-color 140ms ease-out;
+    @media (hover: hover) and (pointer: fine) {
+      &:hover { text-decoration-color: var(--link-line-hover); }
+    }
+    &:focus-visible { outline: 0; background: var(--x-tone); text-decoration-color: var(--link-line-hover); }
+  }
+  & .article-link:has(.article-image) { display: block; text-decoration: none; }
+  & .article-link code { text-decoration: inherit; }
+
+  & :is(ul, ol) { padding-inline-start: 1.5em; }
+  & ol { font-variant-numeric: tabular-nums; }
+  & :is(li + li, li > ul, li > ol) { margin-top: 0.4em; }
+  & li > p + p { margin-top: 0.4em; }
+  & li::marker { color: var(--x-grey); }
+  & ul ul { list-style-type: circle; }
+  & .task { list-style: none; margin-inline-start: -1.5em; }
+  & .task input {
+    width: 0.8em; height: 0.8em; margin: 0 0.55em 0 0.15em; vertical-align: -0.05em;
+    accent-color: var(--x-ink);
+  }
+
+  & blockquote {
+    margin-inline: 0;
+    padding: var(--x-unit) var(--x-unit) var(--x-unit) calc(var(--x-unit) + 3px);
+    background: linear-gradient(var(--x-tone-deep), var(--x-tone-deep)) 0 0 / 3px 100% no-repeat, var(--x-tone);
+    color: var(--x-ink);
+    & > * + * { margin-top: calc(var(--x-read-leading) * 0.5); }
+    & cite { font-style: normal; color: var(--x-grey); }
+  }
+
+  & hr {
+    height: auto; margin-block: calc(var(--x-read-leading) * 1.5); border: 0;
+    color: var(--x-grey); text-align: center; letter-spacing: 0.75em; line-height: 1;
+    &::before { content: '···'; padding-inline-start: 0.75em; }
+  }
+
+  & code:not(pre code) {
+    padding: 0.12em 0.32em;
+    background: var(--x-tone);
+    font-size: 0.875em;
+    overflow-wrap: anywhere;
+  }
+  & kbd {
+    padding: 0.08em 0.4em;
+    background: var(--x-tone-deep);
+    font-size: 0.8em;
+  }
+  & pre { margin-block: calc(var(--x-read-leading) * 1); }
+  & :is(pre code) { font-variant-ligatures: none; }
+
+  & figure, & > p:has(> .article-image:only-child), & > p:has(> .article-link:only-child > .article-image) {
+    margin-block: calc(var(--x-read-leading) * 1.25);
+  }
+  & figcaption { margin-top: var(--x-half); font-size: var(--x-size); line-height: var(--x-line); color: var(--x-grey); }
+
+  & .article-table { margin-block: calc(var(--x-read-leading) * 1); }
+  & .article-table :is(th, td) { padding: var(--x-half) var(--x-unit) var(--x-half) 0; vertical-align: top; }
+  & .article-table :is(th, td):first-child { padding-inline-start: var(--x-half); }
+  & .article-table thead { background: var(--x-tone); }
+  & .article-table th { font-weight: 500; color: var(--x-ink); }
+  & .article-table tbody tr:nth-child(even) { background: color-mix(in oklch, var(--x-tone) 55%, transparent); }
+  & .article-table .num { text-align: end; }
+
+  & sup { line-height: 0; }
+  & .fn-ref {
+    padding-inline: 0.1em; font-size: 0.75em; font-variant-numeric: tabular-nums;
+    color: var(--x-grey); text-decoration: none;
+    @media (hover: hover) and (pointer: fine) { &:hover { color: var(--x-ink); } }
+  }
+  & .footnotes {
+    margin-top: calc(var(--x-read-leading) * 2);
+    padding-top: var(--x-unit);
+    font-size: 0.875em; line-height: 1.6; color: var(--x-grey);
+    & ol { padding-inline-start: 1.5em; }
+    & .article-link { color: inherit; }
+  }
+  & .fn-back { margin-inline-start: 0.25em; text-decoration: none; color: var(--x-grey); }
+}
+
+[data-link='accent'][data-variant='proposed'] .article-body {
+  --link: light-dark(oklch(0.47 0.13 255), oklch(0.79 0.1 255));
+  --link-line: color-mix(in oklch, var(--link) 38%, transparent);
+  --link-line-hover: var(--link);
+}
+[data-emphasis='tint'][data-variant='proposed'] .article-body {
+  --emphasis-ink: light-dark(oklch(0.43 0.11 355), oklch(0.86 0.075 355));
+}
+[data-emphasis='marker'][data-variant='proposed'] .article-body strong {
+  padding-inline: 0.18em;
+  margin-inline: -0.06em;
+  background: var(--x-wash);
+  font-weight: 650;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+[data-link='pink'][data-variant='proposed'] .article-body {
+  --link-line: var(--x-pink);
+  --link-line-hover: light-dark(oklch(0.7 0.13 355), oklch(0.88 0.07 355));
+  --link-thickness: 0.09em;
+}
+</style>
+</head>
+<body class="x">
+<div class="x-page" id="root" data-variant="proposed" data-link="ink">
+
+  <div class="bar x-grid">
+    <div class="bar-title">Article Markdown</div>
+    <div class="choices" data-key="variant"><span>Styles</span><button type="button" data-value="current">Current</button><button type="button" data-value="proposed">Proposed</button></div>
+    <div class="choices" data-key="link"><span>Links</span><button type="button" data-value="ink">Ink</button><button type="button" data-value="accent">Blue</button><button type="button" data-value="pink">Pink</button></div>
+    <div class="choices" data-key="emphasis"><span>Emphasis</span><button type="button" data-value="weight">Weight</button><button type="button" data-value="tint">Tint</button><button type="button" data-value="marker">Marker</button></div>
+    <div class="choices" data-key="appearance" data-root><span>Appearance</span><button type="button" data-value="light">Light</button><button type="button" data-value="dark">Dark</button></div>
+    <div class="choices" data-key="text" data-root><span>Text size</span><button type="button" data-value="small">Small</button><button type="button" data-value="default">Default</button><button type="button" data-value="large">Large</button></div>
+  </div>
+
+  <div class="reader x-grid">
+    <aside class="label">
+      <div><div>← Digest</div></div>
+      <div class="x-grey"><div>Field Notes</div><div>Thursday 14:20</div><div>9 min read</div></div>
+    </aside>
+
+    <main class="main">
+      <h1 class="title">What a feed reader owes the writing it shows</h1>
+      <p class="excerpt">Publishers hand us Markdown-shaped HTML and trust us to keep their emphasis, their links and their asides intact. Most readers flatten all of it.</p>
+
+      <article class="article-body">
+        <p>Every Feed Item arrives as somebody else's typography. The writer chose where to put <strong>weight</strong>, where to <em>lean</em>, which phrase deserved a <a class="article-link" href="https://example.com/links">link to its source</a>, and which detour belonged in a footnote.<sup><a class="fn-ref" href="#fn-1" id="fnref-1">1</a></sup> A reader that renders those choices as undifferentiated grey text has quietly rewritten the piece.</p>
+
+        <p>Emphasis has to survive a skim. <strong>A bolded clause is the writer saying: if you read nothing else, read this.</strong> Italic is quieter, the voice leaning on <em>one particular word</em>, or naming <em>The Elements of Typographic Style</em>. Sometimes both at once, <strong><em>never do this in production</em></strong>, and sometimes <a class="article-link" href="https://example.com/strong">a link with a <strong>bold</strong> word</a> inside it.</p>
+
+        <p>The test is simple: can you see, without hovering, which words go somewhere else? Try it on a sentence that links <a class="article-link" href="https://example.com/a">two</a> <a class="article-link" href="https://example.com/b">adjacent words</a>, a link around <a class="article-link" href="https://example.com/code"><code>Retrieval.fetch()</code></a>, and a bare URL like <a class="article-link" href="https://example.com/2026/12/very-long-slug-that-wraps-across-lines">https://example.com/2026/12/very-long-slug-that-wraps-across-lines</a>.</p>
+
+        <h2>Headings carry the outline</h2>
+        <p>A heading is a promise about the next few paragraphs. It should be found by a scanning eye and then get out of the way: one step larger, a little heavier, and close to the text it titles rather than floating between sections.</p>
+
+        <h3>Third-level headings</h3>
+        <p>These mark a subsection inside an argument. They rarely need more than weight to stand apart.</p>
+
+        <h4>Fourth level, for the writers who go there</h4>
+        <p>Some technical posts nest four deep. At this point weight alone does the job; size has run out of useful steps.</p>
+
+        <h2>Lists, quotes and asides</h2>
+        <p>Three things a reader should never lose:</p>
+        <ul>
+          <li>The <strong>marker</strong>, so a list reads as a list and not a run of short paragraphs.</li>
+          <li>Nesting, which carries meaning:
+            <ul>
+              <li>a second level steps in by the same measure,</li>
+              <li>and takes a different marker.</li>
+            </ul>
+          </li>
+          <li>Space between items that is smaller than space between paragraphs.</li>
+        </ul>
+
+        <ol>
+          <li>Parse what the publisher wrote.</li>
+          <li>Keep what the reader needs.</li>
+          <li>Draw it with the system's own tokens.</li>
+          <li>Leave nothing to the browser's defaults.</li>
+          <li>Check it in dark.</li>
+          <li>Check it at the large text size.</li>
+          <li>Check it with worst-case content.</li>
+          <li>Check footnotes, which most renderers drop.</li>
+          <li>Check tables at phone width.</li>
+          <li>Ten items, so the markers stay aligned at two digits.</li>
+        </ol>
+
+        <ul>
+          <li class="task"><input type="checkbox" checked disabled> Links underline</li>
+          <li class="task"><input type="checkbox" disabled> Footnote references go somewhere</li>
+        </ul>
+
+        <blockquote>
+          <p>The details are not the details. They make the design.</p>
+          <p><cite>— Charles Eames</cite></p>
+        </blockquote>
+
+        <p>A quotation is somebody else's voice inside the article. Setting it in grey says it matters less than the text around it, which is usually the opposite of what the writer meant. Press <kbd>j</kbd> to go to the next Feed Item, or <kbd>Esc</kbd> to return.</p>
+
+        <hr>
+
+        <h2>Code, tables and images</h2>
+        <p>Inline code like <code>text-decoration-line</code> sits on the tone and shrinks a step so it does not shout. Blocks keep their highlighting:</p>
+
+<pre><code><span class="tok-k">const</span> link = article.<span class="tok-k">querySelector</span>(<span class="tok-s">'a.article-link'</span>)
+<span class="tok-c">// computed: text-decoration-line → none</span>
+getComputedStyle(link).textDecorationLine</code></pre>
+
+        <div class="article-table">
+          <table>
+            <thead><tr><th>Element</th><th>Current</th><th>Proposed</th><th class="num">Size</th></tr></thead>
+            <tbody>
+              <tr><td>Link</td><td>Ink, no underline</td><td>Ink, 32% underline</td><td class="num">1em</td></tr>
+              <tr><td>H2</td><td>Body size, 500</td><td>Step up, 600</td><td class="num">1.25em</td></tr>
+              <tr><td>H3</td><td>Body size, 500</td><td>Small step, 600</td><td class="num">1.0625em</td></tr>
+              <tr><td>Quote</td><td>Grey text</td><td>Ink on tone</td><td class="num">1em</td></tr>
+              <tr><td>Rule</td><td>Blank line</td><td>Three dots</td><td class="num">—</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p><img class="article-image" alt="A grey gradient standing in for a proxied figure" width="1200" height="600" src="data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1200 600'><defs><linearGradient id='g' x1='0' x2='1' y1='0' y2='1'><stop offset='0' stop-color='%23c9c6bd'/><stop offset='1' stop-color='%238a877f'/></linearGradient></defs><rect width='1200' height='600' fill='url(%23g)'/></svg>"></p>
+
+        <p>That is the whole list.<sup><a class="fn-ref" href="#fn-2" id="fnref-2">2</a></sup> None of it needs a border or a radius; it needs the browser's defaults replaced with decisions.</p>
+
+        <section class="footnotes">
+          <h2>Footnotes</h2>
+          <ol>
+            <li id="fn-1"><p>Footnotes are a GFM feature that Streamdown parses, but their links are fragments, which the renderer's safe-destination check drops today. <a class="fn-back" href="#fnref-1" aria-label="Back to reference 1">↩</a></p></li>
+            <li id="fn-2"><p>See <a class="article-link" href="https://example.com/notes">the notes</a> for the measurements. <a class="fn-back" href="#fnref-2" aria-label="Back to reference 2">↩</a></p></li>
+          </ol>
+        </section>
+      </article>
+    </main>
+
+    <aside class="notes">
+      <ol class="notes-current">
+        <li><b>Links have no underline.</b> The base <code>a</code> rule removes it; <code>.article-link</code> sets only its colour.</li>
+        <li><b>Headings match body text.</b> Same size and line, 500 weight, also the weight of the title and the current outline entry.</li>
+        <li><b>Quotes recede.</b> Grey text with an indent reads as less important than the article.</li>
+        <li><b>Rules vanish.</b> An <code>hr</code> is one blank line, indistinguishable from a paragraph gap.</li>
+        <li><b>Italic is synthesized.</b> Only the upright Geist face is loaded.</li>
+        <li><b>Footnote links are dead.</b> Fragment hrefs fail the safe-destination check and render as plain text.</li>
+        <li><b>Table headers recede.</b> Grey at 400 with no surface; rows have nothing to follow across.</li>
+      </ol>
+      <ol class="notes-proposed">
+        <li><b>Links</b> underline at rest, 32% ink, full ink on hover. Blue and Pink are the colour options.</li>
+        <li><b>H2</b> steps up to 1.25em at 600, <b>H3</b> to 1.0625em; both sit close to the text they title.</li>
+        <li><b>Quotes</b> keep the ink on the tone, with a 3px deeper tone along the start.</li>
+        <li><b>Rules</b> show as three grey dots.</li>
+        <li><b>Strong</b> is 700 and <b>em</b> a real italic at 500. Tint colours both a deep pink; Marker lays strong on the pink wash.</li>
+        <li><b>Footnotes</b> are grey superscripts and a smaller closing list.</li>
+        <li><b>Tables</b> put the header on the tone and alternate rows.</li>
+      </ol>
+    </aside>
+  </div>
+</div>
+
+<script>
+const root = document.getElementById('root')
+const html = document.documentElement
+const state = { variant: 'proposed', link: 'ink', emphasis: 'weight', appearance: 'light', text: 'default', ...Object.fromEntries(new URLSearchParams(location.search)) }
+
+function apply() {
+  root.dataset.variant = state.variant
+  root.dataset.link = state.link
+  root.dataset.emphasis = state.emphasis
+  html.dataset.appearance = state.appearance
+  html.dataset.text = state.text
+  for (const group of document.querySelectorAll('.choices')) {
+    for (const button of group.querySelectorAll('button')) {
+      button.setAttribute('aria-pressed', String(state[group.dataset.key] === button.dataset.value))
+    }
+  }
+  history.replaceState(null, '', `?${new URLSearchParams(state)}`)
+}
+
+document.addEventListener('click', (event) => {
+  const button = event.target.closest('.choices button')
+  if (!button) return
+  state[button.closest('.choices').dataset.key] = button.dataset.value
+  apply()
+})
+
+apply()
+</script>
+</body>
+</html>

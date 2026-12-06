@@ -1,7 +1,7 @@
 import { createMathPlugin } from '@streamdown/math'
 import type { Element, Root, RootContent } from 'hast'
 import 'katex/dist/katex.min.css'
-import { type ComponentProps, useState } from 'react'
+import { type ComponentProps, type MouseEvent, useState } from 'react'
 import { Streamdown, type Components, type PluginConfig, defaultRehypePlugins } from 'streamdown'
 import { READER_IMAGE_PATH } from '../../shared/api.js'
 import { articleCode } from './article-code.js'
@@ -27,13 +27,26 @@ const PLUGINS: PluginConfig = {
 }
 
 const { raw, ...keptRehypePlugins } = defaultRehypePlugins
-const REHYPE_PLUGINS = [...Object.values(keptRehypePlugins), shiftHeadings]
+const REHYPE_PLUGINS = [...Object.values(keptRehypePlugins), shiftHeadings, joinFootnotes]
 
 function shiftHeadings() {
   return (tree: Root): void => {
     visitElements(tree, (element) => {
       const level = /^h([1-5])$/.exec(element.tagName)?.[1]
       if (level) element.tagName = `h${Number(level) + 1}`
+    })
+  }
+}
+
+const CLOBBER_PREFIX = 'user-content-'
+
+function joinFootnotes() {
+  return (tree: Root): void => {
+    visitElements(tree, (element) => {
+      const { id } = element.properties
+      if (typeof id === 'string' && id.startsWith(CLOBBER_PREFIX.repeat(2))) {
+        element.properties.id = id.slice(CLOBBER_PREFIX.length)
+      }
     })
   }
 }
@@ -57,6 +70,7 @@ const COMPONENTS = {
   li: 'li',
   blockquote: 'blockquote',
   hr: 'hr',
+  sup: 'sup',
   table: ArticleTable,
   thead: 'thead',
   tbody: 'tbody',
@@ -75,7 +89,14 @@ function ArticleTable({ children }: ComponentProps<'table'>) {
   )
 }
 
-function ArticleLink({ href, children }: ComponentProps<'a'>) {
+function ArticleLink({ href, id, children }: ComponentProps<'a'>) {
+  if (href?.startsWith(`#${CLOBBER_PREFIX}`)) {
+    return (
+      <a className="article-anchor" href={href} id={id} onClick={scrollToTarget}>
+        {children}
+      </a>
+    )
+  }
   if (!isSafeDestination(href)) return <>{children}</>
 
   return (
@@ -83,6 +104,11 @@ function ArticleLink({ href, children }: ComponentProps<'a'>) {
       {children}
     </a>
   )
+}
+
+function scrollToTarget(event: MouseEvent<HTMLAnchorElement>) {
+  event.preventDefault()
+  document.getElementById(event.currentTarget.hash.slice(1))?.scrollIntoView({ block: 'start' })
 }
 
 function ArticleImage({ src, alt = '' }: ComponentProps<'img'>) {

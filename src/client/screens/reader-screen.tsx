@@ -443,6 +443,7 @@ interface Heading {
 }
 
 const OUTLINE_FROM = 3
+const OUTLINE_HEADINGS = ':is(h2, h3):not([data-footnotes] *)'
 
 function Outline({ article }: { readonly article: HTMLElement | null }) {
   const [headings, setHeadings] = useState<readonly Heading[]>([])
@@ -451,7 +452,7 @@ function Outline({ article }: { readonly article: HTMLElement | null }) {
   useEffect(() => {
     if (!article) return
     const collect = () => {
-      const found = [...article.querySelectorAll<HTMLElement>('h2, h3')].map((element, index) => {
+      const found = [...article.querySelectorAll<HTMLElement>(OUTLINE_HEADINGS)].map((element, index) => {
         element.id = `x-section-${index + 1}`
         return { id: element.id, text: element.textContent ?? '', sub: element.tagName === 'H3' }
       })
