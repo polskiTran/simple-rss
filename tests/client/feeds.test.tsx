@@ -436,6 +436,31 @@ describe('Feed Availability', () => {
     expect(await screen.findByText('Checked a moment ago. Wait a little before retrying.')).toBeDefined()
     expect(screen.getByRole('button', { name: 'Retry Field Notes' })).toBeDefined()
   })
+
+  it('empties its answer while a retry runs, so the same answer is announced again', async () => {
+    const waitAgain = {
+      status: 429,
+      headers: { 'retry-after': '42' },
+      body: { error: { code: 'refresh_rate_limited', message: 'Wait before refreshing this Feed again' } },
+    } as const
+    const api = stubApi()
+      .on('GET /api/feeds', { body: { subscriptions: [UNAVAILABLE_FEED] } })
+      .on('POST /api/feeds/1/refresh', waitAgain)
+    openFeeds()
+    const user = userEvent.setup()
+    const answer = 'Checked a moment ago. Wait a little before retrying.'
+
+    await user.click(await screen.findByRole('button', { name: 'Retry Field Notes' }))
+    const line = await screen.findByText(answer)
+
+    let answerSecond = (): void => {}
+    api.on('POST /api/feeds/1/refresh', () => new Promise((resolve) => (answerSecond = () => resolve(waitAgain))))
+    await user.click(screen.getByRole('button', { name: 'Retry Field Notes' }))
+    await waitFor(() => expect(line.textContent).toBe(''))
+
+    act(() => answerSecond())
+    expect(await screen.findByText(answer)).toBeDefined()
+  })
 })
 
 describe('OPML import', () => {

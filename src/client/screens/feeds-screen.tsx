@@ -47,7 +47,6 @@ export function FeedsScreen({
   }, [waiting, round, list])
 
   const retry = async (feedId: number) => {
-    setNotice('')
     try {
       await refreshFeed(feedId)
       setNotice('The Feed answered.')
@@ -101,7 +100,7 @@ export function FeedsScreen({
         <Section key={rhythm} id={`rhythm-${rhythm}`} label={RHYTHM_LABELS[rhythm]} rhythm={rhythm}>
           {members.map((feed) => (
             <FeedRow key={feed.feedId} feed={feed} onOpen={onOpenFeed}>
-              <Availability feed={feed} onRetry={retry} />
+              <Availability feed={feed} onRetryStart={() => setNotice('')} onRetry={retry} />
             </FeedRow>
           ))}
         </Section>
@@ -114,9 +113,11 @@ export function FeedsScreen({
 
 function Availability({
   feed,
+  onRetryStart,
   onRetry,
 }: {
   readonly feed: SubscriptionSummary
+  onRetryStart(): void
   onRetry(feedId: number): Promise<void>
 }) {
   const [retrying, startRetry] = useTransition()
@@ -130,7 +131,9 @@ function Availability({
         busy={retrying}
         aria-label={`Retry ${feed.title}`}
         onClick={() => {
-          if (!retrying) startRetry(() => onRetry(feed.feedId))
+          if (retrying) return
+          onRetryStart()
+          startRetry(() => onRetry(feed.feedId))
         }}
       >
         {retrying ? 'Retrying' : 'Retry'}
