@@ -5,11 +5,7 @@ tokens and primitives live in `src/client/ui/` (`tokens.css`, `primitives.css`,
 `cell.css` and `index.ts`, documented in `docs/DESIGN_SYSTEM.md`); screen-specific layouts live in
 `src/client/screens/screens.css`, and `src/client/styles.css` adds only the
 fonts, the Tailwind base Streamdown's code blocks need, and the Appearance
-switch. The screens were ported from the
-prototype at `docs/design/prototype/index.html`, opened from disk with data
-exported by `docs/design/prototype/export-dev-data.mjs` into `.data/`; the
-prototype is a design reference, never served and outside
-the build. When this file and the stylesheets disagree, the stylesheets are what
+switch. When this file and the stylesheets disagree, the stylesheets are what
 ship, and a change that improves the product changes both.
 
 ## System
@@ -305,8 +301,6 @@ matches and, in a search of everything, offers Search only here, which
 narrows the search to that Feed.
 Each row gives the title and up to two lines of snippet, with matched words on
 the deeper tone, and the day and time, with Save revealed on hover or focus.
-A three-way choice of layouts (a ledger in the Digest's columns, this one, and
-a concordance aligned on the matched word) was prototyped and this one kept.
 
 ## Settings
 
@@ -317,15 +311,6 @@ below the Account row a note that it signs out every device, then the lines
 sign-in and setup use: Current password, New password and Confirm new
 password, each labelled with Show beside it. Its Change password stays
 pressable and refuses an empty or mismatched line on that line.
-
-## Not built from the prototype
-
-- **The Images choice.** Columns and Wall always show a Feed Item's image
-  when it has one.
-- **Live filtering from the search line.** The line submits to Search
-  results, which search the whole installation by Search Scope.
-- **Check all Feeds now.** The prototype's Feeds menu offers it; no screen has
-  it, and the API checks one Feed at a time.
 
 ## Platform
 

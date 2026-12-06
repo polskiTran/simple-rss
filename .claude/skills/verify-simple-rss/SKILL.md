@@ -1,6 +1,6 @@
 ---
 name: verify-simple-rss
-description: Drive the simple-rss web client in a real browser to prove UI work. Sweeps every screen across desktop, phone, 320px, 200% zoom and dark with worst-case data, measures overflow, broken words and whether the top bar holds still, and captures screenshots. Use after any change to src/client, styles or docs/DESIGN.md, before saying UI work is done, when comparing prototype variants, or when asked to verify, check or prove a screen.
+description: Drive the simple-rss web client in a real browser to prove UI work. Sweeps every screen across desktop, phone, 320px, 200% zoom and dark with worst-case data, measures overflow, broken words and whether the top bar holds still, and captures screenshots. Use after any change to src/client or styles, before saying UI work is done, or when asked to verify, check or prove a screen.
 ---
 
 # Verify simple-rss
@@ -112,11 +112,9 @@ Stops only the process group `up` started, after checking its command line. Remo
 Each of these happened in a real session:
 
 - A title measured `120` after rounding was really `120.39`, and only an exact comparison showed it.
-- Four prototype variants measured the same because the choice was lost on navigation. Reading those screenshots as a comparison would have been meaningless.
 - A desktop fix made phones worse. The strip left the name 111px at 320px, and only a 320px sweep showed it.
 - `Save` stayed visible after a click because `:focus-within` matches mouse focus. No resting screenshot shows that.
 - Show all and Show less moved titles by 15px. Only measuring before and after the toggle shows that.
 - A check that needed data the mock lacks was skipped by hand. The dev mock now answers Search from its own Feeds.
 - A Feed title broke `konsekwencjach` at 320px only because the phone targets drew a desktop scrollbar, which `scrollbar-gutter: stable` kept 15px for. Phones overlay their scrollbars, so the phone targets now emulate a mobile browser.
-- After the ledger interface replaced v2, the title check kept passing because it now measured the top bar, which every screen shares. A check that passes after a redesign proves nothing until you know what it still measures.
 - The first Reader screenshot showed only the summary, because the body arrives later. The sweep now waits for the body.

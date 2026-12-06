@@ -2,10 +2,15 @@ import { type ComponentProps, type Ref, useId, useState } from 'react'
 import { Action } from './action.js'
 import { LedgerRow } from './ledger.js'
 
+type TextFieldType = 'text' | 'url' | 'search' | 'password' | 'email'
+
 export function TextField({
   className,
   ...props
-}: Omit<ComponentProps<'input'>, 'className'> & { readonly className?: string }) {
+}: Omit<ComponentProps<'input'>, 'className' | 'type'> & {
+  readonly type?: TextFieldType
+  readonly className?: string
+}) {
   return <input {...props} className={className ? `x-field ${className}` : 'x-field'} />
 }
 

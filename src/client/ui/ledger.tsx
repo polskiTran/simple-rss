@@ -5,21 +5,18 @@ export function Ledger({ children }: { readonly children: ReactNode }) {
   return <header className="x-ledger">{children}</header>
 }
 
-export function LedgerRow({
-  label,
-  side,
-  end,
-  actions,
-  mobile = 'stack',
-  children,
-}: {
+type LedgerRowEnd =
+  | { readonly end?: ReactNode; readonly actions?: never }
+  | { readonly end?: never; readonly actions?: ReactNode }
+
+type LedgerRowProps = {
   readonly label: ReactNode
   readonly side?: ReactNode
-  readonly end?: ReactNode
-  readonly actions?: ReactNode
   readonly mobile?: 'side' | 'stack'
   readonly children?: ReactNode
-}) {
+} & LedgerRowEnd
+
+export function LedgerRow({ label, side, end, actions, mobile = 'stack', children }: LedgerRowProps) {
   return (
     <div className="x-grid x-ledger-row" data-mobile={mobile === 'side' ? 'side' : undefined}>
       <div className="x-c-label">{label}</div>
@@ -31,6 +28,20 @@ export function LedgerRow({
   )
 }
 
+type SectionLabelStyle =
+  | { readonly rhythm?: Rhythm; readonly labelExtra?: never }
+  | { readonly rhythm?: never; readonly labelExtra?: ReactNode }
+
+type SectionProps = {
+  readonly id: string
+  readonly label: ReactNode
+  readonly lane?: boolean
+  readonly plain?: boolean
+  readonly aside?: ReactNode
+  readonly customBody?: ReactNode
+  readonly children?: ReactNode
+} & SectionLabelStyle
+
 export function Section({
   id,
   label,
@@ -41,17 +52,7 @@ export function Section({
   aside,
   customBody,
   children,
-}: {
-  readonly id: string
-  readonly label: ReactNode
-  readonly labelExtra?: ReactNode
-  readonly rhythm?: Rhythm
-  readonly lane?: boolean
-  readonly plain?: boolean
-  readonly aside?: ReactNode
-  readonly customBody?: ReactNode
-  readonly children?: ReactNode
-}) {
+}: SectionProps) {
   const heading = (
     <h2
       className={labelExtra ? undefined : rhythm ? 'x-day-label x-tinted' : 'x-day-label'}

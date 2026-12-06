@@ -306,7 +306,7 @@ async function sweep(args) {
         await page.goto(`${ORIGIN}${href}${query ? `${href.includes('?') ? '&' : '?'}${query}` : ''}`)
       }
       await page.waitForSelector(data === 'empty' ? 'h1' : ready)
-      await page.addStyleTag({ content: '[aria-label="Dev data"], .prototype-switcher { display: none !important; }' })
+      await page.addStyleTag({ content: '[aria-label="Dev data"] { display: none !important; }' })
       if (rtl === 'true') await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'))
       await page.evaluate(() => document.fonts.ready)
       await page.evaluate(() =>

@@ -111,9 +111,11 @@ export function SearchScreen({
         ]),
   ]
 
+  const [firstChoice, ...restChoices] = choices
+
   return (
     <div>
-      {choices.length > 0 ? <ActionCell name="Search" view={choices} /> : null}
+      {firstChoice ? <ActionCell name="Search" view={[firstChoice, ...restChoices]} /> : null}
       <Ledger>
         <LedgerRow label="Search" mobile="side">
           <h1 className="x-search-query">“{line}”</h1>{' '}

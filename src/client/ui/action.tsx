@@ -29,17 +29,21 @@ export function Action({
   )
 }
 
-export function ActionLink({
-  href,
-  download,
-  onNavigate,
-  children,
-}: {
-  readonly href: string
-  readonly download?: string
-  onNavigate?(): void
-  readonly children: ReactNode
-}) {
+type ActionLinkProps =
+  | {
+      readonly href: string
+      readonly download?: never
+      onNavigate(): void
+      readonly children: ReactNode
+    }
+  | {
+      readonly href: string
+      readonly download: string
+      readonly onNavigate?: never
+      readonly children: ReactNode
+    }
+
+export function ActionLink({ href, download, onNavigate, children }: ActionLinkProps) {
   if (onNavigate) {
     return (
       <RoutedLink className="x-action" href={href} onNavigate={onNavigate}>

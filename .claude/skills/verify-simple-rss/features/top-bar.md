@@ -19,7 +19,7 @@ One row at the top of every screen: Digest, Library and Feeds in the label colum
 
 Preconditions:
 
-- The baseline holds, with no `--param` left over from a prototype.
+- The baseline holds.
 
 - **Still.** Run `verify sweep --tag bar`. No `top bar moves` finding. Each target's `bar` values in `metrics.json` match exactly across all seven screens.
 - **Inside the screen.** Run `spec tests/browser/top-bar.spec.ts`. It passes, including 320px.

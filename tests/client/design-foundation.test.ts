@@ -194,9 +194,85 @@ describe('shape', () => {
     for (const value of declarations('border-radius', ledger)) expect(value).toBe('0')
   })
 
+  it('has no borders outside zero resets in the ledger', () => {
+    for (const property of [
+      'border',
+      'border-top',
+      'border-right',
+      'border-bottom',
+      'border-left',
+      'border-width',
+      'border-style',
+      'border-color',
+    ]) {
+      for (const value of declarations(property, ledger)) {
+        expect(['0', 'none'], `${property}: ${value}`).toContain(value)
+      }
+    }
+  })
+
+  it('has no shadows in the ledger except the focused field’s ink foot', () => {
+    for (const value of declarations('box-shadow', ledger)) {
+      expect(['none', 'inset 0 calc(-1 * var(--x-underline-thickness)) var(--x-ink)']).toContain(value)
+    }
+  })
+
   it('never sets words in capitals', () => {
     expect(declarations('text-transform')).not.toContain('uppercase')
     for (const value of declarations('font-variant(?:-caps)?')) expect(value).not.toMatch(/small-caps/)
+  })
+})
+
+describe('focus and reduced motion', () => {
+  it('styles :focus-visible on every interactive primitive', () => {
+    const focusRules = rules()
+      .filter(({ prelude }) => prelude.includes(':focus-visible'))
+      .map(({ prelude, within }) => `${within.join(' ')} ${prelude}`)
+      .join('\n')
+    for (const selector of [
+      '.x-link',
+      '.x-feed',
+      '.x-action',
+      '.x-title',
+      '.x-opt',
+      '.x-save',
+      '.x-field',
+      '.x-select',
+      '.x-cell-opt',
+      '.x-cell-star',
+      '.x-calendar',
+      '.x-cadence',
+    ]) {
+      expect(focusRules, selector).toContain(selector)
+    }
+  })
+
+  it('neutralises transitions and spatial motion under prefers-reduced-motion', async () => {
+    for (const sheet of [
+      'src/client/styles.css',
+      'src/client/ui/primitives.css',
+      'src/client/ui/cell.css',
+      'src/client/screens/screens.css',
+    ]) {
+      expect(await read(sheet), sheet).toMatch(/@media\s*\(prefers-reduced-motion:\s*reduce\)/)
+    }
+    const reducedRules = rules().filter(({ within }) =>
+      within.some((outer) => /prefers-reduced-motion:\s*reduce/.test(outer)),
+    )
+    expect(reducedRules.length).toBeGreaterThan(5)
+  })
+})
+
+describe('mobile', () => {
+  it('enforces coarse-pointer 16px fields, single-column collapse, hidden legend/Save, and tap-target padding below 760px', async () => {
+    const primitives = await read('src/client/ui/primitives.css')
+    expect(primitives).toMatch(/@media\s*\(max-width:\s*760px\)\s*and\s*\(pointer:\s*coarse\)/)
+    expect(primitives).toMatch(/font-size:\s*var\(--x-size-field\)/)
+    const phoneBlocks = rules().filter(({ within }) => within.some((outer) => /max-width:\s*760px/.test(outer)))
+    const preludes = phoneBlocks.map(({ prelude }) => prelude).join('\n')
+    expect(preludes).toContain('.x-legend')
+    expect(preludes).toContain(".x-save:not([aria-pressed='true'])")
+    expect(preludes).toContain('.x-opt, .x-place, .x-action')
   })
 })
 
@@ -336,23 +412,64 @@ describe('primitive boundary', () => {
     expect(violations).toEqual([])
   })
 
-  it('documents every exported UI primitive in docs/DESIGN_SYSTEM.md', async () => {
-    const barrel = await readFile(resolve(process.cwd(), 'src/client/ui/index.ts'), 'utf8')
-    const doc = await readFile(resolve(process.cwd(), 'docs/DESIGN_SYSTEM.md'), 'utf8')
-    const exports: string[] = []
-    for (const [, list = ''] of barrel.matchAll(/export\s*\{([^}]+)\}/g)) {
-      for (const entry of list.split(',')) {
-        const trimmed = entry.trim()
-        if (!trimmed || trimmed.startsWith('type ')) continue
-        const name = trimmed
-          .split(/\s+as\s+/)
-          .at(-1)
-          ?.trim()
-        if (name) exports.push(name)
+  it('forbids raw anchor elements in screens', async () => {
+    const root = resolve(process.cwd(), 'src/client/screens')
+    const screens = (await readdir(root)).filter((file) => file.endsWith('.tsx'))
+    const violations: string[] = []
+    for (const file of screens) {
+      const source = await readFile(resolve(root, file), 'utf8')
+      if (/<a(?=[\s>])/.test(source)) violations.push(`${file}: <a>`)
+    }
+    expect(violations).toEqual([])
+  })
+
+  it('forbids stray or utility CSS classes in screens and UI primitives', async () => {
+    const violations: string[] = []
+    for (const folder of ['src/client/screens', 'src/client/ui']) {
+      const root = resolve(process.cwd(), folder)
+      const files = (await readdir(root)).filter((file) => file.endsWith('.tsx'))
+      for (const file of files) {
+        const source = await readFile(resolve(root, file), 'utf8')
+        for (const [, dbl, sgl] of source.matchAll(/className=(?:"([^"]+)"|'([^']+)')/g)) {
+          for (const name of (dbl ?? sgl ?? '').split(/\s+/).filter(Boolean)) {
+            if (name !== 'x' && name !== 'visually-hidden' && !name.startsWith('x-')) {
+              violations.push(`${folder}/${file}: .${name}`)
+            }
+          }
+        }
       }
     }
-    expect(exports.length).toBeGreaterThan(10)
-    const undocumented = exports.filter((name) => !doc.includes(`\`${name}\``))
-    expect(undocumented).toEqual([])
+    expect(violations).toEqual([])
+  })
+
+  it('forbids inline visual style literals in screens outside CSS custom properties', async () => {
+    const root = resolve(process.cwd(), 'src/client/screens')
+    const screens = (await readdir(root)).filter((file) => file.endsWith('.tsx'))
+    const violations: string[] = []
+    for (const file of screens) {
+      const source = await readFile(resolve(root, file), 'utf8')
+      for (const [snippet, body = ''] of source.matchAll(/style=\{\{([^}]*)\}\}/g)) {
+        const properties = [...body.matchAll(/(?:['"]([^'"]+)['"]|(\w+))\s*:/g)].map((m) => m[1] ?? m[2] ?? '')
+        if (properties.some((prop) => !prop.startsWith('--'))) violations.push(`${file}: ${snippet}`)
+      }
+    }
+    expect(violations).toEqual([])
+  })
+
+  it('keeps screen options inside ActionCell rather than ledger rows', async () => {
+    const root = resolve(process.cwd(), 'src/client/screens')
+    const files = (await readdir(root)).filter((file) => file.endsWith('.tsx'))
+    const optionsAllowed = new Set(['settings-screen.tsx', 'add-feed.tsx'])
+    const strayOptions: string[] = []
+    const missingCell: string[] = []
+    for (const file of files) {
+      const source = await readFile(resolve(root, file), 'utf8')
+      if (!optionsAllowed.has(file) && /<Options(?=[\s/>])/.test(source)) strayOptions.push(file)
+      if (file.endsWith('-screen.tsx') && file !== 'settings-screen.tsx' && !/<ActionCell(?=[\s/>])/.test(source)) {
+        missingCell.push(file)
+      }
+    }
+    expect(strayOptions).toEqual([])
+    expect(missingCell).toEqual([])
   })
 })

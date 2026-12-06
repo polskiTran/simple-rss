@@ -1,0 +1,104 @@
+import type { Page } from '@playwright/test'
+import { addFeed, claim, expect, goTo, openCell, test, type Installation } from './installation.js'
+
+async function seedInstallation(page: Page, installation: Installation) {
+  await claim(page, installation.url)
+  await addFeed(page, installation.feedUrl)
+  await goTo(page, 'Digest')
+  await expect(page.getByRole('heading', { level: 2, name: 'Today' })).toBeVisible()
+}
+
+async function assertNoStraySurfacesOrOverflow(page: Page) {
+  const report = await page.evaluate(() => {
+    const overflow = document.documentElement.scrollWidth - document.documentElement.clientWidth
+    const strayRadii: string[] = []
+    const strayShadows: string[] = []
+    for (const element of document.querySelectorAll('*')) {
+      if (element.closest('.x-cell')) continue
+      const style = getComputedStyle(element)
+      if (style.display === 'none' || style.visibility === 'hidden') continue
+      if (style.borderRadius && style.borderRadius !== '0px') {
+        strayRadii.push(`${element.tagName}.${element.className}:${style.borderRadius}`)
+      }
+      if (style.boxShadow && style.boxShadow !== 'none' && !style.boxShadow.includes('inset')) {
+        strayShadows.push(`${element.tagName}.${element.className}:${style.boxShadow}`)
+      }
+    }
+    return { overflow, strayRadii, strayShadows }
+  })
+  expect(report.overflow).toBeLessThanOrEqual(0)
+  expect(report.strayRadii).toEqual([])
+  expect(report.strayShadows).toEqual([])
+}
+
+test.describe('design invariants on desktop', () => {
+  test.use({ viewport: { width: 1280, height: 800 } })
+
+  test('keeps zero overflow, zero stray radii, and zero drop shadows across screens in light and dark', async ({
+    page,
+    installation,
+  }) => {
+    await seedInstallation(page, installation)
+    for (const place of ['Digest', 'Library', 'Feeds', 'Settings'] as const) {
+      await goTo(page, place)
+      await assertNoStraySurfacesOrOverflow(page)
+    }
+
+    await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).click()
+    await expect(page.locator('html')).toHaveAttribute('data-appearance', 'dark')
+    for (const place of ['Digest', 'Feeds', 'Settings'] as const) {
+      await goTo(page, place)
+      await assertNoStraySurfacesOrOverflow(page)
+    }
+  })
+
+  test('opens the action cell instantaneously under reduced motion', async ({ page, installation }) => {
+    await page.emulateMedia({ reducedMotion: 'reduce' })
+    await seedInstallation(page, installation)
+    await page.keyboard.press('.')
+    const dialog = page.getByRole('dialog', { name: 'Digest options' })
+    await expect(dialog).toHaveCount(1)
+    const arm = page.locator('.x-cell-arm').first()
+    await expect(arm).toBeVisible()
+    const transitionDuration = await arm.evaluate((el) => getComputedStyle(el).transitionDuration)
+    expect(transitionDuration).toBe('0s')
+  })
+})
+
+test.describe('design invariants on mobile 375px', () => {
+  test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })
+
+  test('holds zero overflow, hidden legend/Save, and minimum touch targets across screens', async ({
+    page,
+    installation,
+  }) => {
+    await seedInstallation(page, installation)
+    for (const place of ['Digest', 'Feeds', 'Settings'] as const) {
+      await goTo(page, place)
+      await assertNoStraySurfacesOrOverflow(page)
+    }
+
+    await goTo(page, 'Digest')
+    await expect(page.locator('.x-legend')).toBeHidden()
+    await expect(page.locator(".x-save:not([aria-pressed='true'])")).toBeHidden()
+
+    const starBox = await page.getByRole('button', { name: 'Digest options' }).boundingBox()
+    expect(starBox?.width ?? 0).toBeGreaterThanOrEqual(64)
+    expect(starBox?.height ?? 0).toBeGreaterThanOrEqual(64)
+
+    const placeBoxes = await page
+      .locator('.x-place')
+      .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+    for (const height of placeBoxes) expect(height).toBeGreaterThanOrEqual(24)
+
+    const cell = await openCell(page, 'Digest')
+    await expect
+      .poll(async () => {
+        const heights = await cell
+          .locator('.x-cell-opt')
+          .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
+        return Math.min(...heights)
+      })
+      .toBeGreaterThanOrEqual(24)
+  })
+})

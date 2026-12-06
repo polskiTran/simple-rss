@@ -41,27 +41,62 @@ export interface CellChoice {
   onChange(value: string): void
 }
 
-export type CellAction =
+type CellButtonAction =
   | {
       readonly kind: 'action'
       readonly label: string
-      readonly pressed?: boolean
+      readonly pressed: boolean
+      readonly busy?: boolean
+      readonly closes?: never
+      onPress(): void
+    }
+  | {
+      readonly kind: 'action'
+      readonly label: string
+      readonly pressed?: never
       readonly busy?: boolean
       readonly closes?: boolean
       onPress(): void
     }
+
+export type CellAction =
+  | CellButtonAction
   | { readonly kind: 'link'; readonly label: string; readonly href: string }
   | { readonly kind: 'form'; readonly node: ReactNode }
 
-export interface Cell {
+export interface CellTime {
+  readonly label: string
+  readonly summary: string
+  readonly node: ReactNode
+}
+
+type NonEmpty<T> = readonly [T, ...T[]]
+
+interface CellBase {
   readonly name: string
   readonly note?: string | undefined
   readonly revision?: string | undefined
   readonly opens?: boolean
-  readonly actions?: readonly CellAction[]
-  readonly view?: readonly CellChoice[]
-  readonly time?: { readonly label: string; readonly summary: string; readonly node: ReactNode } | undefined
 }
+
+type CellArms =
+  | {
+      readonly actions: NonEmpty<CellAction>
+      readonly view?: NonEmpty<CellChoice>
+      readonly time?: CellTime | undefined
+    }
+  | {
+      readonly actions?: NonEmpty<CellAction>
+      readonly view: NonEmpty<CellChoice>
+      readonly time?: CellTime | undefined
+    }
+  | {
+      readonly actions?: NonEmpty<CellAction>
+      readonly view?: NonEmpty<CellChoice>
+      readonly time: CellTime
+    }
+
+export type Cell = CellBase & CellArms
 
 export function cellChoice<const Value extends string>(
   label: string,
