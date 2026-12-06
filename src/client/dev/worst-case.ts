@@ -583,16 +583,27 @@ function answer(dataset: Exclude<Dataset, 'demo'>, method: string, path: string,
   return undefined
 }
 
+const SLOW_MS = 1500
+const SLOW_KEY = 'break-ui:slow'
+
+function slowed() {
+  try {
+    return sessionStorage.getItem(SLOW_KEY) === 'on'
+  } catch {
+    return false
+  }
+}
+
 export function install() {
   const dataset = chosenDataset()
   mountToggle(dataset)
-  if (dataset === 'demo') return
 
   const realFetch = window.fetch.bind(window)
   window.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href)
     const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
-    const body = answer(dataset, method, url.pathname, url.searchParams)
+    if (slowed() && url.pathname.startsWith('/api/')) await new Promise((resolve) => setTimeout(resolve, SLOW_MS))
+    const body = dataset === 'demo' ? undefined : answer(dataset, method, url.pathname, url.searchParams)
     if (body === undefined) return realFetch(input, init)
     return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
   }
@@ -621,5 +632,18 @@ function mountToggle(active: Dataset) {
     })
     bar.append(button)
   }
+  const slow = document.createElement('button')
+  slow.type = 'button'
+  slow.textContent = 'Slow'
+  slow.setAttribute('aria-pressed', String(slowed()))
+  slow.style.cssText = `border:0;border-radius:999px;padding:4px 10px;cursor:pointer;color:${slowed() ? '#fff' : '#111'};background:${slowed() ? '#111' : 'transparent'}`
+  slow.addEventListener('click', () => {
+    try {
+      if (slowed()) sessionStorage.removeItem(SLOW_KEY)
+      else sessionStorage.setItem(SLOW_KEY, 'on')
+    } catch {}
+    window.location.reload()
+  })
+  bar.append(slow)
   document.body.append(bar)
 }

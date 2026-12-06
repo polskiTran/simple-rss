@@ -30,6 +30,7 @@ import {
   Row,
   SaveAction,
   Section,
+  Skeleton,
   SubscriptionsContext,
   TitleLink,
   useRhythmOf,
@@ -170,11 +171,7 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
     return (
       <div key="waiting" className="x-digest">
         {cell}
-        <Ledger>
-          <LedgerRow label="" mobile="side">
-            <span className="x-grey x-waiting">Loading the Digest</span>
-          </LedgerRow>
-        </Ledger>
+        <Skeleton shape="rows" label="Loading the Digest" />
       </div>
     )
   }

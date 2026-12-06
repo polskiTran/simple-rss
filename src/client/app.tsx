@@ -5,10 +5,9 @@ import { useNavigation } from './routing.js'
 
 export function App() {
   const navigation = useNavigation()
-  const gate = useAccess()
-  return gate.access.kind === 'open' ? (
-    <Shell navigation={navigation} onAccessChanged={gate.adopt} />
-  ) : (
-    <GateScreen gate={gate} />
-  )
+  const { access, adopt, recheck } = useAccess()
+  if (access.kind === 'open' || access.kind === 'checking') {
+    return <Shell navigation={navigation} onAccessChanged={adopt} />
+  }
+  return <GateScreen access={access} adopt={adopt} recheck={recheck} />
 }

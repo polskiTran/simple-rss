@@ -7,5 +7,6 @@ export { PasswordField, SelectField, SubmitRow, TextArea, TextField } from './fi
 export { Ledger, LedgerRow, Section } from './ledger.js'
 export { BackLink, ExternalLink, FeedLink, RoutedLink, TitleLink } from './links.js'
 export { FeedRow, FoldToggle, ItemRow, Legend, type ListedItem, OlderDays, Row } from './list.js'
+export { Skeleton } from './skeleton.js'
 export { ReportSaveFailure, SaveAction, useSaveToggle, withSaved } from './save.js'
 export { SubscriptionsContext, useRhythmOf } from './subscriptions-context.js'

@@ -1,6 +1,8 @@
 # Change screens at once and fade content in where it lands
 
-A screen changes the moment it is asked for. What it loads fades in where it lands, and a loading note shows only after `--delay-waiting`, so a quick load shows paper and then content. Stepping through Feed Items with `j`, `k` or Next keeps the current one on show until the next answers, then swaps it in without a fade.
+A screen changes the moment it is asked for. Until its content arrives, `src/client/ui/skeleton.tsx` `Skeleton` draws the content's layout in bars on the same grid, so the content lands where the bars were and nothing moves. The bars fade in only after `--delay-waiting`, so a quick load shows paper and then content. A loading note in place of the rows was rejected: the note sat where the first row would land, and every load swapped one line of grey text for a screen of rows. Stepping through Feed Items with `j`, `k` or Next keeps the current one on show until the next answers, then swaps it in without a fade.
+
+Opening simple draws the Shell while the access gate is checked, not a gate screen first, so a returning User sees one layout from the first frame and the screen's reads run beside the check instead of after it. A refused read closes the gate (`authentication.ts` `useAccess`), and the check's own answer decides between sign-in and set-up.
 
 The rejected alternative held the old screen until the new one had its content, by a view transition that waited for `aria-busy` to clear, capped at 400ms. It removed the blank screen, but the same click answered in 50ms one time and 400ms the next, depending on the server, and the frozen screen gave no sign the click had been heard. A delay that depends on the network reads as random and slow.
 

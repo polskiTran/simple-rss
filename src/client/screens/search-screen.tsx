@@ -23,6 +23,7 @@ import {
   Legend,
   LoadFailure,
   Section,
+  Skeleton,
   useRhythmOf,
   withSaved,
 } from '../ui/index.js'
@@ -163,7 +164,9 @@ export function SearchScreen({
             />
           ))}
         </section>
-      ) : null}
+      ) : failed ? null : (
+        <Skeleton shape="rows" plain labelLines={scope.kind === 'everywhere' ? 3 : 2} />
+      )}
 
       {results.length > 0 ? <Legend label="Feed" title="Title" time="Day" /> : null}
     </div>

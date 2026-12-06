@@ -5,5 +5,6 @@ declare module 'react' {
     readonly '--strength'?: string
     readonly '--from'?: number
     readonly '--to'?: number
+    readonly '--x-bone'?: string
   }
 }

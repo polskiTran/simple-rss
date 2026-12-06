@@ -29,6 +29,7 @@ import {
   LinkAction,
   LoadFailure,
   RoutedLink,
+  Skeleton,
   useRhythmOf,
   useSaveToggle,
 } from '../ui/index.js'
@@ -71,11 +72,20 @@ function ArticleBody({ markdown }: { readonly markdown: string }) {
     )
   }
   return (
-    <Suspense fallback={null}>
+    <Suspense fallback={<ArticleWaiting label="Loading the article" />}>
       <div className="x-reader-body">
         <ArticleMarkdown markdown={markdown} />
       </div>
     </Suspense>
+  )
+}
+
+function ArticleWaiting({ label }: { readonly label?: string }) {
+  return (
+    <div className="x-reader-body-waiting">
+      <Skeleton shape="text" lines={6} label={label} />
+      <Skeleton shape="text" lines={4} />
+    </div>
   )
 }
 
@@ -110,6 +120,7 @@ export function ReaderScreen({ feedItemId, glimpse, origin, onBack, onStep, onOp
   useEffect(() => {
     void loadArticleMarkdown()
   }, [])
+  const textSize = useStoredChoice(TEXT_SIZE)
   const [state, { retry, set }] = useResource(String(feedItemId), (signal) => fetchReaderItem(feedItemId, signal))
   const item = valueInView(state)
   const glimpsed = glimpse?.feedItemId === feedItemId ? glimpse : undefined
@@ -121,12 +132,23 @@ export function ReaderScreen({ feedItemId, glimpse, origin, onBack, onStep, onOp
       return <GlimpsedReader glimpse={glimpsed} origin={origin} onBack={onBack} onOpenFeed={onOpenFeed} />
     }
     return (
-      <div className="x-reader x-grid" aria-busy={!failed}>
+      <div className="x-reader x-grid" aria-busy={!failed} data-text={textSize}>
         <ActionCell name="Reader View" actions={[{ kind: 'action', label: 'Save', busy: true, onPress: () => {} }]} />
         <div className="x-reader-label">
           <div className="x-reader-group">
             <BackLink origin={origin} onBack={onBack} />
           </div>
+          {failed ? null : (
+            <div className="x-reader-group">
+              <div>
+                <Skeleton shape="text" lines={1} />
+              </div>
+              <div>
+                <Skeleton shape="text" lines={1} />
+              </div>
+              <div className="x-reader-held" />
+            </div>
+          )}
         </div>
         <div className="x-reader-main">
           {failed ? (
@@ -134,7 +156,12 @@ export function ReaderScreen({ feedItemId, glimpse, origin, onBack, onStep, onOp
               <LoadFailure subject="The Feed Item" kind={state.kind} onRetry={retry} />
             </p>
           ) : (
-            <p className="x-grey x-reader-waiting x-waiting">Opening the Feed Item</p>
+            <>
+              <div className="x-reader-title">
+                <Skeleton shape="text" lines={1} label="Opening the Feed Item" />
+              </div>
+              <ArticleWaiting />
+            </>
           )}
         </div>
       </div>
@@ -300,6 +327,8 @@ function OpenReader({
               {shown.content.readingTimeMinutes} min read
               {shown.source === 'feed-content' && shown.content.truncated ? ', shortened' : ''}
             </span>
+          ) : sourceState.kind === 'loading' && source === 'original-webpage' ? (
+            <span className="x-waiting">{stage ? STAGE_NOTES[stage] : 'Reading the Original webpage'}</span>
           ) : null}
         </ReaderAbout>
         {shown && shown.source !== source ? (
@@ -312,13 +341,12 @@ function OpenReader({
       <div className="x-reader-main">
         <ReaderHeading item={item} whole={excerptIsAll} />
         <div ref={setArticle}>
-          {shown ? <ArticleBody key={shown.source} markdown={shown.content.markdown} /> : null}
+          {shown ? (
+            <ArticleBody key={shown.source} markdown={shown.content.markdown} />
+          ) : sourceState.kind === 'loading' ? (
+            <ArticleWaiting />
+          ) : null}
         </div>
-        {sourceState.kind === 'loading' && source === 'original-webpage' ? (
-          <p className="x-grey x-reader-waiting x-waiting">
-            {stage ? STAGE_NOTES[stage] : 'Reading the Original webpage'}
-          </p>
-        ) : null}
         <div role="status">
           {(sourceState.kind === 'unavailable' || sourceState.kind === 'unreachable') && item.link ? (
             <div className="x-reader-failed">
@@ -373,6 +401,7 @@ function GlimpsedReader({
       </div>
       <div className="x-reader-main">
         <ReaderHeading item={glimpse} whole={false} />
+        <ArticleWaiting />
       </div>
     </article>
   )

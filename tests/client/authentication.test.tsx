@@ -1,7 +1,9 @@
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { act, render, renderHook, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fetchServiceMeta } from '../../src/client/api.js'
 import { App } from '../../src/client/app.js'
+import { useAccess } from '../../src/client/authentication.js'
 import { StubbedApi, stubApi } from './stub-api.js'
 
 function renderApp(path = '/digest') {
@@ -22,6 +24,19 @@ afterEach(() => {
 })
 
 describe('an installation nobody has claimed', () => {
+  it('keeps setup when a read refused during the access check lands after the check answers', async () => {
+    stubApi({ claimed: false, authenticated: false }).on('GET /api/meta', {
+      status: 401,
+      body: { error: { code: 'unauthenticated', message: 'Authentication required' } },
+    })
+    const { result } = renderHook(useAccess)
+    await waitFor(() => expect(result.current.access.kind).toBe('unclaimed'))
+
+    await act(() => fetchServiceMeta().catch(() => undefined))
+
+    expect(result.current.access.kind).toBe('unclaimed')
+  })
+
   it('offers setup rather than a password nobody has chosen', async () => {
     stubApi({ claimed: false, authenticated: false })
 

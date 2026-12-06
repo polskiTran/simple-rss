@@ -1,0 +1,81 @@
+import type { Page } from '@playwright/test'
+import { addFeed, claim, expect, saveFromReader, test } from './installation.js'
+
+const WIDTHS = [
+  { name: 'desktop', viewport: { width: 1280, height: 800 } },
+  { name: 'phone', viewport: { width: 390, height: 844 } },
+] as const
+
+async function held(page: Page, pattern: RegExp): Promise<() => void> {
+  const release = Promise.withResolvers<void>()
+  await page.route(pattern, async (route) => {
+    await release.promise
+    await route.continue()
+  })
+  return () => release.resolve()
+}
+
+async function topOf(page: Page, selector: string): Promise<number> {
+  const box = await page.locator(selector).first().boundingBox()
+  if (!box) throw new Error(`${selector} has no box`)
+  return box.y
+}
+
+for (const { name, viewport } of WIDTHS) {
+  test.describe(`loading on ${name}`, () => {
+    test.use({ viewport })
+
+    test('draws the top bar and starts the screen’s reads before the access check answers', async ({
+      page,
+      installation,
+    }) => {
+      await claim(page, installation.url)
+      const release = await held(page, /\/api\/auth\/status$/)
+      const digestAsked = page.waitForRequest(/\/api\/digest(\?|$)/)
+
+      await page.reload()
+
+      await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+      await digestAsked
+      release()
+      await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+    })
+
+    test('lands each screen’s first row where its skeleton drew it', async ({ page, installation }) => {
+      await claim(page, installation.url)
+      await addFeed(page, installation.feedUrl)
+      const feedPath = new URL(page.url()).pathname
+      await page.getByRole('main').getByRole('link', { name: 'First light' }).click()
+      const readerPath = new URL(page.url()).pathname
+      await saveFromReader(page)
+
+      const rows = { drawn: '.x-skeleton .x-row .x-t', landed: '.x-day:not(.x-skeleton) .x-row .x-t' }
+      const screens = [
+        { path: '/', api: /\/api\/digest(\?|$)/, ...rows },
+        { path: '/saved', api: /\/api\/library(\?|$)/, ...rows },
+        { path: '/feeds', api: /\/api\/feeds$/, ...rows },
+        { path: '/search?q=light', api: /\/api\/search(\?|$)/, ...rows },
+        {
+          path: feedPath,
+          api: /\/api\/feeds\/\d+$/,
+          drawn: '.x-feed-identity .x-skeleton',
+          landed: '.x-feed-head h1',
+        },
+        { path: feedPath, api: /\/api\/feeds\/\d+\/items(\?|$)/, ...rows },
+        { path: '/settings', api: /\/api\/settings$/, drawn: 'text=Export', landed: 'text=Export' },
+        { path: readerPath, api: /\/api\/items\/\d+$/, drawn: '.x-reader-title', landed: 'h1.x-reader-title' },
+      ]
+      for (const screen of screens) {
+        const release = await held(page, screen.api)
+        await page.goto(new URL(screen.path, installation.url).href)
+        await expect(page.locator(screen.drawn).first()).toBeAttached()
+        const drawn = await topOf(page, screen.drawn)
+        release()
+        await expect(page.locator(screen.landed).first()).toBeVisible()
+        await page.waitForFunction(() => document.getAnimations().every((motion) => motion.playState !== 'running'))
+        expect(await topOf(page, screen.landed), `${screen.path} ${screen.api}`).toBe(drawn)
+        await page.unrouteAll()
+      }
+    })
+  })
+}

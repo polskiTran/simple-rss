@@ -16,6 +16,7 @@ import {
   LoadFailure,
   OlderDays,
   Section,
+  Skeleton,
   useRhythmOf,
 } from '../ui/index.js'
 import { usePagedResource, valueInView } from '../use-resource.js'
@@ -94,6 +95,11 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
       />
       {listed ? (
         <h1 className="visually-hidden">Library</h1>
+      ) : state.kind === 'loading' && !library ? (
+        <>
+          <h1 className="visually-hidden">Library</h1>
+          <Skeleton shape="rows" label="Loading the Library" plain={byFeed} />
+        </>
       ) : (
         <Ledger>
           <LedgerRow label={<h1 className="visually-hidden">Library</h1>} mobile="side">
@@ -101,9 +107,7 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
               'Nothing saved yet. Save a Feed Item from the Digest, a Feed or the Reader View.'
             ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
               <LoadFailure subject="The Library" kind={state.kind} onRetry={retry} />
-            ) : (
-              <span className="x-grey">Loading the Library</span>
-            )}
+            ) : null}
           </LedgerRow>
         </Ledger>
       )}

@@ -222,6 +222,7 @@ async function asFirehose(page: Page): Promise<void> {
     (url) => url.pathname === '/api/feeds',
     async (route) => {
       const response = await route.fetch()
+      if (!response.ok()) return route.fulfill({ response })
       const list = await response.json()
       for (const feed of list.subscriptions) feed.cadence = feed.cadence.map(() => 5)
       await route.fulfill({ response, json: list })
@@ -231,6 +232,7 @@ async function asFirehose(page: Page): Promise<void> {
     (url) => url.pathname === '/api/digest',
     async (route) => {
       const response = await route.fetch()
+      if (!response.ok()) return route.fulfill({ response })
       const digest = await response.json()
       const [group] = digest.groups
       const [item] = group?.items ?? []

@@ -14,6 +14,7 @@ import {
   Legend,
   Notice,
   Section,
+  Skeleton,
   SubscriptionsContext,
 } from '../ui/index.js'
 import { AddFeedRows } from './add-feed.js'
@@ -85,13 +86,16 @@ export function FeedsScreen({
           },
         ]}
       />
-      {list && list.length > 0 ? (
+      {list === undefined ? (
+        <>
+          <h1 className="visually-hidden">Feeds</h1>
+          <Skeleton shape="rows" label="Loading the Feeds" />
+        </>
+      ) : list.length > 0 ? (
         <h1 className="visually-hidden">Feeds</h1>
       ) : (
         <Ledger>
-          <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>
-            {list === undefined ? <span className="x-grey">Loading the Feeds</span> : 'No Feeds yet.'}
-          </LedgerRow>
+          <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>No Feeds yet.</LedgerRow>
         </Ledger>
       )}
       <Notice aria-live="polite">{notice}</Notice>

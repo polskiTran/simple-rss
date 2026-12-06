@@ -565,6 +565,32 @@
   }
 }
 
+.x-skeleton {
+  transition: opacity var(--duration-enter) var(--ease-out) var(--delay-waiting);
+
+  @starting-style {
+    opacity: 0;
+  }
+}
+
+.x-skeleton-text,
+.x-skeleton-line {
+  display: block;
+}
+
+.x-select.x-skeleton {
+  width: 11em;
+}
+
+.x-bone {
+  display: inline-block;
+  vertical-align: middle;
+  width: var(--x-bone);
+  max-width: 100%;
+  height: 0.7em;
+  background: var(--x-tone-deep);
+}
+
 @media (prefers-reduced-motion: reduce) {
   :is(.x-row, .x-lane-item, .x-card)::after {
     transform: none;

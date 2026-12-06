@@ -21,7 +21,7 @@ function placeNames() {
 }
 
 function current() {
-  return screen.getByRole('link', { current: 'page' }).textContent
+  return screen.getByRole('link', { current: 'page', hidden: true }).textContent
 }
 
 beforeEach(() => {

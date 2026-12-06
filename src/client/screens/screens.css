@@ -306,10 +306,17 @@
   }
 }
 
-.x-reader-waiting,
 .x-reader-failed {
   max-width: 66ch;
   padding: var(--x-quarter) 0;
+}
+
+.x-reader-body-waiting {
+  display: grid;
+  row-gap: calc(var(--x-read-leading) * 0.75);
+  max-width: 66ch;
+  font-size: var(--x-read);
+  line-height: var(--x-read-leading);
 }
 
 .x-waiting {

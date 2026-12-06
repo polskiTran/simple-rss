@@ -44,6 +44,7 @@ import {
   Notice,
   OlderDays,
   Section,
+  Skeleton,
   TextArea,
   TextField,
   withSaved,
@@ -96,23 +97,43 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
       (state.kind === 'unavailable' || state.kind === 'unreachable') &&
       state.error instanceof ApiError &&
       state.error.status === 404
+    const busyCell = (
+      <ActionCell name="Feed" actions={[{ kind: 'action', label: 'Refresh now', busy: true, onPress: () => {} }]} />
+    )
+    if (state.kind === 'loading') {
+      return (
+        <div>
+          {busyCell}
+          <Ledger>
+            <div className="x-feed-group x-feed-identity">
+              <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
+                <Skeleton shape="text" lines={1} label="Loading the Feed" />
+              </LedgerRow>
+              <LedgerRow label="">
+                <Skeleton shape="text" lines={1} />
+              </LedgerRow>
+            </div>
+            <div className="x-feed-group">
+              <LedgerRow label="Cadence" end="26 weeks">
+                <Skeleton shape="cadence" />
+              </LedgerRow>
+            </div>
+          </Ledger>
+          <FeedItemsWaiting />
+        </div>
+      )
+    }
     return (
       <div>
-        <ActionCell name="Feed" actions={[{ kind: 'action', label: 'Refresh now', busy: true, onPress: () => {} }]} />
+        {busyCell}
         <Ledger>
           <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
-            {state.kind === 'loading' ? (
-              <span className="x-grey">Loading the Feed</span>
-            ) : (
-              <>
-                <h1 className="visually-hidden">Feed</h1>{' '}
-                {missing ? (
-                  'That Feed isn’t among your Subscriptions.'
-                ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
-                  <LoadFailure subject="The Feed" kind={state.kind} onRetry={retry} />
-                ) : null}
-              </>
-            )}
+            <h1 className="visually-hidden">Feed</h1>{' '}
+            {missing ? (
+              'That Feed isn’t among your Subscriptions.'
+            ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
+              <LoadFailure subject="The Feed" kind={state.kind} onRetry={retry} />
+            ) : null}
           </LedgerRow>
         </Ledger>
       </div>
@@ -276,13 +297,13 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
       </Ledger>
 
       {days === undefined ? (
-        <Notice grey>
-          {itemsState.kind === 'loading' ? (
-            'Loading the Feed Items'
-          ) : itemsState.kind === 'loaded' ? null : (
+        itemsState.kind === 'loading' ? (
+          <FeedItemsWaiting />
+        ) : itemsState.kind === 'loaded' ? null : (
+          <Notice grey>
             <LoadFailure subject="The Feed Items" kind={itemsState.kind} onRetry={pages.retry} />
-          )}
-        </Notice>
+          </Notice>
+        )
       ) : days.size === 0 ? (
         <Notice grey>Nothing retained from this Feed yet.</Notice>
       ) : (
@@ -430,4 +451,12 @@ function bringDay(date: string) {
 
 function dayAnchor(date: string): string {
   return `feed-day-${date}`
+}
+
+function FeedItemsWaiting() {
+  return (
+    <div className="x-plain x-feed-items">
+      <Skeleton shape="rows" label="Loading the Feed Items" plain />
+    </div>
+  )
 }

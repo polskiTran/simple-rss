@@ -2,15 +2,17 @@ import { type FormEvent, useRef, useState, useTransition } from 'react'
 import { type AuthStatus, MIN_SETUP_SECRET_LENGTH } from '../../shared/api.js'
 import { ApiError, claimInstallation, signIn } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
-import type { Gate } from '../authentication.js'
+import type { ClosedAccess, Gate } from '../authentication.js'
 import { afterEdit, describeFailure, type Feedback, noteOf, reasonOn, reasonToHold } from '../password-failure.js'
 import { playRefusal } from '../motion.js'
 import { Action, ActionRow, PasswordField, SubmitRow } from '../ui/index.js'
 
-export function GateScreen({ gate }: { readonly gate: Gate }) {
+type GateScreenProps = { readonly access: ClosedAccess } & Pick<Gate, 'adopt' | 'recheck'>
+
+export function GateScreen(gate: GateScreenProps) {
   return (
     <main className="x x-page">
-      <div className={gate.access.kind === 'checking' ? 'x-gate-column x-waiting' : 'x-gate-column'}>
+      <div className="x-gate-column">
         <p className="x-gate-mark">simple</p>
         {screenFor(gate)}
       </div>
@@ -18,14 +20,8 @@ export function GateScreen({ gate }: { readonly gate: Gate }) {
   )
 }
 
-function screenFor(gate: Gate) {
+function screenFor(gate: GateScreenProps) {
   switch (gate.access.kind) {
-    case 'checking':
-      return (
-        <p className="x-grey" role="status">
-          Opening simple
-        </p>
-      )
     case 'unreachable':
     case 'unavailable':
       return <Unanswered kind={gate.access.kind} onRetry={gate.recheck} />
@@ -33,8 +29,6 @@ function screenFor(gate: Gate) {
       return <SetUp onClaimed={gate.adopt} onAlreadyClaimed={gate.recheck} />
     case 'locked':
       return <SignIn onSignedIn={gate.adopt} />
-    case 'open':
-      return null
   }
 }
 

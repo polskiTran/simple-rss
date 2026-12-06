@@ -9,6 +9,8 @@ type Access =
   | { readonly kind: 'open' }
   | { readonly kind: 'unreachable' | 'unavailable'; readonly attempts: number }
 
+export type ClosedAccess = Exclude<Access, { readonly kind: 'open' | 'checking' }>
+
 export interface Gate {
   readonly access: Access
   adopt(status: AuthStatus): void
@@ -23,7 +25,7 @@ export function useAccess(): Gate {
   const recheck = useCallback(
     () =>
       fetchAuthStatus().then(
-        (status) => setAccess(accessFor(status)),
+        (status) => setAccess((previous) => answeredAccess(previous, accessFor(status))),
         (error) =>
           setAccess((previous) => ({
             kind: failureKind(error),
@@ -37,7 +39,11 @@ export function useAccess(): Gate {
     void recheck()
   }, [recheck])
 
-  useEffect(() => onSessionEnded(() => setAccess({ kind: 'locked' })), [])
+  useEffect(
+    () =>
+      onSessionEnded(() => setAccess((previous) => (previous.kind === 'unclaimed' ? previous : { kind: 'locked' }))),
+    [],
+  )
 
   useEffect(() => {
     if (!('attempts' in access)) return
@@ -56,6 +62,10 @@ export function useAccess(): Gate {
   }, [access, recheck])
 
   return { access, adopt: (status) => setAccess(accessFor(status)), recheck }
+}
+
+function answeredAccess(previous: Access, answered: Access): Access {
+  return previous.kind === 'locked' && answered.kind === 'open' ? previous : answered
 }
 
 function accessFor(status: AuthStatus): Access {

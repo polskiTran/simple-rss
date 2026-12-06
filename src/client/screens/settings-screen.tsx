@@ -17,6 +17,7 @@ import {
   Options,
   PasswordField,
   SelectField,
+  Skeleton,
   SubmitRow,
 } from '../ui/index.js'
 import { useResource } from '../use-resource.js'
@@ -102,7 +103,7 @@ function Timezone() {
     return (
       <LedgerRow label="Timezone">
         {preferences.kind === 'loading' ? (
-          <span className="x-grey">Loading</span>
+          <Skeleton shape="field" label="Loading the timezone" />
         ) : (
           <LoadFailure subject="The timezone" kind={preferences.kind} onRetry={retry} />
         )}
