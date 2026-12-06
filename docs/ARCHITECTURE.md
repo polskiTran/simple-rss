@@ -78,7 +78,7 @@ A future requirement for concurrent replicas, separate worker services, or high 
 
 Next.js is intentionally absent. The private client does not need SSR, SEO, React Server Components, or framework-managed caching. Vite produces static assets that the same Hono process serves alongside `/api` routes.
 
-The interface uses no visually prescriptive component suite. Interactive behavior — buttons, fields, toggles, toggle groups, the dialog — comes from Base UI, which ships no CSS; styling is the client's own semantic classes keyed on the library's `data-*` state (ADR 0008). Elements the platform already does well stay native, such as the tab bar's `<a href>` links and the timezone `<select>`. Typography, spacing, color, density, and motion are owned entirely by Simple RSS (ADR 0010).
+The interface uses no visually prescriptive component suite. Interactive behavior — buttons, toggles, toggle groups and the action cell's dialog — comes from Base UI, which ships no CSS; styling is the client's own `x-` classes keyed on the library's `data-*` state (ADR 0008). Elements the platform already does well stay native, such as the top bar's links and the Timezone `<select>`. Typography, spacing, colour, density and motion are owned entirely by Simple RSS: one ledger interface whose rules are held by tests (ADR 0033), specified in code rather than prose (ADR 0040).
 
 ## Application boundaries
 

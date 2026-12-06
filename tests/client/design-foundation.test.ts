@@ -9,6 +9,7 @@ const LEDGER_SHEETS = [
   'src/client/screens/screens.css',
 ] as const
 const CELL_SHEET = 'src/client/ui/cell.css'
+const TOKEN_SHEETS = ['src/client/ui/tokens.css', CELL_SHEET] as const
 
 let ledger: string
 let cell: string
@@ -33,6 +34,13 @@ describe('colour', () => {
   it('is written in OKLCH and nothing else', () => {
     expect(css).not.toMatch(/#[0-9a-f]{3,8}\b/i)
     expect(css).not.toMatch(/\b(rgb|rgba|hsl|hsla)\(/)
+  })
+
+  it('takes colour only from the token sheets, so a screen or primitive can never invent one', async () => {
+    const elsewhere = LEDGER_SHEETS.filter((sheet) => !TOKEN_SHEETS.some((tokenSheet) => tokenSheet === sheet))
+    for (const sheet of elsewhere) {
+      expect(await read(sheet), sheet).not.toMatch(/oklch\(\s*[\d.]/)
+    }
   })
 
   it('binds each colour token once for both schemes', () => {
@@ -318,7 +326,30 @@ function enclosing(code: string, at: number): string[] {
   return open
 }
 
+describe('layout', () => {
+  it('breaks only at 760px, and between 761px and 1024px for the Reader View', () => {
+    const widths = rules()
+      .map(({ prelude }) => prelude)
+      .filter((prelude) => prelude.startsWith('@media') && prelude.includes('width'))
+    expect(widths.length).toBeGreaterThan(0)
+    for (const query of widths) {
+      expect([
+        '@media (max-width: 760px)',
+        '@media (max-width: 760px) and (pointer: coarse)',
+        '@media (min-width: 761px) and (max-width: 1024px)',
+      ]).toContain(query)
+    }
+  })
+})
+
 describe('type', () => {
+  it('sets weight above 500 only inside articles, where the publisher’s markup asks for it', () => {
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, '')
+    const heavy = [...code.matchAll(/font-weight:\s*(\d+)/g)].filter(([, weight]) => Number(weight) > 500)
+    expect(heavy.length).toBeGreaterThan(0)
+    for (const use of heavy) expect(enclosing(code, use.index).join(' ')).toMatch(/article-body/)
+  })
+
   it('keeps monospace inside articles', () => {
     const code = css.replace(/\/\*[\s\S]*?\*\//g, '')
     const uses = [...code.matchAll(/font-family:[^;]*monospace/g)]

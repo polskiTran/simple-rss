@@ -22,6 +22,7 @@
     "src",
     "tests",
     "tools/comments",
+    "tools/docs",
     "vite.config.ts",
     "vitest.config.ts",
     "vitest.smoke.config.ts",

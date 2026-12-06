@@ -1,6 +1,6 @@
 # Reader View
 
-A Feed Item opened to read. The wall label on the left groups the way back, the Feed and time, the actions, the Reading Source and Text size, and how far read. The title, the summary as a grey excerpt and the body sit in the main columns, at most 66ch, with Next pinned to the bottom edge.
+A Feed Item opened to read. The wall label on the left groups the way back, the Feed with the day, time and reading time, and the Reading Source shown when it is not the one chosen. Save, the Discussion, the Original webpage, Copy link, Reading Source and Text size live in its action cell. The title, the summary as a grey excerpt and the body sit in the main columns, at most 66ch, with Next pinned to the bottom edge.
 
 ## Sub-features
 

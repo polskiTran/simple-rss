@@ -55,6 +55,19 @@ test.describe('the Library', () => {
     await expect(page.getByText(/Nothing saved yet/)).toBeVisible()
   })
 
+  test('hides Save once the pointer leaves, even after a click left focus on it', async ({ page, installation }) => {
+    await subscribe(page, installation)
+    await goTo(page, 'Digest')
+
+    await titleIn(page, 'First light').hover()
+    await page.getByRole('button', { name: 'Save First light' }).click()
+    await page.getByRole('button', { name: 'Saved First light' }).click()
+    const save = page.getByRole('button', { name: 'Save First light' })
+    await expect(save).toBeFocused()
+    await page.mouse.move(0, 0)
+    await expect(save).toHaveCSS('opacity', '0')
+  })
+
   test('shows Save on hover or keyboard focus only, and Saved always', async ({ page, installation }) => {
     await subscribe(page, installation)
     await goTo(page, 'Digest')

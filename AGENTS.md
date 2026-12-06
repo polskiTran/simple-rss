@@ -19,8 +19,9 @@ pnpm only, Node ≥ 22.
 | `pnpm dev:server` / `pnpm dev:client` | Either half alone |
 | `pnpm build` | Build client then server (`build:client`, `build:server`) |
 | `pnpm start` | Run the built server from `dist/` |
-| `pnpm lint` | `biome check --error-on-warnings .` (formatting and the import boundaries, `biome.jsonc`), then oxlint with the anti-slop rules (`oxlint.config.mjs`), then the comment ratchet (`comments:check`); a warning fails it |
+| `pnpm lint` | `biome check --error-on-warnings .` (formatting and the import boundaries, `biome.jsonc`), then oxlint with the anti-slop rules (`oxlint.config.mjs`), then the comment ratchet (`comments:check`), then the docs reference check (`docs:check`); a warning fails it |
 | `pnpm comments:list [path...]` / `pnpm comments:lock` | List the comments the ratchet counts / lower `tools/comments/baseline.json` after deleting some |
+| `pnpm docs:check` | Fail on a backticked path in any tracked Markdown that names no file, a `` `path` `Name` `` pair whose file lacks the name, or a relative link to nothing |
 | `pnpm format` | `biome format --write .` |
 | `pnpm typecheck` | `tsc --noEmit` over `tsconfig.json` (the app and tests), `tsconfig.server.json` (the server build) and the vendored anti-slop plugin's own `tsconfig.json` |
 | `pnpm test` / `pnpm test:watch` | Vitest — both projects: `tests/server/` in node, `tests/client/` in jsdom |
@@ -44,6 +45,10 @@ A server test lives in `tests/server/<folder>/`, named for the `src/server/` fol
 <important if="you are designing a feature, changing behavior, or touching an area covered by an ADR">
 
 ADRs in `docs/adr/` are binding: read the ones touching your area before designing. If your work contradicts one, surface it rather than silently overriding.
+
+An ADR states the decision as it stands (ADR 0040). When your change alters a decision, rewrite its ADR to say what is now true; when it reverses one, delete the ADR. Never append an amendment paragraph or a superseded notice: `git log` keeps the history.
+
+Write a new ADR only when the decision is hard to reverse, surprising without context, and the result of a real trade-off with an alternative you can name. A browser quirk, an odd CSS value or a motion technique is none of these: pin it with a test that fails without it. A list of such corrections is not an ADR, and neither is a choice between visual variants you could restyle in an afternoon.
 </important>
 
 <important if="you are making an outbound HTTP request — feed polling, Reader extraction, image proxy, or any new fetch">
@@ -76,9 +81,15 @@ Use `CONTEXT.md` terms verbatim — each entry lists the synonyms to avoid. `CON
 
 <important if="you are building or restyling UI">
 
-`docs/DESIGN_SYSTEM.md` is the component and token contract, and `docs/DESIGN.md` has the screen specs (ADR 0033): one ledger on a twelve-column grid, Geist at 13px, greyscale with colour only in data, no borders, radii or shadows; the action cell is the one rounded, coloured surface (ADR 0037).
+There is no prose spec of the interface, on purpose (ADR 0040): code and tests are the spec, and ADR 0033 says why the system is shaped as it is. Do not write one. Read these instead:
 
-Tokens and primitive styles live in `src/client/ui/tokens.css` and `src/client/ui/primitives.css`; screen-only layouts live in `src/client/screens/screens.css`. Build screens strictly from the primitives exported by `src/client/ui/index.ts` (`Action`, `ActionRow`, `Options`, `TextField`, `LedgerRow`, `Section`, `ItemRow`, `Legend`, `Notice`, `LoadFailure`, `SaveAction`, …) — never import `@base-ui/react/*`, write raw `<button>`/`<input>`/`<textarea>`/`<select>`/`<a>`, or use primitive `x-` classes inside `src/client/screens/`. `biome.jsonc` and `tests/client/design-foundation.test.ts` enforce these boundaries along with token-only spacing/type/motion, contrast, hover gating, reduced-motion, focus visibility, and action-cell exclusivity.
+- **What to build from:** `src/client/ui/index.ts` and each primitive's props. Screens compose only these. A screen that needs something they cannot draw needs a new primitive in `src/client/ui/` first.
+- **Values:** `src/client/ui/tokens.css`, and `src/client/ui/cell.css` for the action cell. Never a literal.
+- **Rules:** the test names in `tests/client/design-foundation.test.ts`, `tests/client/ui-types.test.tsx` and `tests/browser/design-invariants.spec.ts`. A new rule lands as a test there; a rule you must break changes its test and the ADR that owns it.
+- **What a screen does:** the screen in `src/client/screens/` and its tests. A screen's options and actions are its `<ActionCell>` (ADR 0037).
+- **What it looks like:** render it with the `verify-simple-rss` skill and look.
+
+A design question gets a throwaway prototype outside the repo, never a committed one.
 </important>
 
 <important if="you need to see the client in a browser, screenshot it, or check how a screen renders">
@@ -88,14 +99,14 @@ Use the `verify-simple-rss` skill, not a browser on the host or `pnpm dev`. It s
 
 <important if="you are about to write a code comment, or `comments:check` fails">
 
-Code comments are banned. Say it in a name, a type, or a test; put a non-obvious decision in `docs/adr/`; file an issue for code that needs a comment to excuse it. Exempt: `// SAFETY:` before an `as`, `biome-ignore <reason>`, `@ts-expect-error`, and the suppression reasons in `biome.jsonc` and `oxlint.config.mjs`.
+Code comments are banned. Say it in a name, a type, or a test: a browser quirk or an arbitrary number gets a test that fails without it. Only a decision that meets the ADR bar above goes in `docs/adr/`. File an issue for code that needs a comment to excuse it. Exempt: `// SAFETY:` before an `as`, `biome-ignore <reason>`, `@ts-expect-error`, and the suppression reasons in `biome.jsonc` and `oxlint.config.mjs`.
 
 `tools/comments/baseline.json` holds the comments that predate the ban, as comment lines per file. `pnpm lint` fails when a file goes over its count, and when it goes under until `pnpm comments:lock` records the lower number. Never raise a count. To burn the baseline down, use the `delete-comment` skill.
 </important>
 
 <important if="you are writing docs/ prose">
 
-Docs describe current behavior. When behavior changes, update them in the same commit.
+Docs describe current behavior. When behavior changes, update them in the same commit. Point at code rather than restating it: `pnpm docs:check` keeps every pointer resolvable, and nothing keeps a restatement true.
 </important>
 
 <important if="you are filing, reading, labeling, or closing an issue">

@@ -50,7 +50,7 @@ node .claude/skills/verify-simple-rss/scripts/verify.mjs sweep --tag <name>
 | `--targets` | `d1440`, `d1180`, `d1025` (dark), `t1024` (dark), `t820` (portrait tablets, touch), `p390`, `p320` (dark), `z200` (200% zoom) | all |
 | `--screens` | `digest`, `feeds`, `saved` (the Library), `feed`, `settings`, `search`, `reader` | all |
 | `--data` | `worst`, `one`, `empty`, `huge` | `worst` |
-| `--param` | A URL parameter such as `variant=A`, repeatable | none |
+| `--param` | A URL parameter added to every screen's address, repeatable | none |
 | `--browser` | `chromium`, `webkit` | `chromium` |
 | `--rtl` | `true` mirrors the page | off |
 | `--cell` | `open` presses each screen's action cell star and captures the arms once they settle | closed |

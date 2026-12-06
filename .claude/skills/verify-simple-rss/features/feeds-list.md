@@ -1,6 +1,6 @@
 # Feeds list
 
-Feeds counts the Subscriptions, then offers Add a Feed and Import, then lists every Feed grouped by Rhythm. Each row is the Feed's name in its Rhythm colour, its site in grey, and its Feed Items over the last 30 days as a number.
+Feeds lists every Feed grouped by Rhythm; its action cell counts the Subscriptions and holds Add a Feed and Import. Each row is the Feed's name in its Rhythm colour, its site in grey, and its Feed Items over the last 30 days as a number.
 
 ## Sub-features
 

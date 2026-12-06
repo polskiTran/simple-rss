@@ -1,11 +1,11 @@
 # Digest
 
-The Digest is a ledger of three choice rows (Layout, Firehose, Day), then the days. In Index each day is a sticky label beside flat rows of title, Feed and time. A Firehose Feed with two or more Feed Items that day folds into one row, or moves to a Lane. Columns and Wall set the same Feed Items as cards.
+The Digest is its days; Layout, Firehose and the Day live in its action cell. In Index each day is a sticky label beside flat rows of title, Feed and time. A Firehose Feed with two or more Feed Items that day folds into one row, or moves to a Lane. Columns and Wall set the same Feed Items as cards.
 
 ## Sub-features
 
 - `digest-rows` gives each Feed Item a row: title, Feed in its Rhythm colour and cut with an ellipsis, time.
-- `digest-day` labels each day Today, Yesterday or `Thursday 22 October`, sticky while its rows scroll. The Day row opens a 5-week calendar.
+- `digest-day` labels each day Today, Yesterday or `Thursday 22 October`, sticky while its rows scroll. The action cell's Time arm holds a 5-week calendar, and picking a day closes the cell.
 - `digest-fold` folds a Firehose Feed into `N Feed Items`, the latest title in grey, the Feed and the span of times. Unfolded, the head says Fold and keeps its line and place; only the rows below move.
 - `digest-lane` moves the day's Firehose Feed Items into the last three columns under Firehose: Lane.
 - `digest-cards` sets Columns and Wall as cards, a fold as a card that scrolls inside itself.
@@ -15,7 +15,7 @@ The Digest is a ledger of three choice rows (Layout, Firehose, Day), then the da
 ## How to get to it (user POV)
 
 - Open the app, or choose Digest in the top bar.
-- Choose a day from the Day row, or open `/digest` with a start day in the address.
+- Choose a day in the action cell's calendar, or open `/digest` with a start day in the address.
 
 ## Driving it with verify and spec
 
@@ -36,4 +36,3 @@ Preconditions:
 - A resting screenshot cannot show a fold moving. Only the frame-by-frame spec proves the head stays put.
 - No spec pins the whole phone row opening its Feed Item. Tap one by hand if you change that.
 - The `worst` dataset includes a very long URL title. A break inside an address is expected, and the sweep skips it.
-- The end of a Quiet Spell is not shown, on purpose (`docs/DESIGN.md`).
