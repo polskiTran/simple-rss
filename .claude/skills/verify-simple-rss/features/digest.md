@@ -38,7 +38,7 @@ Preconditions:
 ## Gotchas
 
 - The sweep shows only the default Index with Fold. Layout and Firehose are kept per device in `localStorage`, so another layout needs a spec or a click.
-- No spec or sweep covers the Lane. Choose Firehose: Lane in the cell by hand, and check the aside in the last columns at d1180 and below the rows at p320.
+- The sweep never shows the Lane, and only `spec tests/browser/digest.spec.ts -g "beside the Lane"` covers it, at phone width. Choose Firehose: Lane in the cell by hand to check the aside in the last columns at d1180.
 - A resting screenshot cannot show a fold moving. Only the frame-by-frame spec proves the head stays put.
 - No spec pins the whole phone row opening its Feed Item. Tap one by hand if you change that.
 - The `worst` dataset includes a very long URL title. A break inside an address is expected, and the sweep skips it.
