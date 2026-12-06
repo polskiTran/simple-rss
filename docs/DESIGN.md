@@ -246,8 +246,8 @@ so the change can be undone.
 ## Reader View
 
 The wall label on the left, in groups a unit apart: the way back; the Feed,
-the day and time, and reading time; the Reading Source shown for now, when it
-is not the one chosen; and how far read, which updates as the page grows. The
+the day and time, and reading time; and the Reading Source shown for now, when
+it is not the one chosen. The
 action cell holds Save, the Discussion, Open the Original webpage and Copy link
 (Copied for two seconds), then the Reading Source and Text size as choices.
 The day and time come with the Feed Item, and the reading time keeps its
@@ -262,9 +262,8 @@ title, excerpt, Feed, day and time fade in at once from that row, and when the F
 the body, reading time, outline and Next fade in; nothing already on screen
 moves or fades again. A body that arrives later, from the
 Original webpage, fades in the same way with its reading time and outline.
-On a phone the label drops the way back and how far read: the system's back
-gesture leaves the screen, and the label scrolls away before progress would
-mean anything.
+On a phone the label drops the way back: the system's back gesture leaves the
+screen.
 Stepping with Next, `j` or `k` keeps the Feed Item on show until the next one
 answers, then swaps it in without a fade, already at the top, and Next keeps
 its place throughout, so `j` and `k` never replay a fade. A waiting note shows

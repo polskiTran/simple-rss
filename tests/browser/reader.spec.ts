@@ -466,8 +466,6 @@ test.describe('Reader View at phone width', () => {
     await expectOnScreen(page.getByRole('button', { name: 'Reader View options' }))
     await expect(page.locator('.x-reader-outline')).toBeHidden()
     await expect(back(page)).toBeHidden()
-    await expect(page.locator('.x-reader-progress')).toHaveCount(1)
-    await expect(page.locator('.x-reader-progress')).toBeHidden()
 
     await expect(page.getByText(/the-long-unbroken-address/)).toBeVisible()
     await expectNoHorizontalOverflow(page)

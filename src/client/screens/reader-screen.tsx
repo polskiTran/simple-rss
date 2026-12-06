@@ -307,9 +307,6 @@ function OpenReader({
             <div className="x-grey x-reader-settle">{READING_SOURCE_LABELS[shown.source]} for now</div>
           </div>
         ) : null}
-        <div className="x-reader-group x-reader-progress">
-          <ReadProgress />
-        </div>
       </div>
 
       <div className="x-reader-main">
@@ -437,32 +434,6 @@ function useCopied() {
     })
   }
   return { copied, copy }
-}
-
-function ReadProgress() {
-  const [percent, setPercent] = useState<number>()
-  useEffect(() => {
-    let frame = 0
-    const measure = () => {
-      cancelAnimationFrame(frame)
-      frame = requestAnimationFrame(() => {
-        const room = document.documentElement.scrollHeight - window.innerHeight
-        setPercent(room > 0 ? Math.min(100, Math.round((100 * window.scrollY) / room)) : undefined)
-      })
-    }
-    measure()
-    const grown = new ResizeObserver(measure)
-    grown.observe(document.body)
-    window.addEventListener('scroll', measure, { passive: true })
-    window.addEventListener('resize', measure)
-    return () => {
-      cancelAnimationFrame(frame)
-      grown.disconnect()
-      window.removeEventListener('scroll', measure)
-      window.removeEventListener('resize', measure)
-    }
-  }, [])
-  return <div className="x-grey x-num">{percent === undefined ? null : `${percent}% read`}</div>
 }
 
 interface Heading {

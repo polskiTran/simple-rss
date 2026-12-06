@@ -927,7 +927,7 @@
     column-gap: var(--x-unit);
   }
 
-  .x-reader-group:is(:has(> .x-back), .x-reader-progress) {
+  .x-reader-group:has(> .x-back) {
     display: none;
   }
 
