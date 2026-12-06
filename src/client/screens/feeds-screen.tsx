@@ -89,7 +89,7 @@ export function FeedsScreen({
       {list === undefined ? (
         <>
           <h1 className="visually-hidden">Feeds</h1>
-          <Skeleton shape="rows" label="Loading the Feeds" />
+          <Skeleton shape="rows" of="feeds" label="Loading the Feeds" />
         </>
       ) : list.length > 0 ? (
         <h1 className="visually-hidden">Feeds</h1>

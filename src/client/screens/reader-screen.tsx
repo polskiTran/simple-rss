@@ -141,10 +141,10 @@ export function ReaderScreen({ feedItemId, glimpse, origin, onBack, onStep, onOp
           {failed ? null : (
             <div className="x-reader-group">
               <div>
-                <Skeleton shape="text" lines={1} />
+                <Skeleton shape="label" of="feed" />
               </div>
               <div>
-                <Skeleton shape="text" lines={1} />
+                <Skeleton shape="label" of="day" />
               </div>
               <div className="x-reader-held" />
             </div>
@@ -158,7 +158,10 @@ export function ReaderScreen({ feedItemId, glimpse, origin, onBack, onStep, onOp
           ) : (
             <>
               <div className="x-reader-title">
-                <Skeleton shape="text" lines={1} label="Opening the Feed Item" />
+                <Skeleton shape="text" lines={2} label="Opening the Feed Item" />
+              </div>
+              <div className="x-reader-excerpt">
+                <Skeleton shape="text" lines={3} />
               </div>
               <ArticleWaiting />
             </>
@@ -324,6 +327,7 @@ function OpenReader({
         <ReaderAbout item={item} onOpenFeed={onOpenFeed}>
           {shown ? (
             <span className="x-reader-settle">
+              {shown.source === source ? '' : `${READING_SOURCE_LABELS[shown.source]} for now, `}
               {shown.content.readingTimeMinutes} min read
               {shown.source === 'feed-content' && shown.content.truncated ? ', shortened' : ''}
             </span>
@@ -331,11 +335,6 @@ function OpenReader({
             <span className="x-waiting">{stage ? STAGE_NOTES[stage] : 'Reading the Original webpage'}</span>
           ) : null}
         </ReaderAbout>
-        {shown && shown.source !== source ? (
-          <div className="x-reader-group">
-            <div className="x-grey x-reader-settle">{READING_SOURCE_LABELS[shown.source]} for now</div>
-          </div>
-        ) : null}
       </div>
 
       <div className="x-reader-main">

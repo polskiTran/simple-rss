@@ -1089,6 +1089,7 @@
     display: flex;
     flex-wrap: wrap;
     column-gap: var(--x-unit);
+    min-width: 0;
   }
 
   .x-reader-group:has(> .x-back) {
@@ -1103,8 +1104,22 @@
     grid-column: 1 / -1;
   }
 
-  .x-reader-held:empty {
-    display: none;
+  .x-reader-group > div:has(> .x-feed) {
+    flex: 1 1 0;
+    max-width: max-content;
+    min-width: 0;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+
+  .x-reader-group > .x-grey:not(.x-reader-held) {
+    flex: none;
+    white-space: nowrap;
+  }
+
+  .x-reader-held {
+    flex-basis: 100%;
   }
 
   .x-reader-outline {

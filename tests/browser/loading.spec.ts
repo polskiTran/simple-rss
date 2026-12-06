@@ -62,6 +62,7 @@ for (const { name, viewport } of WIDTHS) {
           landed: '.x-feed-head h1',
         },
         { path: feedPath, api: /\/api\/feeds\/\d+\/items(\?|$)/, ...rows },
+        { path: feedPath, api: /\/api\/feeds\/\d+(\/items)?(\?|$)/, ...rows },
         { path: '/settings', api: /\/api\/settings$/, drawn: 'text=Export', landed: 'text=Export' },
         { path: readerPath, api: /\/api\/items\/\d+$/, drawn: '.x-reader-title', landed: 'h1.x-reader-title' },
       ]

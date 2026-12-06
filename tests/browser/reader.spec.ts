@@ -30,6 +30,9 @@ function section(page: Page, name: 'Digest' | 'Feeds' | 'Library') {
 const title = (page: Page, name: string) => page.getByRole('main').getByRole('link', { name, exact: true })
 const label = (page: Page) => page.locator('.x-reader-label')
 const back = (page: Page) => page.locator('.x-back')
+const mainTop = (page: Page) => page.locator('.x-reader-main').evaluate((main) => main.getBoundingClientRect().top)
+
+const LONG_FEED_NAME = 'Field Notes from the Very Long Named Engineering Blog of a Company'
 
 async function preferFeedContent(page: Page): Promise<void> {
   const cell = await openCell(page, 'Feed')
@@ -454,6 +457,86 @@ test.describe('Reader View at phone width', () => {
     await expect(label(page)).toContainText('Feed content')
     await expectNoHorizontalOverflow(page)
     expect(publisherRequests).toEqual([])
+  })
+
+  test('holds the article still while the Original webpage is read', async ({ page, installation }) => {
+    await subscribe(page, installation)
+    await section(page, 'Digest').click()
+    const deadline = Promise.withResolvers<void>()
+    const article = Promise.withResolvers<void>()
+    let requests = 0
+    await page.route('**/api/items/*/reader', async (route) => {
+      requests += 1
+      if (requests > 1) {
+        await article.promise
+        return route.continue()
+      }
+      await deadline.promise
+      await route.fulfill({
+        status: 504,
+        json: { error: { code: 'article_deadline_exceeded', message: 'still parsing', stage: 'parsing' } },
+      })
+    })
+
+    await title(page, 'First light').click()
+    await expect(page.getByText('Reading the Original webpage', { exact: true })).toBeVisible()
+    const top = await mainTop(page)
+
+    deadline.resolve()
+    await expect(page.getByText('Still reading the Original webpage', { exact: true })).toBeVisible()
+    expect(await mainTop(page)).toBe(top)
+
+    article.resolve()
+    await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
+    await expect(label(page)).toContainText(/\d+ min read/)
+    expect(await mainTop(page)).toBe(top)
+  })
+
+  test('holds the article still when Feed content stands in for a failed Original webpage', async ({
+    page,
+    installation,
+  }) => {
+    await subscribe(page, installation)
+    await section(page, 'Digest').click()
+    const failure = Promise.withResolvers<void>()
+    await page.route('**/api/items/*/reader', async (route) => {
+      await failure.promise
+      await route.fulfill({ status: 502, json: { error: { code: 'article_unreachable', message: 'not today' } } })
+    })
+
+    await title(page, 'First light').click()
+    await expect(page.getByText('Reading the Original webpage', { exact: true })).toBeVisible()
+    const top = await mainTop(page)
+
+    failure.resolve()
+    await expect(page.getByRole('heading', { name: 'From the field' })).toBeVisible()
+    expect(await mainTop(page)).toBe(top)
+    await expect(label(page)).toContainText('Feed content for now, 1 min read')
+  })
+
+  test('lands the article where its placeholder held it, whatever the Feed is called', async ({
+    page,
+    installation,
+  }) => {
+    await subscribe(page, installation)
+    await section(page, 'Digest').click()
+    const address = await title(page, 'First light').getAttribute('href')
+    const item = Promise.withResolvers<void>()
+    await page.route('**/api/items/*', async (route) => {
+      await item.promise
+      const response = await route.fetch()
+      await route.fulfill({ response, json: { ...(await response.json()), feedTitle: LONG_FEED_NAME } })
+    })
+
+    await page.goto(`${installation.url}${address}`)
+    await expect(page.getByText('Opening the Feed Item')).toBeAttached()
+    const top = await mainTop(page)
+
+    item.resolve()
+    await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
+    await expect(label(page)).toContainText(LONG_FEED_NAME)
+    expect(await mainTop(page)).toBe(top)
+    await expectNoHorizontalOverflow(page)
   })
 
   test('keeps the same structure and stays readable', async ({ page, installation }) => {

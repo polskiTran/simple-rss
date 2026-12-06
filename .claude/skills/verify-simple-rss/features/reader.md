@@ -4,7 +4,7 @@ A Feed Item opened to read. The wall label on the left groups the way back, the 
 
 ## Sub-features
 
-- `reader-label` groups the wall label a unit apart. Below 760px it sits above the title, each group a wrapping row.
+- `reader-label` groups the wall label a unit apart. Below 760px it sits above the title as two held lines: the Feed, cut to fit, beside the day, then the status line, which names the Reading Source when it stands in for the chosen one.
 - `reader-body` keeps the summary while the body loads, fades the body in, and keeps the reading time's line so nothing moves.
 - `reader-source` switches between Feed Content and the Original webpage, and falls back to Feed Content when the Original fails.
 - `reader-next` follows the Digest with Next and `j`, steps back with `k`, and returns on Escape.

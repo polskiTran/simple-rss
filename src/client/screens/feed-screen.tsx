@@ -107,16 +107,30 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
           <Ledger>
             <div className="x-feed-group x-feed-identity">
               <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
-                <Skeleton shape="text" lines={1} label="Loading the Feed" />
+                <div className="x-feed-head">
+                  <Skeleton shape="label" of="feed" label="Loading the Feed" />
+                  <Skeleton shape="label" of="site" />
+                </div>
               </LedgerRow>
               <LedgerRow label="">
                 <Skeleton shape="text" lines={1} />
               </LedgerRow>
+              <LedgerRow label="">
+                <div className="x-feed-meta">
+                  <Skeleton shape="label" of="rhythm" />
+                  <Skeleton shape="label" of="activity" />
+                  <Skeleton shape="label" of="availability" />
+                  <Skeleton shape="label" of="subscribed" />
+                </div>
+              </LedgerRow>
             </div>
             <div className="x-feed-group">
-              <LedgerRow label="Cadence" end="26 weeks">
+              <LedgerRow label={<Skeleton shape="label" of="cadence" />} end={<Skeleton shape="label" of="weeks" />}>
                 <Skeleton shape="cadence" />
               </LedgerRow>
+            </div>
+            <div className="x-feed-group">
+              <Notice />
             </div>
           </Ledger>
           <FeedItemsWaiting />

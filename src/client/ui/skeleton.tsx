@@ -6,8 +6,10 @@ type SkeletonProps =
       readonly label?: string | undefined
       readonly plain?: boolean
       readonly labelLines?: 1 | 2 | 3
+      readonly of?: 'feed-items' | 'feeds'
     }
   | { readonly shape: 'text'; readonly lines: number; readonly label?: string | undefined }
+  | { readonly shape: 'label'; readonly of: keyof typeof LABEL_WIDTHS; readonly label?: string | undefined }
   | { readonly shape: 'field'; readonly label: string }
   | { readonly shape: 'cadence' }
 
@@ -15,6 +17,18 @@ const LABELS = ['7em', '5em', '8.5em']
 const TITLES = ['82%', '56%', '71%', '38%', '90%', '64%', '47%', '76%', '58%', '69%', '42%', '80%']
 const FEEDS = ['8em', '6.5em', '9.5em', '7em', '5.5em']
 const PROSE = ['97%', '100%', '93%', '99%', '95%', '91%', '98%', '94%']
+const PROSE_ENDS = ['58%', '45%', '66%', '52%', '40%']
+const LABEL_WIDTHS = {
+  feed: '8em',
+  site: '8.5em',
+  day: '5.5em',
+  rhythm: '4em',
+  activity: '18em',
+  availability: '15.5em',
+  subscribed: '11em',
+  cadence: '4em',
+  weeks: '4.5em',
+} as const
 const CADENCE_DAYS = Array.from({ length: 26 * 7 }, (_, day) => `day-${day}`)
 
 export function Skeleton(props: SkeletonProps) {
@@ -40,7 +54,7 @@ export function Skeleton(props: SkeletonProps) {
             {TITLES.map((width, index) => (
               <div className="x-row" key={width}>
                 <span className="x-t">
-                  <Bone width={width} />
+                  <Bone width={props.of === 'feeds' ? (FEEDS[(index + 2) % FEEDS.length] ?? width) : width} />
                 </span>
                 {props.plain ? null : (
                   <span className="x-f">
@@ -56,7 +70,7 @@ export function Skeleton(props: SkeletonProps) {
         </div>
       )
     case 'text': {
-      const widths = props.lines === 1 ? ['45%'] : [...PROSE.slice(0, props.lines - 1), '62%']
+      const widths = proseWidths(props.lines)
       return (
         <span className="x-skeleton x-skeleton-text" aria-busy="true">
           {props.label ? <span className="visually-hidden">{props.label}</span> : null}
@@ -68,6 +82,13 @@ export function Skeleton(props: SkeletonProps) {
         </span>
       )
     }
+    case 'label':
+      return (
+        <span className="x-skeleton x-skeleton-line" aria-busy="true">
+          {props.label ? <span className="visually-hidden">{props.label}</span> : null}
+          <Bone width={LABEL_WIDTHS[props.of]} />
+        </span>
+      )
     case 'field':
       return <SelectField className="x-skeleton" options={[]} disabled aria-busy="true" aria-label={props.label} />
     case 'cadence':
@@ -79,6 +100,12 @@ export function Skeleton(props: SkeletonProps) {
         </div>
       )
   }
+}
+
+function proseWidths(lines: number): readonly string[] {
+  const start = lines % PROSE.length
+  const full = [...PROSE.slice(start), ...PROSE.slice(0, start)].slice(0, lines - 1)
+  return [...full, PROSE_ENDS[lines % PROSE_ENDS.length] ?? '45%']
 }
 
 function Bone({ width }: { readonly width: string }) {

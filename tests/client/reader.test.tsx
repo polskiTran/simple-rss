@@ -65,8 +65,7 @@ describe('Reader View', () => {
     pending.resolve()
     await screen.findByRole('button', { name: 'Retry' })
     expect(await screen.findByRole('heading', { name: 'Feed methods' })).toBeDefined()
-    expect(screen.getByText('Feed content for now')).toBeDefined()
-    expect(screen.getByText('2 min read, shortened')).toBeDefined()
+    expect(screen.getByText('Feed content for now, 2 min read, shortened')).toBeDefined()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(1)
 
     healed = true
