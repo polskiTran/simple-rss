@@ -1,14 +1,15 @@
 # Feeds list
 
-Feeds lists every Feed grouped by Rhythm; its action cell counts the Subscriptions and holds Add a Feed and Import. Each row is the Feed's name in its Rhythm colour, its site in grey, and its Feed Items over the last 30 days as a number.
+Feeds lists every Feed grouped by Rhythm under a Rhythm, Feed, Site and 30 days legend; its action cell counts the Subscriptions and holds Add a Feed and Import, and opens by itself when there are no Feeds. Each row is the Feed's name in its Rhythm colour, its site in grey, and its Feed Items over the last 30 days as a number.
 
 ## Sub-features
 
 - `feeds-rows` shows name, site and 30-day count. The site is one line, cut with an ellipsis.
 - `feeds-groups` groups by Rhythm under sticky labels, each group sorted by name.
-- `feeds-add` reads an address into a preview, lists a site's Declared Feeds to choose from, and subscribes.
+- `feeds-add` reads an address (Reading <host>) into a preview of the Rhythm, the last Feed Item and up to four titles, lists a site's Declared Feeds to choose from, and subscribes, opening the new Feed. A Feed already followed says Already among your Subscriptions; a refused address offers Retry.
 - `feeds-import` imports an OPML file and reports what it added.
-- `feeds-note` says Waiting for first check, polling until none waits, or why a Feed stopped answering, with Retry.
+- `feeds-note` says Waiting for first check, re-reading the list every 2 seconds for up to a minute, or why a Feed stopped answering, with Retry. A Retry that works says The Feed answered.
+- `feeds-empty` says No Feeds yet.
 
 ## How to get to it (user POV)
 
@@ -31,6 +32,6 @@ Preconditions:
 ## Gotchas
 
 - The mock answers no subscription write, so the sweep shows Add a Feed and Import idle only.
-- No spec covers Retry on a failing Feed. Check it by hand if you change it.
+- No spec covers Retry on a failing Feed, Import, or the polling limit. Check them by hand against a spec-booted service if you change them.
 - `northwind-industries-holdings.example.com` as a name is an address, so a break inside it is not a finding.
-- The 26-week Cadence squares are on an opened Feed, not on this list.
+- The 26-week Cadence squares are on an opened Feed, not on this list. See [Feed](./feed.md).
