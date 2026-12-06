@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
+import { lazy, type ReactNode, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
   type Digest,
   type DigestStart,
@@ -15,7 +15,7 @@ import { dayTitle } from '../day-names.js'
 import { holdsKeys } from '../editable.js'
 import { articleFailure, fetchArticleThroughDeadlines, STAGE_NOTES } from '../reader-article.js'
 import { READING_SOURCE_LABELS, READING_SOURCE_OPTIONS, resolvedReadingSource } from '../reading-source.js'
-import { type Origin, readerPath } from '../routing.js'
+import { locationAt, type Origin, readerPath } from '../routing.js'
 import { storedChoice, useStoredChoice } from '../stored-choice.js'
 import {
   Action,
@@ -35,10 +35,49 @@ import {
 import { useResource, valueInView } from '../use-resource.js'
 import { queueAround } from './firehose.js'
 
-const loadArticleMarkdown = () => import('../components/article-markdown.js')
+let articleMarkdown: typeof import('../components/article-markdown.js') | undefined
+
+async function loadArticleMarkdown() {
+  articleMarkdown ??= await import('../components/article-markdown.js')
+  return articleMarkdown
+}
+
+const INTENT_TO_READ = ['pointerover', 'focusin', 'pointerdown'] as const
+
+export function useArticleMarkdownOnIntent() {
+  useEffect(() => {
+    const intent = new AbortController()
+    const read = (event: Event) => {
+      const link = event.target instanceof Element ? event.target.closest('a[href]') : null
+      if (!(link instanceof HTMLAnchorElement) || locationAt(link.pathname).screen !== 'reader') return
+      intent.abort()
+      void loadArticleMarkdown()
+    }
+    for (const type of INTENT_TO_READ) document.addEventListener(type, read, { signal: intent.signal, passive: true })
+    return () => intent.abort()
+  }, [])
+}
+
 const ArticleMarkdown = lazy(async () => ({
   default: (await loadArticleMarkdown()).ArticleMarkdown,
 }))
+
+function ArticleBody({ markdown }: { readonly markdown: string }) {
+  if (articleMarkdown) {
+    return (
+      <div className="x-reader-body">
+        <articleMarkdown.ArticleMarkdown markdown={markdown} />
+      </div>
+    )
+  }
+  return (
+    <Suspense fallback={null}>
+      <div className="x-reader-body">
+        <ArticleMarkdown markdown={markdown} />
+      </div>
+    </Suspense>
+  )
+}
 
 const TEXT_SIZE = storedChoice('text-size', ['medium', 'small', 'large'])
 const TEXT_SIZE_LABELS = { small: 'Small', medium: 'Medium', large: 'Large' } as const satisfies Record<
@@ -51,24 +90,36 @@ const TEXT_SIZES = ['small', 'medium', 'large'] as const satisfies readonly (typ
 const QUEUE_LENGTH = 8
 const COPY_RESET_MS = 2_000
 
+export type ReaderGlimpse = Pick<
+  ReaderItem,
+  'feedItemId' | 'title' | 'feedId' | 'feedTitle' | 'date' | 'today' | 'displayTime' | 'summary'
+>
+
+type Entering = 'whole' | 'body'
+
 interface ReaderScreenProps {
   readonly feedItemId: number
+  readonly glimpse?: ReaderGlimpse | undefined
   readonly origin: Origin
   onBack(origin: Origin): void
   onStep(feedItemId: number): void
   onOpenFeed(feedId: number): void
 }
 
-export function ReaderScreen({ feedItemId, origin, onBack, onStep, onOpenFeed }: ReaderScreenProps) {
+export function ReaderScreen({ feedItemId, glimpse, origin, onBack, onStep, onOpenFeed }: ReaderScreenProps) {
   useEffect(() => {
     void loadArticleMarkdown()
   }, [])
   const [state, { retry, set }] = useResource(String(feedItemId), (signal) => fetchReaderItem(feedItemId, signal))
   const item = valueInView(state)
-  useScreenTitle(state.kind === 'loaded' ? state.value.title : undefined)
+  const glimpsed = glimpse?.feedItemId === feedItemId ? glimpse : undefined
+  useScreenTitle(state.kind === 'loaded' ? state.value.title : glimpsed?.title)
 
   if (!item) {
     const failed = state.kind === 'unavailable' || state.kind === 'unreachable'
+    if (glimpsed && !failed) {
+      return <GlimpsedReader glimpse={glimpsed} origin={origin} onBack={onBack} onOpenFeed={onOpenFeed} />
+    }
     return (
       <div className="x-reader x-grid" aria-busy={!failed}>
         <ActionCell name="Reader View" actions={[{ kind: 'action', label: 'Save', busy: true, onPress: () => {} }]} />
@@ -93,6 +144,7 @@ export function ReaderScreen({ feedItemId, origin, onBack, onStep, onOpenFeed }:
   return (
     <ReaderInDigest
       item={item}
+      glimpsed={glimpsed !== undefined}
       stepping={state.kind === 'loading' || item.feedItemId !== feedItemId}
       origin={origin}
       onBack={onBack}
@@ -103,13 +155,13 @@ export function ReaderScreen({ feedItemId, origin, onBack, onStep, onOpenFeed }:
   )
 }
 
-interface ReaderInDigestProps extends Omit<ReaderScreenProps, 'feedItemId'> {
+interface ReaderInDigestProps extends Omit<ReaderScreenProps, 'feedItemId' | 'glimpse'> {
   readonly item: ReaderItem
   readonly stepping: boolean
   onSaved(saved: boolean): void
 }
 
-function ReaderInDigest({ item, ...reader }: ReaderInDigestProps) {
+function ReaderInDigest({ item, glimpsed, ...reader }: ReaderInDigestProps & { readonly glimpsed: boolean }) {
   const [digestState] = useResource(`around ${item.date}`, (signal) => fetchDigest(daysAround(item), signal))
   const [entry, setEntry] = useState<number | undefined>(item.feedItemId)
   if (entry !== undefined && entry !== item.feedItemId) setEntry(undefined)
@@ -118,7 +170,7 @@ function ReaderInDigest({ item, ...reader }: ReaderInDigestProps) {
       key={item.feedItemId}
       item={item}
       around={valueInView(digestState)}
-      entering={entry === item.feedItemId}
+      entering={entry === item.feedItemId ? (glimpsed ? 'body' : 'whole') : undefined}
       {...reader}
     />
   )
@@ -146,7 +198,7 @@ function OpenReader({
   onStep,
   onOpenFeed,
   onSaved,
-}: ReaderInDigestProps & { readonly around: Digest | undefined; readonly entering: boolean }) {
+}: ReaderInDigestProps & { readonly around: Digest | undefined; readonly entering: Entering | undefined }) {
   const rhythmOf = useRhythmOf()
   const textSize = useStoredChoice(TEXT_SIZE)
   const [chosen, setChosen] = useState<ReadingSource>(item.readingSource)
@@ -193,7 +245,6 @@ function OpenReader({
     return () => document.removeEventListener('keydown', key)
   }, [])
 
-  const time = queue?.reading.displayTime
   const { discussionUrl, link } = item
   const links: CellAction[] = [
     ...(discussionUrl ? [{ kind: 'link', label: 'Discussion', href: discussionUrl } as const] : []),
@@ -208,7 +259,7 @@ function OpenReader({
     <article
       className="x-reader x-grid"
       aria-busy={stepping}
-      data-entering={entering ? '' : undefined}
+      data-entering={entering}
       data-text={textSize}
       data-arrived={arrived ? '' : undefined}
     >
@@ -243,23 +294,14 @@ function OpenReader({
         <div className="x-reader-group">
           <BackLink origin={origin} onBack={onBack} />
         </div>
-        <div className="x-reader-group">
-          <div>
-            <FeedLink feedId={item.feedId} title={item.feedTitle} rhythm={rhythmOf(item.feedId)} onOpen={onOpenFeed} />
-          </div>
-          <div className="x-grey">
-            {dayTitle(item.date, item.today)}
-            {time ? `, ${time}` : ''}
-          </div>
-          <div className="x-grey x-reader-held">
-            {shown ? (
-              <span className="x-reader-settle">
-                {shown.content.readingTimeMinutes} min read
-                {shown.source === 'feed-content' && shown.content.truncated ? ', shortened' : ''}
-              </span>
-            ) : null}
-          </div>
-        </div>
+        <ReaderAbout item={item} onOpenFeed={onOpenFeed}>
+          {shown ? (
+            <span className="x-reader-settle">
+              {shown.content.readingTimeMinutes} min read
+              {shown.source === 'feed-content' && shown.content.truncated ? ', shortened' : ''}
+            </span>
+          ) : null}
+        </ReaderAbout>
         {shown && shown.source !== source ? (
           <div className="x-reader-group">
             <div className="x-grey x-reader-settle">{READING_SOURCE_LABELS[shown.source]} for now</div>
@@ -271,20 +313,9 @@ function OpenReader({
       </div>
 
       <div className="x-reader-main">
-        <h1 className="x-reader-title">{item.title}</h1>
-        {item.summary ? (
-          <p className="x-reader-excerpt" data-whole={excerptIsAll ? '' : undefined}>
-            {item.summary}
-          </p>
-        ) : null}
+        <ReaderHeading item={item} whole={excerptIsAll} />
         <div ref={setArticle}>
-          {shown ? (
-            <Suspense fallback={null}>
-              <div key={shown.source} className="x-reader-body">
-                <ArticleMarkdown markdown={shown.content.markdown} />
-              </div>
-            </Suspense>
-          ) : null}
+          {shown ? <ArticleBody key={shown.source} markdown={shown.content.markdown} /> : null}
         </div>
         {sourceState.kind === 'loading' && source === 'original-webpage' ? (
           <p className="x-grey x-reader-waiting x-waiting">
@@ -324,6 +355,66 @@ function OpenReader({
         </RoutedLink>
       ) : null}
     </article>
+  )
+}
+
+function GlimpsedReader({
+  glimpse,
+  origin,
+  onBack,
+  onOpenFeed,
+}: Pick<ReaderScreenProps, 'origin' | 'onBack' | 'onOpenFeed'> & { readonly glimpse: ReaderGlimpse }) {
+  const textSize = useStoredChoice(TEXT_SIZE)
+  return (
+    <article className="x-reader x-grid" aria-busy data-entering="whole" data-text={textSize}>
+      <ActionCell name="Reader View" actions={[{ kind: 'action', label: 'Save', busy: true, onPress: () => {} }]} />
+      <div className="x-reader-label">
+        <div className="x-reader-group">
+          <BackLink origin={origin} onBack={onBack} />
+        </div>
+        <ReaderAbout item={glimpse} onOpenFeed={onOpenFeed} />
+      </div>
+      <div className="x-reader-main">
+        <ReaderHeading item={glimpse} whole={false} />
+      </div>
+    </article>
+  )
+}
+
+function ReaderAbout({
+  item,
+  onOpenFeed,
+  children,
+}: {
+  readonly item: ReaderGlimpse
+  onOpenFeed(feedId: number): void
+  readonly children?: ReactNode
+}) {
+  const rhythmOf = useRhythmOf()
+  return (
+    <div className="x-reader-group">
+      <div>
+        <FeedLink feedId={item.feedId} title={item.feedTitle} rhythm={rhythmOf(item.feedId)} onOpen={onOpenFeed} />
+      </div>
+      <div className="x-grey">
+        {dayTitle(item.date, item.today)}
+        {item.displayTime ? `, ${item.displayTime}` : ''}
+      </div>
+      <div className="x-grey x-reader-held">{children}</div>
+    </div>
+  )
+}
+
+function ReaderHeading({ item, whole }: { readonly item: ReaderGlimpse; readonly whole: boolean }) {
+  return (
+    <>
+      <h1 className="x-reader-title">{item.title}</h1>
+      {item.summary ? (
+        <p className="x-reader-excerpt" data-whole={whole ? '' : undefined}>
+          {item.summary}
+        </p>
+      ) : null}
+    </>
   )
 }
 

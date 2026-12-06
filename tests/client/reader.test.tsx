@@ -3,7 +3,17 @@ import { userEvent } from '@testing-library/user-event'
 import { afterEach, beforeAll, describe, expect, it, vi } from 'vitest'
 import { App } from '../../src/client/app.js'
 import type { ReaderArticle } from '../../src/shared/api.js'
-import { digest, digestGroup, digestItem, readerArticle, readerItem } from './fixtures.js'
+import {
+  digest,
+  digestGroup,
+  digestItem,
+  feedDetail,
+  feedItems,
+  library,
+  readerArticle,
+  readerItem,
+  searchResult,
+} from './fixtures.js'
 import { stubApi, type StubbedApi } from './stub-api.js'
 import { chooseInCell, openCell } from './cell.js'
 
@@ -149,7 +159,7 @@ describe('Reader View', () => {
 
     expect(await screen.findByRole('heading', { level: 1, name: 'First light' })).toBeDefined()
     expect(screen.getByRole('link', { name: 'Field Notes' }).getAttribute('href')).toBe('/feeds/1')
-    expect(screen.getByText('Today')).toBeDefined()
+    expect(screen.getByText('Today, 07:15')).toBeDefined()
     await screen.findByText('4 min read')
 
     const original = screen.getByRole('link', { name: 'Open the Original webpage', hidden: true })
@@ -364,6 +374,62 @@ describe('Reader View', () => {
     expect(window.location.pathname).toBe('/reader/4')
     expect(screen.queryByText('Next')).toBeNull()
   })
+
+  it.each([
+    [
+      'the Digest',
+      '/digest',
+      (api: StubbedApi) =>
+        api.on('GET /api/digest', {
+          body: digest({ groups: [digestGroup({ items: [digestItem({ summary: ITEM.summary })] })] }),
+        }),
+    ],
+    ['the Library', '/saved', (api: StubbedApi) => api.on('GET /api/library', { body: library() })],
+    [
+      'a Feed',
+      '/feeds/1',
+      (api: StubbedApi) =>
+        api
+          .on('GET /api/feeds/1', { body: feedDetail({ cadence: [{ date: ITEM.date, count: 1 }] }) })
+          .on('GET /api/feeds/1/items', { body: feedItems() }),
+    ],
+    [
+      'Search',
+      '/search?q=light',
+      (api: StubbedApi) =>
+        api.on('GET /api/search?q=light', {
+          body: { scope: 'everywhere', today: ITEM.today, subscriptions: [], results: [searchResult()] },
+        }),
+    ],
+  ])(
+    'opens from %s on the row it was chosen from, then fades in only what the Feed Item adds',
+    async (_, path, list) => {
+      const answer = Promise.withResolvers<void>()
+      list(reading()).on('GET /api/items/3', async () => {
+        await answer.promise
+        return { body: ITEM }
+      })
+      window.history.replaceState(null, '', path)
+      render(<App />)
+      const user = userEvent.setup()
+
+      await user.click(await screen.findByRole('link', { name: 'First light' }))
+
+      const glimpsed = screen.getByRole('heading', { level: 1, name: 'First light' }).closest('article')
+      expect(glimpsed?.getAttribute('aria-busy')).toBe('true')
+      expect(glimpsed?.dataset.entering).toBe('whole')
+      expect(within(glimpsed ?? document.body).getByText('Today, 07:15')).toBeDefined()
+      expect(within(glimpsed ?? document.body).getByText(ITEM.summary ?? '')).toBeDefined()
+      expect(screen.queryByText('Opening the Feed Item')).toBeNull()
+
+      answer.resolve()
+      await screen.findByRole('link', { name: /Evening notes/ })
+      const landed = screen.getByRole('heading', { level: 1, name: 'First light' }).closest('article')
+      expect(landed?.getAttribute('aria-busy')).toBe('false')
+      expect(landed?.dataset.entering).toBe('body')
+    },
+  )
+
   it('fades the opened Feed Item in, and keeps it on screen, marked busy, until a step answers', async () => {
     const answer = Promise.withResolvers<void>()
     reading()

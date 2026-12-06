@@ -19,6 +19,7 @@ import {
   useRhythmOf,
 } from '../ui/index.js'
 import { usePagedResource, valueInView } from '../use-resource.js'
+import type { ReaderGlimpse } from './reader-screen.js'
 
 const ORDERS = [
   { value: 'newest', label: 'Newest saved' },
@@ -29,7 +30,7 @@ const orderSchema = z.enum(['newest', 'oldest', 'feed'])
 type Order = z.infer<typeof orderSchema>
 
 interface LibraryScreenProps {
-  onOpenItem(feedItemId: number): void
+  onOpenItem(feedItemId: number, glimpse: ReaderGlimpse): void
   onOpenFeed(feedId: number): void
 }
 
@@ -120,7 +121,7 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
                     unsaved={!saved}
                     feed={byFeed ? undefined : feedName(item)}
                     time={relativeDay(item.savedDate, library.today) ?? shortDate(item.savedDate, library.today)}
-                    onOpen={onOpenItem}
+                    onOpen={() => onOpenItem(item.feedItemId, { ...item, today: library.today })}
                     onSaved={mark}
                   />
                 )

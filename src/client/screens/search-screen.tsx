@@ -27,6 +27,7 @@ import {
   withSaved,
 } from '../ui/index.js'
 import { useResource, valueInView } from '../use-resource.js'
+import type { ReaderGlimpse } from './reader-screen.js'
 
 const SCOPE_LABELS = {
   everywhere: 'Everywhere',
@@ -42,7 +43,7 @@ interface SearchScreenProps {
   readonly originScope: SearchScope
   onScope(scope: SearchScope): void
   onSort(sort: SearchSort): void
-  onOpenItem(feedItemId: number): void
+  onOpenItem(feedItemId: number, glimpse: ReaderGlimpse): void
   onOpenFeed(feedId: number): void
 }
 
@@ -184,7 +185,7 @@ function FeedMatches({
   readonly rhythm: Rhythm
   readonly narrowed: boolean
   onNarrow(): void
-  onOpenItem(feedItemId: number): void
+  onOpenItem(feedItemId: number, glimpse: ReaderGlimpse): void
   onOpenFeed(feedId: number): void
   onSaved(feedItemId: number, saved: boolean): void
 }) {
@@ -214,7 +215,7 @@ function FeedMatches({
           title={marked(result.title)}
           snippet={result.snippet ? marked(result.snippet) : undefined}
           time={dayAndTime(result.date, result.displayTime, today)}
-          onOpen={onOpenItem}
+          onOpen={() => onOpenItem(result.feedItemId, { ...result, title: result.title.text, today })}
           onSaved={onSaved}
         />
       ))}

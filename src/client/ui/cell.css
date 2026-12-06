@@ -49,6 +49,8 @@
 .x-cell-gel {
   position: absolute;
   display: block;
+  width: 0;
+  height: 0;
   pointer-events: none;
 }
 

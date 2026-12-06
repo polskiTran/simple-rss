@@ -7,6 +7,7 @@ import type { SignImageUrl } from '../images/image-url-signature.js'
 import { applyReaderMarkdownPolicy } from '../markdown/markdown-policy.js'
 import { readingTimeMinutes } from '../markdown/reading-time.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
+import { displayTimeOf } from '../persistence/feed-item-chronology.js'
 import type { InstallationSettingsStore } from '../persistence/installation-settings.js'
 import { LISTED_ITEM_COLUMNS, listedItemOf } from '../persistence/listed-item.js'
 import { effectiveFeedTitle, feedItems, feeds, subscriptions } from '../persistence/schema.js'
@@ -62,6 +63,7 @@ export class ReaderItems {
       link: row.link,
       discussionUrl: row.discussionUrl,
       date: dateKey(new Date(row.chronologyAt), timezone),
+      displayTime: displayTimeOf(row, timezone),
       today: dateKey(this.#clock.now(), timezone),
       summary: row.summary,
       feedContent: row.feedContentMarkdown

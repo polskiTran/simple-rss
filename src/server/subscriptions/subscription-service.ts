@@ -276,7 +276,7 @@ export class SubscriptionService {
     const { rows, nextFrom } = wholeDayPage(
       (conditions, limit) => {
         const query = this.#db
-          .select({ ...LISTED_ITEM_COLUMNS, link: feedItems.link })
+          .select({ ...LISTED_ITEM_COLUMNS, link: feedItems.link, summary: feedItems.summary })
           .from(feedItems)
           .where(and(eq(feedItems.feedId, feedId), ...conditions))
           .orderBy(desc(feedItems.chronologyAt), desc(feedItems.id))
@@ -291,6 +291,7 @@ export class SubscriptionService {
         link: row.link,
         date: dayOf(row.chronologyAt),
         displayTime: displayTimeOf(row, timezone),
+        summary: row.summary,
       })),
       nextFrom,
     }

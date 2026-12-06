@@ -2,6 +2,7 @@ import { use, useEffect, useLayoutEffect, useRef } from 'react'
 import {
   type DateKey,
   dateKeySchema,
+  type Digest,
   type DigestGroup,
   type DigestItem,
   digestParamsOf,
@@ -44,11 +45,12 @@ import {
   useFold,
 } from './digest-layouts.js'
 import { FIREHOSE_TREATMENT, type FirehoseTreatment, splitDay, timeSpan } from './firehose.js'
+import type { ReaderGlimpse } from './reader-screen.js'
 
 interface DigestScreenProps {
   readonly start: DigestStart
   onStart(start: DigestStart): void
-  onOpenItem(feedItemId: number): void
+  onOpenItem(feedItemId: number, glimpse: ReaderGlimpse | undefined): void
   onOpenFeed(feedId: number): void
   onShowFeeds(): void
 }
@@ -76,7 +78,7 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
   const days = valueInView(calendar)
   const today = digest?.today ?? days?.today
   const actions: RowActions = {
-    onOpenItem,
+    onOpenItem: (feedItemId) => onOpenItem(feedItemId, glimpseIn(digest, feedItemId)),
     onOpenFeed,
     onSaved: (feedItemId, saved) =>
       set((current) => ({
@@ -335,4 +337,12 @@ function Fold({
       ) : null}
     </div>
   )
+}
+
+function glimpseIn(digest: Digest | undefined, feedItemId: number): ReaderGlimpse | undefined {
+  for (const { date, items } of digest?.groups ?? []) {
+    const item = items.find((candidate) => candidate.feedItemId === feedItemId)
+    if (item && digest) return { ...item, date, today: digest.today }
+  }
+  return undefined
 }

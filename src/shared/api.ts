@@ -344,6 +344,7 @@ const feedItemRowSchema = z.object({
   firstSeenAt: z.string(),
   date: dateKeySchema,
   displayTime: z.string().nullable(),
+  summary: z.string().nullable(),
   saved: z.boolean(),
 })
 export type FeedItemRow = z.infer<typeof feedItemRowSchema>
@@ -427,6 +428,9 @@ const libraryItemSchema = z.object({
   link: z.string().nullable(),
   publishedAt: z.string().nullable(),
   firstSeenAt: z.string(),
+  date: dateKeySchema,
+  displayTime: z.string().nullable(),
+  summary: z.string().nullable(),
   savedAt: z.string(),
   savedDate: dateKeySchema,
 })
@@ -552,6 +556,7 @@ const searchResultSchema = z.object({
   firstSeenAt: z.string(),
   date: dateKeySchema,
   displayTime: z.string().nullable(),
+  summary: z.string().nullable(),
   saved: z.boolean(),
   snippet: markedTextSchema.nullable(),
 })
@@ -617,6 +622,7 @@ export const readerItemSchema = z.object({
   publishedAt: z.string().nullable(),
   firstSeenAt: z.string(),
   date: dateKeySchema,
+  displayTime: z.string().nullable(),
   today: dateKeySchema,
   summary: z.string().nullable(),
   saved: z.boolean(),

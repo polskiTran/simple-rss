@@ -1,5 +1,15 @@
 import { describe, expect, it, vi } from 'vitest'
-import { apiErrorSchema, READER_CACHE_SECONDS, readerArticleSchema, readerItemSchema } from '../../../src/shared/api.js'
+import {
+  apiErrorSchema,
+  digestSchema,
+  feedDetailSchema,
+  feedItemsSchema,
+  librarySchema,
+  READER_CACHE_SECONDS,
+  readerArticleSchema,
+  readerItemSchema,
+  searchResultsSchema,
+} from '../../../src/shared/api.js'
 import { claimedDevice, type Device } from '../../support/device.js'
 import { startTestService, type TestService } from '../../support/service-harness.js'
 import { cancelledExtractions, queuedExtractions, ReaderWorkerFixtures } from '../../support/reader-worker-fixtures.js'
@@ -132,6 +142,45 @@ describe('the Reader item', () => {
     await user.put(`/api/library/${feedItemId}`)
     const saved = readerItemSchema.parse(await (await user.get(`/api/items/${feedItemId}`)).json())
     expect(saved.saved).toBe(true)
+  })
+
+  it('lists the Feed Item in the Digest, the Library, its Feed and Search with the head the Reader shows', async () => {
+    const service = await startTestService()
+    const { user, feedItemId } = await readingSetup(service)
+    await user.put(`/api/library/${feedItemId}`)
+    const reader = readerItemSchema.parse(await (await user.get(`/api/items/${feedItemId}`)).json())
+    const head = {
+      title: reader.title,
+      feedId: reader.feedId,
+      feedTitle: reader.feedTitle,
+      date: reader.date,
+      displayTime: reader.displayTime,
+      summary: reader.summary,
+    }
+    expect(head.displayTime).toBeTruthy()
+    expect(head.summary).toBeTruthy()
+
+    const digest = digestSchema.parse(await (await user.get('/api/digest')).json())
+    const inDigest = digest.groups.flatMap(({ date, items }) => items.map((item) => ({ ...item, date })))
+    expect(inDigest.find((item) => item.feedItemId === feedItemId)).toMatchObject(head)
+
+    const library = librarySchema.parse(await (await user.get('/api/library')).json())
+    expect(library.items.find((item) => item.feedItemId === feedItemId)).toMatchObject(head)
+
+    const feed = feedDetailSchema.parse(await (await user.get(`/api/feeds/${reader.feedId}`)).json())
+    const feedItems = feedItemsSchema.parse(await (await user.get(`/api/feeds/${reader.feedId}/items`)).json())
+    const { title, date, displayTime, summary } = head
+    expect(feed.title).toBe(head.feedTitle)
+    expect(feedItems.items.find((item) => item.feedItemId === feedItemId)).toMatchObject({
+      title,
+      date,
+      displayTime,
+      summary,
+    })
+
+    const found = searchResultsSchema.parse(await (await user.get('/api/search?q=light')).json())
+    const hit = 'results' in found ? found.results.find((result) => result.feedItemId === feedItemId) : undefined
+    expect({ ...hit, title: hit?.title.text }).toMatchObject(head)
   })
 
   it('opens a saved Feed Item after its Feed is unsubscribed, under the title the Feed reports', async () => {

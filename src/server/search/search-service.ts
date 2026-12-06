@@ -113,6 +113,7 @@ export class SearchService {
         ...LISTED_ITEM_COLUMNS,
         feedId: feeds.id,
         feedTitle: effectiveFeedTitle,
+        summary: feedItems.summary,
         markedTitle: sql<string | null>`highlight(${feedItemSearch}, ${TITLE_COLUMN}, ${MATCH_OPENS}, ${MATCH_CLOSES})`,
         summarySnippet: sql<
           string | null
@@ -147,6 +148,7 @@ export class SearchService {
       feedTitle: row.feedTitle,
       date: dayOf(row.chronologyAt),
       displayTime: displayTimeOf(row, timezone),
+      summary: row.summary,
       snippet:
         row.summaryMatchQuality < 0 && row.summarySnippet !== null
           ? markedTextOf(row.markedSummarySnippet, row.summarySnippet)

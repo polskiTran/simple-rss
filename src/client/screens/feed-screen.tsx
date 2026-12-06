@@ -49,12 +49,13 @@ import {
   withSaved,
 } from '../ui/index.js'
 import { usePagedResource, useResource, valueInView } from '../use-resource.js'
+import type { ReaderGlimpse } from './reader-screen.js'
 
 interface FeedScreenProps {
   readonly feedId: number
   readonly origin: Origin
   onBack(origin: Origin): void
-  onOpenItem(feedItemId: number): void
+  onOpenItem(feedItemId: number, glimpse: ReaderGlimpse): void
   onRenamed(): void
   onUnsubscribed(): void
 }
@@ -292,7 +293,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
                 <ItemRow
                   key={item.feedItemId}
                   item={item}
-                  onOpen={onOpenItem}
+                  onOpen={() => onOpenItem(item.feedItemId, { ...item, feedId, feedTitle: detail.title, today })}
                   onSaved={(feedItemId, saved) =>
                     pages.set((current) => ({ ...current, items: withSaved(current.items, feedItemId, saved) }))
                   }

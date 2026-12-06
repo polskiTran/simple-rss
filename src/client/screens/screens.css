@@ -217,7 +217,9 @@
 .x-reader {
   --x-read: 1.0625rem;
   --x-read-leading: 1.75rem;
+  grid-template-rows: 1fr auto;
   align-items: start;
+  min-height: calc(100dvh - var(--x-line) - var(--x-unit) * 4);
 
   &[data-text='small'] {
     --x-read: 0.9375rem;
@@ -292,7 +294,7 @@
   }
 }
 
-.x-reader[data-entering] :is(.x-reader-title, .x-reader-excerpt),
+.x-reader[data-entering='whole'] :is(.x-reader-title, .x-reader-excerpt),
 .x-reader:is([data-entering], [data-arrived]) .x-reader-body {
   transition:
     opacity var(--duration-enter) var(--ease-out),
@@ -322,8 +324,9 @@
   min-height: calc(var(--x-line) + var(--x-half));
 }
 
-.x-reader[data-entering] :is(.x-reader-group:not(:first-child), .x-reader-outline, .x-reader-next),
-.x-reader[data-arrived] :is(.x-reader-settle, .x-reader-outline) {
+.x-reader[data-entering='whole'] .x-reader-group:not(:first-child),
+.x-reader[data-entering] :is(.x-reader-outline, .x-reader-next),
+.x-reader:is([data-entering='body'], [data-arrived]) :is(.x-reader-settle, .x-reader-outline) {
   transition: opacity var(--duration-enter) var(--ease-out);
 
   @starting-style {
@@ -332,7 +335,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .x-reader[data-entering] :is(.x-reader-title, .x-reader-excerpt),
+  .x-reader[data-entering='whole'] :is(.x-reader-title, .x-reader-excerpt),
   .x-reader:is([data-entering], [data-arrived]) .x-reader-body {
     transition-property: opacity;
 
@@ -926,6 +929,10 @@
 
   .x-reader-group:is(:has(> .x-back), .x-reader-progress) {
     display: none;
+  }
+
+  .x-reader {
+    grid-template-rows: auto 1fr auto;
   }
 
   .x-reader-main {

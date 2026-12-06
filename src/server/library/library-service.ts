@@ -9,6 +9,7 @@ import {
 } from '../../shared/api.js'
 import type { Clock } from '../clock.js'
 import { dateKey } from '../calendar.js'
+import { displayTimeOf } from '../persistence/feed-item-chronology.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
 import type { InstallationSettingsStore } from '../persistence/installation-settings.js'
 import { effectiveFeedTitle, feedItems, feeds, libraryItems, subscriptions } from '../persistence/schema.js'
@@ -62,6 +63,8 @@ export class LibraryService {
         link: feedItems.link,
         publishedAt: feedItems.publishedAt,
         firstSeenAt: feedItems.firstSeenAt,
+        chronologyAt: feedItems.chronologyAt,
+        summary: feedItems.summary,
         savedAt: libraryItems.savedAt,
         subscribedFeedId: subscriptions.feedId,
       })
@@ -92,6 +95,9 @@ export class LibraryService {
       link: row.link,
       publishedAt: row.publishedAt,
       firstSeenAt: row.firstSeenAt,
+      date: dateKey(new Date(row.chronologyAt), timezone),
+      displayTime: displayTimeOf(row, timezone),
+      summary: row.summary,
       savedAt: row.savedAt,
       savedDate: dateKey(new Date(row.savedAt), timezone),
     }))

@@ -29,7 +29,7 @@ import { DigestScreen } from './digest-screen.js'
 import { FeedScreen } from './feed-screen.js'
 import { FeedsScreen } from './feeds-screen.js'
 import { LibraryScreen } from './library-screen.js'
-import { ReaderScreen } from './reader-screen.js'
+import { type ReaderGlimpse, ReaderScreen, useArticleMarkdownOnIntent } from './reader-screen.js'
 import { SearchScreen } from './search-screen.js'
 import { SettingsScreen } from './settings-screen.js'
 
@@ -47,11 +47,18 @@ export function Shell({ navigation, onAccessChanged }: ShellProps) {
     [list, settled],
   )
 
+  useArticleMarkdownOnIntent()
+
   const page = useRef<HTMLElement>(null)
   useArrival(navigation.arrival, page)
   const [saveFailure, setSaveFailure] = useState<string>()
 
-  const screen = screenFor(navigation, { onSubscriptionsChanged: reloadSubscriptions, onAccessChanged })
+  const [glimpse, setGlimpse] = useState<ReaderGlimpse>()
+  const screen = screenFor(navigation, glimpse, {
+    onSubscriptionsChanged: reloadSubscriptions,
+    onAccessChanged,
+    onGlimpse: setGlimpse,
+  })
 
   return (
     <SubscriptionsContext value={{ list, rhythms }}>
@@ -78,29 +85,29 @@ export function Shell({ navigation, onAccessChanged }: ShellProps) {
 interface ShellActions {
   onSubscriptionsChanged(): void
   onAccessChanged(status: AuthStatus): void
+  onGlimpse(glimpse: ReaderGlimpse | undefined): void
 }
 
-function screenFor(navigation: Navigation, actions: ShellActions): ReactNode {
+function screenFor(navigation: Navigation, glimpse: ReaderGlimpse | undefined, actions: ShellActions): ReactNode {
   const { location } = navigation
   const here = originOf(location)
+  const openReader = (feedItemId: number, glimpseOfRow: ReaderGlimpse | undefined) => {
+    actions.onGlimpse(glimpseOfRow)
+    navigation.openReader(feedItemId, here)
+  }
   switch (location.screen) {
     case 'digest':
       return (
         <DigestScreen
           start={location.start}
           onStart={navigation.showDigest}
-          onOpenItem={(feedItemId) => navigation.openReader(feedItemId, here)}
+          onOpenItem={openReader}
           onOpenFeed={(feedId) => navigation.openFeed(feedId, here)}
           onShowFeeds={() => navigation.navigate('feeds')}
         />
       )
     case 'saved':
-      return (
-        <LibraryScreen
-          onOpenItem={(feedItemId) => navigation.openReader(feedItemId, here)}
-          onOpenFeed={(feedId) => navigation.openFeed(feedId, here)}
-        />
-      )
+      return <LibraryScreen onOpenItem={openReader} onOpenFeed={(feedId) => navigation.openFeed(feedId, here)} />
     case 'feeds':
       return (
         <FeedsScreen
@@ -119,7 +126,7 @@ function screenFor(navigation: Navigation, actions: ShellActions): ReactNode {
           feedId={location.feedId}
           origin={location.origin}
           onBack={navigation.returnTo}
-          onOpenItem={(feedItemId) => navigation.openReader(feedItemId, here)}
+          onOpenItem={openReader}
           onRenamed={actions.onSubscriptionsChanged}
           onUnsubscribed={() => {
             actions.onSubscriptionsChanged()
@@ -131,6 +138,7 @@ function screenFor(navigation: Navigation, actions: ShellActions): ReactNode {
       return (
         <ReaderScreen
           feedItemId={location.feedItemId}
+          glimpse={glimpse}
           origin={location.origin}
           onBack={navigation.returnTo}
           onStep={navigation.stepReader}
@@ -148,7 +156,7 @@ function screenFor(navigation: Navigation, actions: ShellActions): ReactNode {
           originScope={location.origin ? scopeOf(locationAt(location.origin.path)) : { kind: 'everywhere' }}
           onScope={navigation.searchIn}
           onSort={navigation.sortSearch}
-          onOpenItem={(feedItemId) => navigation.openReader(feedItemId, here)}
+          onOpenItem={openReader}
           onOpenFeed={(feedId) => navigation.openFeed(feedId, here)}
         />
       )

@@ -250,13 +250,17 @@ the day and time, and reading time; the Reading Source shown for now, when it
 is not the one chosen; and how far read, which updates as the page grows. The
 action cell holds Save, the Discussion, Open the Original webpage and Copy link
 (Copied for two seconds), then the Reading Source and Text size as choices.
-The reading time keeps its line while the body loads, so nothing below it
-moves when the body arrives. The title, the summary as an excerpt in grey
+The day and time come with the Feed Item, and the reading time keeps its
+line while the body loads, so nothing in the label moves when the body
+arrives. The title, the summary as an excerpt in grey
 (three lines, or whole when no body could be read) and the body in the main
 columns, at most 66ch. Opening the Reader View shows the way back at once;
-when the Feed Item arrives, the title, excerpt and body fade in over 240ms,
-rising 6px, and the rest of the label, the outline and Next fade with them
-(only the fade under reduced motion). A body that arrives later, from the
+the title, excerpt and body fade in over 240ms, rising 6px, and the rest of
+the label, the outline and Next fade with them (only the fade under reduced
+motion). Opened from a row in the Digest, the Library, a Feed or Search, the
+title, excerpt, Feed, day and time fade in at once from that row, and when the Feed Item arrives only
+the body, reading time, outline and Next fade in; nothing already on screen
+moves or fades again. A body that arrives later, from the
 Original webpage, fades in the same way with its reading time and outline.
 On a phone the label drops the way back and how far read: the system's back
 gesture leaves the screen, and the label scrolls away before progress would
@@ -267,8 +271,8 @@ its place throughout, so `j` and `k` never replay a fade. A waiting note shows
 only after 400ms. With three or more headings, an outline on the right follows
 the reading position, the current heading in ink at weight 500; when the
 outline is taller than the screen it scrolls with a visible scrollbar. Next is
-pinned to the bottom edge in the Digest's
-columns, and under keyboard focus it takes the tone and underlines its title.
+pinned to the bottom edge in the Digest's columns from the frame it appears,
+however short the body or before it arrives, and under keyboard focus it takes the tone and underlines its title.
 Next and `j` follow the Digest's folding: from a quiet Feed they skip
 the Firehose, from a Firehose Feed they stay inside it; `k` steps back and
 Escape returns. From 761px to 1024px the label takes three columns and the
