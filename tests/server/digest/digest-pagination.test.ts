@@ -60,6 +60,19 @@ describe('the Digest in pages', () => {
     expect(rest.nextFrom).toBeNull()
   })
 
+  it('stops at the fiftieth item when each day holds one', async () => {
+    const days = Array.from({ length: 55 }, (_, index) => {
+      const date = new Date(Date.UTC(2026, 7, 8) - index * 86_400_000).toISOString().slice(0, 10)
+      return { date, entry: item(`day-${index}`, `day-${index}`, `${date}T06:00:00.000Z`) }
+    })
+    const { user } = await subscribed(...days.map(({ entry }) => entry))
+
+    const first = digestSchema.parse(await (await user.get('/api/digest')).json())
+
+    expect(first.groups).toHaveLength(50)
+    expect(first.nextFrom).toBe(days[50]?.date)
+  })
+
   it('serves a busy day whole, however far past fifty it runs', async () => {
     const { user } = await subscribed(
       ...minuteItems('2026-08-08', 'today', 55),

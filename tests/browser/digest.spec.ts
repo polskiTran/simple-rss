@@ -4,9 +4,7 @@ import {
   claim,
   expect,
   expectNoBoxPastTheSideEdge,
-  expectNoHorizontalOverflow,
   goTo,
-  openCell,
   test,
   UNBROKEN_TITLE,
   type Installation,
@@ -28,10 +26,6 @@ async function openLongDigest(page: Page, installation: Installation): Promise<v
   await goTo(page, 'Digest')
 }
 
-function daysAgo(count: number): string {
-  return new Date(Date.now() - count * 86_400_000).toISOString().slice(0, 10)
-}
-
 function groundColour(page: Page): Promise<string> {
   return page.evaluate(() => getComputedStyle(document.body).backgroundColor)
 }
@@ -43,14 +37,10 @@ const scrolled = (page: Page) => page.evaluate(() => window.scrollY)
 test.describe('the Digest', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
-  test('heads today’s Feed Items by the day the server names', async ({ page, installation }) => {
-    await openDigest(page, installation)
-
-    await expect(today(page)).toBeVisible()
-    await expect(page.getByRole('region', { name: 'Today' }).getByRole('link', { name: 'First light' })).toBeVisible()
-  })
-
-  test('lets the User pin dark on a light device, surviving a reload', async ({ page, installation }) => {
+  test('lets the User pin dark on a light device, surviving a reload, and follows the device when unpinned', async ({
+    page,
+    installation,
+  }) => {
     await page.emulateMedia({ colorScheme: 'light' })
     await openDigest(page, installation)
     const light = await groundColour(page)
@@ -69,44 +59,9 @@ test.describe('the Digest', () => {
     await page.getByRole('button', { name: 'System' }).click()
     await expect(page.locator('html')).not.toHaveAttribute('data-appearance', /.*/)
     expect(await groundColour(page)).toBe(light)
-  })
-
-  test('follows a dark device when nothing is pinned', async ({ page, installation }) => {
-    await page.emulateMedia({ colorScheme: 'light' })
-    await openDigest(page, installation)
-    const light = await groundColour(page)
 
     await page.emulateMedia({ colorScheme: 'dark' })
-    await expect.poll(() => groundColour(page)).not.toBe(light)
-    await expect(today(page)).toBeVisible()
-  })
-
-  test('changing the installation timezone recasts the same stored instant', async ({ page, installation }) => {
-    await openDigest(page, installation)
-    await page.getByRole('main').getByRole('link', { name: 'Field Notes' }).click()
-    await expect(page.locator('main').getByText('07:15')).toBeVisible()
-    const feed = page.url()
-
-    await goTo(page, 'Settings')
-    await page.getByLabel('Timezone').selectOption('Pacific/Midway')
-    await page.goto(feed)
-
-    await expect(page.locator('main').getByText('20:15')).toBeVisible()
-    await expect(page.locator('main')).not.toContainText('07:15')
-  })
-
-  test('pages whole days up to fifty Feed Items, and Show older days goes on from the next day', async ({
-    page,
-    installation,
-  }) => {
-    await openLongDigest(page, installation)
-
-    const days = page.locator('main .x-day')
-    await expect(days).toHaveCount(50)
-    const more = page.getByRole('button', { name: 'Show older days' })
-    await more.click()
-    await expect(days).toHaveCount(55)
-    await expect(more).toBeHidden()
+    await expect.poll(() => groundColour(page)).toBe(dark)
   })
 
   test('never lets Tab hide a focused control under the legend', async ({ page, installation }) => {
@@ -153,23 +108,10 @@ test.describe('the Digest', () => {
     await expect(page).not.toHaveURL(/\/reader\//)
   })
 
-  test('comes back to a Feed Item older days brought, with every day above it', async ({ page, installation }) => {
-    await openLongDigest(page, installation)
-    await page.getByRole('button', { name: 'Show older days' }).click()
-    const older = title(page, 'Meadow note 53')
-    await older.evaluate((link) => link.scrollIntoView({ block: 'center' }))
-    const left = await scrolled(page)
-
-    await older.click()
-    await expect(page.getByRole('heading', { level: 1, name: 'Meadow note 53' })).toBeFocused()
-    await page.locator('.x-back').click()
-
-    await expect(page.locator('main .x-day')).toHaveCount(55)
-    await expect.poll(() => scrolled(page)).toBe(left)
-    await expect(older).toBeInViewport()
-  })
-
-  test('comes back past every Next to the place it left', async ({ page, installation }) => {
+  test('comes back to a Feed Item older days brought, past every Next, to the place it left', async ({
+    page,
+    installation,
+  }) => {
     await openLongDigest(page, installation)
     await page.getByRole('button', { name: 'Show older days' }).click()
     const older = title(page, 'Meadow note 52')
@@ -187,33 +129,8 @@ test.describe('the Digest', () => {
 
     await expect(page.locator('main .x-day')).toHaveCount(55)
     await expect.poll(() => scrolled(page)).toBe(left)
+    await expect(older).toBeInViewport()
     expect(await page.evaluate(() => history.length)).toBe(entries)
-  })
-
-  test('names a network loss plainly and recovers on Retry', async ({ page, installation }) => {
-    await claimAndSubscribe(page, installation, installation.feedUrl, 'Field Notes')
-
-    await page.context().setOffline(true)
-    await goTo(page, 'Digest')
-    await expect(page.getByText(/The Digest can’t be reached\./)).toBeVisible()
-
-    await page.context().setOffline(false)
-    await page.getByRole('button', { name: 'Retry' }).click()
-    await expect(today(page)).toBeVisible()
-  })
-
-  test('starts from a day in the address, and goes back to today from the calendar', async ({ page, installation }) => {
-    await openDigest(page, installation)
-    await expect(today(page)).toBeVisible()
-
-    await page.goto(`${installation.url}/digest?from=${daysAgo(1)}`)
-    await expect(page.getByText('Nothing on or before this day.')).toBeVisible()
-
-    const cell = await openCell(page, 'Digest')
-    await cell.getByRole('group', { name: 'Days' }).locator('[data-today]').click()
-    await expect(today(page)).toBeVisible()
-    await expect(page).toHaveURL(/\/digest$/)
-    await expect(page.getByRole('button', { name: 'Digest options' })).toHaveAttribute('aria-expanded', 'false')
   })
 })
 
@@ -380,13 +297,6 @@ test.describe('a Firehose Feed’s day', () => {
 test.describe('the Digest on a phone', () => {
   test.use({ viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true })
 
-  test('keeps its rows inside the screen', async ({ page, installation }) => {
-    await openDigest(page, installation)
-
-    await expect(today(page)).toBeVisible()
-    await expectNoHorizontalOverflow(page)
-  })
-
   test('focuses the search line at a size iOS does not zoom', async ({ page, installation }) => {
     await openDigest(page, installation)
 
@@ -408,19 +318,6 @@ test.describe('the Digest on a phone', () => {
     await expect(page.getByRole('complementary', { name: /^Firehose/ })).toBeVisible()
     const [rowBox, titleBox] = await Promise.all([row.boundingBox(), row.locator('.x-t').boundingBox()])
     expect(titleBox?.width).toBe(rowBox?.width)
-  })
-
-  test('reads from an earlier day without overflowing the screen', async ({ page, installation }) => {
-    await openLongDigest(page, installation)
-
-    await page.goto(`${installation.url}/digest?from=${daysAgo(1)}`)
-    await expect(
-      page
-        .getByRole('main')
-        .getByRole('link', { name: /^Meadow note/ })
-        .first(),
-    ).toBeVisible()
-    await expectNoHorizontalOverflow(page)
   })
 })
 

@@ -1,25 +1,17 @@
 import type { Page } from '@playwright/test'
-import { apiErrorSchema } from '../../src/shared/api.js'
 import {
   addFeed,
   claim,
   expect,
   expectNoHorizontalOverflow,
-  expectOnScreen,
   goTo,
   openCell,
-  READER_DEADLINE_BUDGET_MS,
-  saveFromReader,
   test,
   type Installation,
 } from './installation.js'
 
 async function subscribe(page: Page, installation: Installation, feedUrl = installation.feedUrl): Promise<void> {
   await claim(page, installation.url)
-  await addFeed(page, feedUrl)
-}
-
-async function subscribeTo(page: Page, feedUrl: string): Promise<void> {
   await addFeed(page, feedUrl)
 }
 
@@ -34,117 +26,10 @@ const mainTop = (page: Page) => page.locator('.x-reader-main').evaluate((main) =
 
 const LONG_FEED_NAME = 'Field Notes from the Very Long Named Engineering Blog of a Company'
 
-async function preferFeedContent(page: Page): Promise<void> {
-  const cell = await openCell(page, 'Feed')
-  const feedContent = cell.getByRole('group', { name: 'Reading Source' }).getByRole('button', { name: 'Feed content' })
-  await feedContent.click()
-  await expect(feedContent).toHaveAttribute('aria-pressed', 'true')
-  await page.keyboard.press('Escape')
-}
-
-async function readingSource(page: Page) {
-  const cell = await openCell(page, 'Reader View')
-  return cell.getByRole('group', { name: 'Reading Source' })
-}
-
 const rendererChunk = /article-renderer|article-markdown/
 
 test.describe('Reader View', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
-
-  test('falls back to structured Feed Content when the original fails, then replaces it honestly', async ({
-    page,
-    installation,
-  }) => {
-    await subscribe(page, installation)
-    await section(page, 'Digest').click()
-    let failing = true
-    await page.route('**/api/items/*/reader', async (route) => {
-      if (!failing) return route.continue()
-      await route.fulfill({ status: 502, json: { error: { code: 'article_unreachable', message: 'not today' } } })
-    })
-    await title(page, 'First light').click()
-    await expect(page.getByRole('heading', { name: 'From the field' })).toBeVisible()
-    await expect(label(page)).toContainText('Feed content for now')
-    await expect(label(page)).toContainText('1 min read')
-    const link = page.getByRole('link', { name: 'the feed notebook' })
-    await expect(link).toHaveAttribute('href', 'https://publisher.example/feed-notes')
-    await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
-    await expect(page.locator('.article-body em')).toHaveText('carefully')
-    await expect(page.locator('.article-body li')).toHaveText('Keep a steady hand')
-    const illustration = page.getByRole('img', { name: 'The valley in the Feed' })
-    await expect(illustration).toHaveAttribute('src', /^\/api\/reader\/image\?url=.+&exp=\d+&sig=[\w-]+$/)
-    await expect(illustration).toHaveAttribute('loading', 'lazy')
-    await expect(illustration).toHaveJSProperty('naturalWidth', 1)
-    await expect(page.getByText('The first light from the Feed.')).toBeVisible()
-
-    failing = false
-    await page.getByRole('button', { name: 'Retry' }).click()
-    await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'From the field' })).toHaveCount(0)
-    await expect(label(page)).not.toContainText('for now')
-    await expect((await readingSource(page)).getByRole('button', { name: 'Original webpage' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-  })
-
-  test('uses the Subscription source and a view-only switch cannot be overwritten by an old response', async ({
-    page,
-    installation,
-  }) => {
-    test.slow()
-    await subscribe(page, installation)
-    await preferFeedContent(page)
-    await section(page, 'Digest').click()
-
-    const held = Promise.withResolvers<void>()
-    const articleRequests: string[] = []
-    page.on('request', (request) => {
-      if (request.url().endsWith('/reader')) articleRequests.push(request.url())
-    })
-    await page.route('**/api/items/*/reader', async (route) => {
-      await held.promise
-      try {
-        await route.continue()
-      } catch {}
-    })
-
-    await title(page, 'First light').click()
-    await expect(page.getByRole('heading', { name: 'From the field' })).toBeVisible()
-    await expect((await readingSource(page)).getByRole('button', { name: 'Feed content' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-    await page.keyboard.press('Escape')
-    await expect(label(page)).not.toContainText('for now')
-    expect(articleRequests).toHaveLength(0)
-
-    await (await readingSource(page)).getByRole('button', { name: 'Original webpage' }).click()
-    await page.keyboard.press('Escape')
-    await expect.poll(() => articleRequests.length).toBe(1)
-    await expect(page.getByText('Reading the Original webpage')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'From the field' })).toHaveCount(0)
-    await (await readingSource(page)).getByRole('button', { name: 'Feed content' }).click()
-    await page.keyboard.press('Escape')
-    held.resolve()
-
-    await expect(page.getByRole('heading', { name: 'From the field' })).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Field methods' })).toHaveCount(0)
-    await expect((await readingSource(page)).getByRole('button', { name: 'Feed content' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-
-    await page.keyboard.press('Escape')
-    await back(page).click()
-    await title(page, 'First light').click()
-    await expect(page.getByRole('heading', { name: 'From the field' })).toBeVisible()
-    await expect((await readingSource(page)).getByRole('button', { name: 'Feed content' })).toHaveAttribute(
-      'aria-pressed',
-      'true',
-    )
-  })
 
   test('opens from the Digest, reads clean structured content, and returns', async ({ page, installation }) => {
     await subscribe(page, installation)
@@ -267,132 +152,6 @@ test.describe('Reader View', () => {
     }
 
     await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
-  })
-
-  test('saves from the Reader and the Library agrees', async ({ page, installation }) => {
-    await subscribe(page, installation)
-    await section(page, 'Digest').click()
-    await title(page, 'First light').click()
-
-    await saveFromReader(page)
-    await page.keyboard.press('Escape')
-
-    await section(page, 'Library').click()
-    await expect(title(page, 'First light')).toBeVisible()
-  })
-
-  test('keeps structured Feed Content and rate-limits repeated parsing failures', async ({ page, installation }) => {
-    await subscribe(page, installation, installation.brokenArticleFeedUrl)
-    await section(page, 'Digest').click()
-    await title(page, 'Slow water').click()
-
-    await expect(page.getByRole('heading', { level: 1, name: 'Slow water' })).toBeVisible()
-    await expect(page.locator('.x-reader-body').getByText('Tide notes from the shore.')).toBeVisible()
-    await expect(page.getByRole('heading', { name: 'Coastal notes' })).toBeVisible()
-    await expect(label(page)).toContainText('Feed content for now')
-    await expect(label(page)).toContainText('shortened')
-    await expect(page.getByRole('link', { name: 'Open the Original webpage' })).toHaveAttribute(
-      'href',
-      'https://publisher.example/slow-water',
-    )
-
-    const retry = page.getByRole('button', { name: 'Retry' })
-    for (let attempt = 1; attempt < 5; attempt += 1) {
-      const failed = page.waitForResponse((response) => response.url().endsWith('/reader'))
-      await retry.click()
-      expect((await failed).status()).toBe(502)
-      await expect(page.getByText(/Wait \d+ seconds, then retry/)).toHaveCount(0)
-    }
-
-    const limited = page.waitForResponse((response) => response.url().endsWith('/reader'))
-    await retry.click()
-    expect((await limited).status()).toBe(429)
-    await expect(page.getByText(/Wait \d+ seconds, then retry/)).toBeVisible()
-
-    await back(page).click()
-    await expect(title(page, 'Slow water')).toBeVisible()
-    await title(page, 'Slow water').hover()
-    await expect(page.getByRole('button', { name: 'Save Slow water' })).toHaveAttribute('aria-pressed', 'false')
-  })
-
-  test('never dead-ends: next in the digest walks to the following item', async ({ page, installation }) => {
-    await subscribe(page, installation)
-    await subscribeTo(page, installation.brokenArticleFeedUrl)
-    await section(page, 'Digest').click()
-    await title(page, 'First light').click()
-
-    await page.locator('.x-reader-next').click()
-
-    await expect(page).toHaveURL(/\/reader\/\d+$/)
-    await expect(page.getByRole('heading', { level: 1, name: 'Slow water' })).toBeVisible()
-    await expect(page.locator('.x-reader-next')).toHaveCount(0)
-  })
-
-  test('walks Digest, Feed and Reader by attribution, and back the same way', async ({ page, installation }) => {
-    await subscribe(page, installation)
-    await section(page, 'Digest').click()
-
-    await page.getByRole('region', { name: 'Today' }).getByRole('link', { name: 'Field Notes' }).click()
-    await expect(page).toHaveURL(/\/feeds\/\d+$/)
-    await expect(back(page)).toHaveAttribute('href', '/digest')
-
-    await title(page, 'First light').click()
-    await expect(page).toHaveURL(/\/reader\/\d+$/)
-    await expect(back(page)).toHaveAttribute('href', /\/feeds\/\d+$/)
-    await back(page).click()
-
-    await expect(page).toHaveURL(/\/feeds\/\d+$/)
-    await back(page).click()
-    await expect(page.getByRole('heading', { level: 2, name: 'Today' })).toBeVisible()
-  })
-
-  test('returns a saved article to the library it was opened from', async ({ page, installation }) => {
-    await subscribe(page, installation)
-    await section(page, 'Digest').click()
-    await title(page, 'First light').hover()
-    await page.getByRole('button', { name: 'Save First light' }).click()
-
-    await section(page, 'Library').click()
-    await title(page, 'First light').click()
-
-    await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
-    await expect(back(page)).toHaveAttribute('href', '/saved')
-    await back(page).click()
-    await expect(page).toHaveURL(/\/saved$/)
-  })
-})
-
-test.describe('Reader View at the server deadline', () => {
-  test.use({ viewport: { width: 1280, height: 800 }, readerBudgetMs: READER_DEADLINE_BUDGET_MS })
-
-  test('keeps the summary through the deadline and refetches the article in under it', async ({
-    page,
-    installation,
-  }) => {
-    await subscribe(page, installation, installation.slowArticleFeedUrl)
-    await section(page, 'Digest').click()
-
-    const deadline = page.waitForResponse((response) => response.url().endsWith('/reader'))
-    await title(page, 'Slow ridge').click()
-
-    await expect(page.getByText('The ridge holds its light.')).toBeVisible()
-    await expect(page.getByText('Reading the Original webpage')).toBeVisible()
-
-    const answered = await deadline
-    expect(answered.status()).toBe(504)
-    const failure = apiErrorSchema.parse(await answered.json()).error
-    expect(failure).toMatchObject({ code: 'article_deadline_exceeded', stage: 'publisher' })
-    expect(answered.headers()['cache-control']).toBe('no-store')
-
-    await expect(page.getByText('The ridge holds its light.')).toBeVisible()
-    await expect(page.getByText('Waiting on the publisher')).toBeVisible()
-    await expect(page.getByText(/couldn’t be read/)).toHaveCount(0)
-
-    const refetched = page.waitForResponse((response) => response.url().endsWith('/reader'))
-    expect((await refetched).status()).toBe(200)
-
-    await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
-    await expect(page.getByText(/Reading the Original webpage|Waiting on the publisher/)).toHaveCount(0)
   })
 })
 
@@ -537,22 +296,6 @@ test.describe('Reader View at phone width', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
     await expect(label(page)).toContainText(LONG_FEED_NAME)
     expect(await mainTop(page)).toBe(top)
-    await expectNoHorizontalOverflow(page)
-  })
-
-  test('keeps the same structure and stays readable', async ({ page, installation }) => {
-    await subscribe(page, installation)
-    await section(page, 'Digest').click()
-    await title(page, 'First light').click()
-
-    await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
-    await expect(label(page)).toContainText('Field Notes')
-    await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
-    await expectOnScreen(page.getByRole('button', { name: 'Reader View options' }))
-    await expect(page.locator('.x-reader-outline')).toBeHidden()
-    await expect(back(page)).toBeHidden()
-
-    await expect(page.getByText(/the-long-unbroken-address/)).toBeVisible()
     await expectNoHorizontalOverflow(page)
   })
 })

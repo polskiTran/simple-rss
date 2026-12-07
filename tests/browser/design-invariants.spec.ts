@@ -1,5 +1,15 @@
 import type { Page } from '@playwright/test'
-import { addFeed, claim, expect, goTo, openCell, test, type Installation } from './installation.js'
+import {
+  addFeed,
+  claim,
+  expect,
+  expectOnScreen,
+  goTo,
+  openCell,
+  saveFromReader,
+  test,
+  type Installation,
+} from './installation.js'
 
 async function seedInstallation(page: Page, installation: Installation) {
   await claim(page, installation.url)
@@ -52,6 +62,27 @@ test.describe('design invariants on desktop', () => {
     }
   })
 
+  test('keeps a select on the line grid whichever font draws it', async ({ page, installation }) => {
+    await claim(page, installation.url)
+    await goTo(page, 'Settings')
+    const select = page.getByRole('combobox', { name: 'Timezone' })
+    await expect(select).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const { height, line } = await select.evaluate((element) => {
+      const style = getComputedStyle(element)
+      const label = element.closest('.x-ledger-row')?.querySelector('.x-c-label')
+      if (!label) throw new Error('the select sits outside a ledger row')
+      return {
+        height: element.getBoundingClientRect().height,
+        line:
+          Number.parseFloat(getComputedStyle(label).lineHeight) +
+          Number.parseFloat(style.paddingTop) +
+          Number.parseFloat(style.paddingBottom),
+      }
+    })
+    expect(height).toBe(line)
+  })
+
   test('opens the action cell instantaneously under reduced motion', async ({ page, installation }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await seedInstallation(page, installation)
@@ -73,14 +104,49 @@ test.describe('design invariants on mobile 375px', () => {
     installation,
   }) => {
     await seedInstallation(page, installation)
-    for (const place of ['Digest', 'Feeds', 'Settings'] as const) {
+    await addFeed(page, installation.longFeedUrl)
+    await expect(page.getByRole('heading', { level: 1, name: 'Long Meadow' })).toBeVisible()
+    await assertNoStraySurfacesOrOverflow(page)
+    const settings = await page.getByRole('banner').getByRole('link', { name: 'Settings', exact: true }).boundingBox()
+    expect(settings?.y).toBeLessThan(60)
+
+    await goTo(page, 'Digest')
+    await page.getByRole('main').getByRole('link', { name: 'First light', exact: true }).tap()
+    await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
+    await expect(page.locator('.x-reader-outline')).toBeHidden()
+    await expect(page.locator('.x-back')).toBeHidden()
+    await expect(page.getByText(/the-long-unbroken-address/)).toBeVisible()
+    await expectOnScreen(page.getByRole('button', { name: 'Reader View options' }))
+    await assertNoStraySurfacesOrOverflow(page)
+    await saveFromReader(page)
+    await page.keyboard.press('Escape')
+
+    for (const place of ['Digest', 'Library', 'Feeds', 'Settings'] as const) {
       await goTo(page, place)
+      await expect(
+        page.getByRole('main').getByRole('link').or(page.getByRole('main').getByRole('group')).first(),
+      ).toBeVisible()
       await assertNoStraySurfacesOrOverflow(page)
     }
 
+    const yesterday = new Date(Date.now() - 86_400_000).toISOString().slice(0, 10)
+    await page.goto(`${installation.url}/digest?from=${yesterday}`)
+    await expect(
+      page
+        .getByRole('main')
+        .getByRole('link', { name: /^Meadow note/ })
+        .first(),
+    ).toBeVisible()
+    await assertNoStraySurfacesOrOverflow(page)
+
+    await page.getByRole('searchbox', { name: 'Search your reading' }).fill('notes')
+    await page.keyboard.press('Enter')
+    await expect(page.getByRole('region', { name: 'Search results' }).getByRole('link').first()).toBeVisible()
+    await assertNoStraySurfacesOrOverflow(page)
+
     await goTo(page, 'Digest')
     await expect(page.locator('.x-legend')).toBeHidden()
-    await expect(page.locator(".x-save:not([aria-pressed='true'])")).toBeHidden()
+    await expect(page.locator(".x-save:not([aria-pressed='true'])").filter({ visible: true })).toHaveCount(0)
 
     const starBox = await page.getByRole('button', { name: 'Digest options' }).boundingBox()
     expect(starBox?.width ?? 0).toBeGreaterThanOrEqual(64)

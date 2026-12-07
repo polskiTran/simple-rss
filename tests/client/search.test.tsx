@@ -3,7 +3,7 @@ import { userEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { App } from '../../src/client/app.js'
 import type { MatchRange, SearchResults } from '../../src/shared/api.js'
-import { day, digest, searchResult } from './fixtures.js'
+import { day, digest, searchResult, subscription } from './fixtures.js'
 import { stubApi } from './stub-api.js'
 import { chooseInCell } from './cell.js'
 
@@ -143,6 +143,20 @@ describe('the search line in the top bar', () => {
 
     await search('chronology notes')
     await waitFor(() => expect(api.requestsTo('GET /api/search?q=chronology+notes&sort=newest')).toHaveLength(1))
+  })
+
+  it('offers a Subscription whose name matches as a way into its Feed', async () => {
+    stubApi().on('GET /api/search?q=quiet', {
+      body: { ...nothing, subscriptions: [subscription({ feedId: 2, title: 'The Quiet Coast' })] },
+    })
+    window.history.replaceState(null, '', '/search?q=quiet')
+    render(<App />)
+    const user = userEvent.setup()
+
+    const feeds = await screen.findByRole('region', { name: 'Feeds' })
+    await user.click(within(feeds).getByRole('link', { name: 'The Quiet Coast' }))
+
+    expect(window.location.pathname).toBe('/feeds/2')
   })
 
   it('offers no ranking where the answer is Subscriptions alone', async () => {

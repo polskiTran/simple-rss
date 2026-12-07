@@ -20,14 +20,6 @@ async function expectTimezoneInsideThePage(page: Page, installation: Installatio
   await expectNoHorizontalOverflow(page)
 }
 
-test.describe('Settings at phone width', () => {
-  test.use({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true })
-
-  test('the timezone select stays inside the page', async ({ page, installation }) => {
-    await expectTimezoneInsideThePage(page, installation)
-  })
-})
-
 test.describe('Settings on the narrowest phone', () => {
   test.use({
     viewport: { width: 320, height: 640 },

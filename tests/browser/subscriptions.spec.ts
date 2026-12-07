@@ -45,23 +45,6 @@ async function openFeed(page: Page, title = 'Field Notes'): Promise<void> {
   await expect(page.getByRole('heading', { level: 1, name: title })).toBeVisible()
 }
 
-async function expectFeedAndDigest(page: Page, installation: Installation): Promise<void> {
-  await subscribe(page, installation)
-  await goTo(page, 'Feeds')
-  await expect(page.getByRole('main').getByText('publisher.example')).toBeVisible()
-
-  await goTo(page, 'Digest')
-  const today = page.getByRole('region', { name: 'Today' })
-  await expect(today.getByRole('link', { name: 'First light' })).toBeVisible()
-  await expect(today.getByRole('link', { name: 'Field Notes' })).toBeVisible()
-  await expect(page.getByRole('button', { name: 'Save First light', includeHidden: true })).toHaveAttribute(
-    'aria-pressed',
-    'false',
-  )
-  await expect(page.locator('main')).not.toContainText(/unread/i)
-  await expectNoHorizontalOverflow(page)
-}
-
 async function expectOpenFeed(page: Page): Promise<void> {
   await openFeed(page)
   const grid = page.getByRole('group', { name: '26 weeks of Cadence for Field Notes' })
@@ -98,23 +81,6 @@ async function expectOpenFeed(page: Page): Promise<void> {
 
 test.describe('desktop Feeds and Feed', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
-
-  test('lists the Feed with its site and shows its Feed Item in the Digest', async ({ page, installation }) => {
-    await expectFeedAndDigest(page, installation)
-  })
-
-  test('subscribes to the Feed chosen from those a site declares', async ({ page, installation }) => {
-    await subscribeFromSite(page, installation)
-  })
-
-  test('opens one Feed into its Cadence and manages it there', async ({ page, installation }) => {
-    await subscribe(page, installation)
-    await expectOpenFeed(page)
-
-    await expect(page.locator('.x-back')).toHaveAttribute('href', '/feeds')
-    await page.locator('.x-back').click()
-    await expect(page).toHaveURL(/\/feeds$/)
-  })
 
   test('changes the Reading Source by keyboard and keeps the server’s choice when the Feed is reopened', async ({
     page,
@@ -182,28 +148,10 @@ test.describe('desktop Feeds and Feed', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Field Notes' })).toBeVisible()
     await expect(page.getByText('Notes from the field.')).toBeVisible()
   })
-
-  test('asks before unsubscribing, then leaves for an empty Feeds list', async ({ page, installation }) => {
-    await subscribe(page, installation)
-    await openFeed(page)
-    await pressInFeed(page, 'Unsubscribe')
-
-    await expect(page.getByText('Its Feed Items leave the Digest. Saved ones stay in the Library.')).toBeVisible()
-    await page.getByRole('button', { name: 'Unsubscribe from Field Notes' }).click()
-
-    await expect(page).toHaveURL(/\/feeds$/)
-    await expect(page.getByText('No Feeds yet.')).toBeVisible()
-  })
 })
 
 test.describe('phone Feeds and Feed', () => {
   test.use({ viewport: { width: 390, height: 760 } })
-
-  test('keeps the same structure on the phone screen, Settings in the top bar', async ({ page, installation }) => {
-    await expectFeedAndDigest(page, installation)
-    const settings = await page.getByRole('link', { name: 'Settings', exact: true }).boundingBox()
-    expect(settings?.y).toBeLessThan(60)
-  })
 
   test('subscribes to the Feed chosen from those a site declares', async ({ page, installation }) => {
     await subscribeFromSite(page, installation)

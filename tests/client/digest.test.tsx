@@ -27,6 +27,41 @@ function openDigest(path = '/') {
 }
 
 describe('the Digest', () => {
+  it('lays itself out as the Wall chosen in its options, and keeps the choice', async () => {
+    stubApi().on('GET /api/digest', { body: DIGEST })
+    const first = openDigest()
+    const user = userEvent.setup()
+    await screen.findByRole('link', { name: 'First light' })
+    expect(within(screen.getByRole('main')).queryAllByRole('article')).toHaveLength(0)
+
+    await user.click(within(await openCell(user, 'Digest')).getByRole('button', { name: 'Wall' }))
+    await user.keyboard('{Escape}')
+    expect(within(screen.getByRole('main')).getAllByRole('article').length).toBeGreaterThan(0)
+
+    first.unmount()
+    openDigest()
+    await screen.findByRole('link', { name: 'First light' })
+    expect(within(screen.getByRole('main')).getAllByRole('article').length).toBeGreaterThan(0)
+    localStorage.removeItem('digest-layout')
+  })
+
+  it('opens its options on . but leaves . to a field being typed in', async () => {
+    stubApi().on('GET /api/digest', { body: DIGEST })
+    openDigest()
+    const user = userEvent.setup()
+    await screen.findByRole('link', { name: 'First light' })
+
+    const field = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search your reading' })
+    await user.click(field)
+    await user.keyboard('.')
+    expect(field.value).toBe('.')
+    expect(screen.queryByRole('dialog', { name: 'Digest options' })).toBeNull()
+
+    await user.click(screen.getByRole('heading', { level: 2, name: 'Today' }))
+    await user.keyboard('.')
+    expect(screen.getByRole('dialog', { name: 'Digest options' })).toBeDefined()
+  })
+
   it('lands whole: no options, days or legend until the days are in', async () => {
     const answer = Promise.withResolvers<void>()
     stubApi().on('GET /api/digest', async () => {
