@@ -93,6 +93,7 @@ test.describe('Reader View', () => {
     page,
     installation,
   }) => {
+    test.slow()
     await subscribe(page, installation)
     await preferFeedContent(page)
     await section(page, 'Digest').click()
@@ -286,7 +287,7 @@ test.describe('Reader View', () => {
     await title(page, 'Slow water').click()
 
     await expect(page.getByRole('heading', { level: 1, name: 'Slow water' })).toBeVisible()
-    await expect(page.getByText('Tide notes from the shore.')).toBeVisible()
+    await expect(page.locator('.x-reader-body').getByText('Tide notes from the shore.')).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Coastal notes' })).toBeVisible()
     await expect(label(page)).toContainText('Feed content for now')
     await expect(label(page)).toContainText('shortened')

@@ -1065,6 +1065,20 @@
     grid-column: 1 / -1;
   }
 
+  .x .x-day[data-lane] .x-row {
+    & .x-t {
+      grid-column: 1 / -1;
+    }
+
+    & .x-f {
+      grid-column: 1;
+    }
+
+    & .x-d {
+      grid-column: 2;
+    }
+  }
+
   .x .x-wall .x-card {
     grid-column: 1 / -1;
   }

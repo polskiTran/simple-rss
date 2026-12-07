@@ -217,7 +217,7 @@ test.describe('the Digest', () => {
   })
 })
 
-async function asFirehose(page: Page): Promise<void> {
+async function asFirehose(page: Page, plain?: string): Promise<void> {
   await page.route(
     (url) => url.pathname === '/api/feeds',
     async (route) => {
@@ -242,6 +242,14 @@ async function asFirehose(page: Page): Promise<void> {
           feedItemId: item.feedItemId + index,
           title: `Ledger entry ${index + 1}`,
         }))
+        if (plain)
+          group.items.push({
+            ...item,
+            feedId: item.feedId + 1000,
+            feedItemId: item.feedItemId + 1000,
+            title: plain,
+            saved: true,
+          })
       }
       await route.fulfill({ response, json: digest })
     },
@@ -388,6 +396,18 @@ test.describe('the Digest on a phone', () => {
     expect(
       await search.evaluate((input) => Number.parseFloat(getComputedStyle(input).fontSize)),
     ).toBeGreaterThanOrEqual(16)
+  })
+
+  test('gives a saved row beside the Lane the whole width', async ({ page, installation }) => {
+    await page.addInitScript(() => localStorage.setItem('firehose', 'lane'))
+    await asFirehose(page, 'A plain row')
+    await openDigest(page, installation)
+
+    const row = page.locator('.x-rows .x-row', { has: page.getByRole('link', { name: 'A plain row', exact: true }) })
+    await expect(row).toBeVisible()
+    await expect(page.getByRole('complementary', { name: /^Firehose/ })).toBeVisible()
+    const [rowBox, titleBox] = await Promise.all([row.boundingBox(), row.locator('.x-t').boundingBox()])
+    expect(titleBox?.width).toBe(rowBox?.width)
   })
 
   test('reads from an earlier day without overflowing the screen', async ({ page, installation }) => {
