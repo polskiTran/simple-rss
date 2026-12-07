@@ -9,6 +9,7 @@ import {
   type ReadingSource,
   utcDayKey,
 } from '../../shared/api.js'
+import { agentCopy } from '../agent-copy.js'
 import { fetchDigest, fetchReaderItem } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
 import { dayTitle } from '../day-names.js'
@@ -263,6 +264,16 @@ function OpenReader({
   const [contentAtOpen] = useState(shown?.content)
   const arrived = shown !== undefined && shown.content !== contentAtOpen
   const excerptIsAll = failed && !shown
+  const forAgent =
+    shown || sourceState.kind !== 'loading'
+      ? agentCopy(
+          item,
+          shown && {
+            markdown: shown.content.markdown,
+            truncated: shown.source === 'feed-content' && shown.content.truncated,
+          },
+        )
+      : undefined
 
   const key = useEffectEvent((event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey || holdsKeys(event.target)) return
@@ -281,9 +292,19 @@ function OpenReader({
     ...(link
       ? [
           { kind: 'link', label: 'Open the Original webpage', href: link } as const,
-          { kind: 'action', label: copied ? 'Copied' : 'Copy link', onPress: () => copy(link) } as const,
+          {
+            kind: 'action',
+            label: copied === 'link' ? 'Copied' : 'Copy link',
+            onPress: () => copy('link', link),
+          } as const,
         ]
       : []),
+    {
+      kind: 'action',
+      label: copied === 'article' ? 'Copied' : 'Copy for agent',
+      busy: forAgent === undefined,
+      onPress: () => forAgent && copy('article', forAgent),
+    },
   ]
   return (
     <article
@@ -318,7 +339,7 @@ function OpenReader({
         ]}
       />
       <span className="visually-hidden" role="status">
-        {copied ? 'Link copied.' : ''}
+        {copied ? COPIED_NOTES[copied] : ''}
       </span>
       <div className="x-reader-label">
         <div className="x-reader-group">
@@ -450,15 +471,17 @@ function daysAround({ date, today }: Pick<ReaderItem, 'date' | 'today'>): Digest
   return after > today ? { from: date } : { from: after, through: date }
 }
 
+const COPIED_NOTES = { link: 'Link copied.', article: 'Article copied as Markdown.' } as const
+
 function useCopied() {
-  const [copied, setCopied] = useState(false)
+  const [copied, setCopied] = useState<keyof typeof COPIED_NOTES>()
   const timer = useRef<number>(undefined)
   useEffect(() => () => window.clearTimeout(timer.current), [])
-  const copy = (link: string) => {
-    void navigator.clipboard?.writeText(link).then(() => {
-      setCopied(true)
+  const copy = (subject: keyof typeof COPIED_NOTES, text: string) => {
+    void navigator.clipboard?.writeText(text).then(() => {
+      setCopied(subject)
       window.clearTimeout(timer.current)
-      timer.current = window.setTimeout(() => setCopied(false), COPY_RESET_MS)
+      timer.current = window.setTimeout(() => setCopied(undefined), COPY_RESET_MS)
     })
   }
   return { copied, copy }

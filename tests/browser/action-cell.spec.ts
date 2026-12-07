@@ -56,7 +56,7 @@ test.describe('the action cell on the narrowest phone', () => {
     await expectOnScreen(star(page, 'Reader View'))
 
     const cell = await openCell(page, 'Reader View')
-    for (const word of ['Save', 'Copy link', 'Large', 'Feed content']) {
+    for (const word of ['Save', 'Copy link', 'Copy for agent', 'Large', 'Feed content']) {
       await expectOnScreen(cell.getByRole('button', { name: word, exact: true }))
     }
   })

@@ -172,6 +172,74 @@ describe('Reader View', () => {
     expect(screen.getByRole('link', { name: /Evening notes/ }).getAttribute('href')).toBe('/reader/4')
   })
 
+  it('copies for an agent only once the article is shown, as Markdown under its title and Original webpage', async () => {
+    const original = Promise.withResolvers<{ body: ReaderArticle }>()
+    const proxied = `/api/reader/image?url=${encodeURIComponent('https://journal.example/ridge_(dawn).jpg')}&exp=1&sig=s`
+    reading().on('GET /api/items/3/reader', async () => original.promise)
+    render(<App />)
+    const user = userEvent.setup()
+
+    await screen.findByText('Reading the Original webpage')
+    const cell = await openCell(user, 'Reader View')
+    expect(within(cell).getByRole('button', { name: 'Copy for agent' }).getAttribute('aria-busy')).toBe('true')
+    await user.keyboard('{Escape}')
+
+    original.resolve({
+      body: { ...ARTICLE, markdown: `${ARTICLE.markdown}\n\n![The ridge](${proxied.replaceAll(/[()&]/g, '\\$&')})` },
+    })
+    await screen.findByRole('heading', { name: 'Dawn' })
+    await chooseInCell(user, 'Reader View', 'Copy for agent')
+
+    expect(await navigator.clipboard.readText()).toBe(
+      [
+        '# First light',
+        'Original webpage: https://journal.example/first-light',
+        ARTICLE.markdown,
+        '![The ridge](https://journal.example/ridge_\\(dawn\\).jpg)',
+      ].join('\n\n'),
+    )
+    expect(screen.getByText('Article copied as Markdown.')).toBeDefined()
+  })
+
+  it('tells the agent when the Feed shortened the copied Feed Content', async () => {
+    reading().on('GET /api/items/3', { body: { ...ITEM, readingSource: 'feed-content', feedContent: FEED_METHODS } })
+    render(<App />)
+    const user = userEvent.setup()
+
+    await screen.findByRole('heading', { name: 'Feed methods' })
+    await chooseInCell(user, 'Reader View', 'Copy for agent')
+
+    expect(await navigator.clipboard.readText()).toBe(
+      [
+        '# First light',
+        'Original webpage: https://journal.example/first-light',
+        'The Feed shortened this article. The full article is at the Original webpage.',
+        FEED_METHODS.markdown,
+      ].join('\n\n'),
+    )
+  })
+
+  it('copies the summary for an agent when neither Reading Source could be read', async () => {
+    reading().on('GET /api/items/3/reader', {
+      status: 502,
+      body: { error: { code: 'article_unreachable', message: 'not today' } },
+    })
+    render(<App />)
+    const user = userEvent.setup()
+
+    await screen.findByRole('button', { name: 'Retry' })
+    await chooseInCell(user, 'Reader View', 'Copy for agent')
+
+    expect(await navigator.clipboard.readText()).toBe(
+      [
+        '# First light',
+        'Original webpage: https://journal.example/first-light',
+        'Only the summary could be read. The full article is at the Original webpage.',
+        'A clear morning over the valley.',
+      ].join('\n\n'),
+    )
+  })
+
   it('saves and unsaves from the Reader through the Library contract', async () => {
     const api = reading().on('PUT /api/library/3', {
       body: { feedItemId: 3, saved: true, savedAt: '2026-08-08T09:05:00.000Z' },
