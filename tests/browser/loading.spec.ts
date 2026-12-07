@@ -21,25 +21,25 @@ async function topOf(page: Page, selector: string): Promise<number> {
   return box.y
 }
 
+test('draws the top bar and starts the screen’s reads before the access check answers', async ({
+  page,
+  installation,
+}) => {
+  await claim(page, installation.url)
+  const release = await held(page, /\/api\/auth\/status$/)
+  const digestAsked = page.waitForRequest(/\/api\/digest(\?|$)/)
+
+  await page.reload()
+
+  await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+  await digestAsked
+  release()
+  await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+})
+
 for (const { name, viewport } of WIDTHS) {
   test.describe(`loading on ${name}`, () => {
     test.use({ viewport })
-
-    test('draws the top bar and starts the screen’s reads before the access check answers', async ({
-      page,
-      installation,
-    }) => {
-      await claim(page, installation.url)
-      const release = await held(page, /\/api\/auth\/status$/)
-      const digestAsked = page.waitForRequest(/\/api\/digest(\?|$)/)
-
-      await page.reload()
-
-      await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
-      await digestAsked
-      release()
-      await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
-    })
 
     test('lands each screen’s first row where its skeleton drew it', async ({ page, installation }) => {
       await claim(page, installation.url)

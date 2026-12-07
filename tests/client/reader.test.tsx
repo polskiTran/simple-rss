@@ -204,6 +204,45 @@ describe('Reader View', () => {
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
   })
 
+  it('turns Save to Saved at the press, before the server answers', async () => {
+    const answer = Promise.withResolvers<void>()
+    reading().on('PUT /api/library/3', async () => {
+      await answer.promise
+      return { body: { feedItemId: 3, saved: true, savedAt: '2026-08-08T09:05:00.000Z' } }
+    })
+    render(<App />)
+    const user = userEvent.setup()
+
+    await screen.findByRole('heading', { level: 1, name: 'First light' })
+    const toggle = within(await openCell(user, 'Reader View')).getByRole('button', { name: 'Save' })
+    await user.click(toggle)
+
+    expect(toggle.getAttribute('aria-pressed')).toBe('true')
+    expect(toggle.textContent).toBe('Saved')
+    answer.resolve()
+  })
+
+  it('says a save failed when the answer lands after the Reader was left', async () => {
+    const answer = Promise.withResolvers<void>()
+    reading()
+      .on('GET /api/digest', { body: digest({ groups: [] }) })
+      .on('PUT /api/library/3', async () => {
+        await answer.promise
+        return { status: 503, body: { error: { code: 'unavailable', message: 'Unavailable' } } }
+      })
+    render(<App />)
+    const user = userEvent.setup()
+
+    await screen.findByRole('heading', { level: 1, name: 'First light' })
+    await user.click(within(await openCell(user, 'Reader View')).getByRole('button', { name: 'Save' }))
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('link', { name: 'Back' }))
+    expect(window.location.pathname).toBe('/digest')
+
+    answer.resolve()
+    expect(await screen.findByText('“First light” couldn’t be saved. Try once more.')).toBeDefined()
+  })
+
   it('falls back to the stored summary with the Original webpage, and a retry opens the article', async () => {
     let healed = false
     reading().on('GET /api/items/3/reader', () =>

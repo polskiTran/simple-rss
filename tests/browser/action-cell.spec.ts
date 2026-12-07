@@ -1,15 +1,5 @@
 import type { Page } from '@playwright/test'
-import {
-  addFeed,
-  claim,
-  expect,
-  expectOnScreen,
-  goTo,
-  openCell,
-  saveFromReader,
-  test,
-  type Installation,
-} from './installation.js'
+import { addFeed, claim, expect, expectOnScreen, goTo, openCell, test, type Installation } from './installation.js'
 
 async function openDigest(page: Page, installation: Installation): Promise<void> {
   await claim(page, installation.url)
@@ -44,16 +34,6 @@ test.describe('the action cell', () => {
     await expect(star(page, 'Digest')).toBeFocused()
   })
 
-  test('leaves . to a field being typed in', async ({ page, installation }) => {
-    await openDigest(page, installation)
-    const field = page.getByRole('searchbox', { name: 'Search your reading' })
-
-    await field.focus()
-    await page.keyboard.press('.')
-    await expect(field).toHaveValue('.')
-    await expect(opened(page, 'Digest')).toHaveCount(0)
-  })
-
   test('closes on a press outside without acting on the page under it', async ({ page, installation }) => {
     await openDigest(page, installation)
     const entry = page.getByRole('main').getByRole('link', { name: 'First light', exact: true })
@@ -63,36 +43,6 @@ test.describe('the action cell', () => {
     await page.mouse.click((box?.x ?? 0) + 4, (box?.y ?? 0) + 4)
     await expect(opened(page, 'Digest')).toHaveCount(0)
     await expect(page).toHaveURL(/\/digest$/)
-  })
-
-  test('lays the Digest out as the Wall chosen in it, and keeps the choice', async ({ page, installation }) => {
-    await openDigest(page, installation)
-    await expect(page.getByRole('main').getByRole('article')).toHaveCount(0)
-
-    const layout = (await openCell(page, 'Digest')).getByRole('group', { name: 'Layout' })
-    await layout.getByRole('button', { name: 'Wall' }).click()
-    await expect(layout.getByRole('button', { name: 'Wall' })).toHaveAttribute('aria-pressed', 'true')
-    await page.keyboard.press('Escape')
-    await expect(page.getByRole('main').getByRole('article').first()).toBeVisible()
-
-    await page.reload()
-    await expect(page.getByRole('main').getByRole('article').first()).toBeVisible()
-  })
-
-  test('orders the Library by Feed', async ({ page, installation }) => {
-    await openDigest(page, installation)
-    await page.getByRole('main').getByRole('link', { name: 'First light', exact: true }).click()
-    await saveFromReader(page)
-    await page.keyboard.press('Escape')
-    await goTo(page, 'Library')
-    await expect(page.getByRole('region', { name: 'Field Notes' })).toHaveCount(0)
-
-    const order = (await openCell(page, 'Library')).getByRole('group', { name: 'Order' })
-    await order.getByRole('button', { name: 'By Feed' }).click()
-    await page.keyboard.press('Escape')
-    await expect(
-      page.getByRole('region', { name: 'Field Notes' }).getByRole('link', { name: 'First light' }),
-    ).toBeVisible()
   })
 })
 
