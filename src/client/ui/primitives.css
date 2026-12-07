@@ -179,6 +179,9 @@
   border: 0;
   border-radius: 0;
   font: inherit;
+  line-height: var(--x-line);
+  block-size: calc(1lh + 2 * var(--x-quarter));
+  vertical-align: top;
 
   &:focus-visible {
     background: var(--x-tone-deep);

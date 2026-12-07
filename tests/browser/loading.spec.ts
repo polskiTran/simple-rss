@@ -70,6 +70,7 @@ for (const { name, viewport } of WIDTHS) {
         const release = await held(page, screen.api)
         await page.goto(new URL(screen.path, installation.url).href)
         await expect(page.locator(screen.drawn).first()).toBeAttached()
+        await page.evaluate(() => document.fonts.ready)
         const drawn = await topOf(page, screen.drawn)
         release()
         await expect(page.locator(screen.landed).first()).toBeVisible()

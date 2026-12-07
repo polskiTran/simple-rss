@@ -52,6 +52,27 @@ test.describe('design invariants on desktop', () => {
     }
   })
 
+  test('keeps a select on the line grid whichever font draws it', async ({ page, installation }) => {
+    await claim(page, installation.url)
+    await goTo(page, 'Settings')
+    const select = page.getByRole('combobox', { name: 'Timezone' })
+    await expect(select).toBeVisible()
+    await page.evaluate(() => document.fonts.ready)
+    const { height, line } = await select.evaluate((element) => {
+      const style = getComputedStyle(element)
+      const label = element.closest('.x-ledger-row')?.querySelector('.x-c-label')
+      if (!label) throw new Error('the select sits outside a ledger row')
+      return {
+        height: element.getBoundingClientRect().height,
+        line:
+          Number.parseFloat(getComputedStyle(label).lineHeight) +
+          Number.parseFloat(style.paddingTop) +
+          Number.parseFloat(style.paddingBottom),
+      }
+    })
+    expect(height).toBe(line)
+  })
+
   test('opens the action cell instantaneously under reduced motion', async ({ page, installation }) => {
     await page.emulateMedia({ reducedMotion: 'reduce' })
     await seedInstallation(page, installation)
