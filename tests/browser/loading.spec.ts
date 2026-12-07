@@ -81,3 +81,19 @@ for (const { name, viewport } of WIDTHS) {
     })
   })
 }
+
+test('asks for its text font before the app script runs', async ({ page, installation }) => {
+  await claim(page, installation.url)
+  const app = Promise.withResolvers<void>()
+  await page.route('**/assets/index-*.js', async (route) => {
+    await app.promise
+    await route.continue()
+  })
+  const font = page.waitForRequest(/geist-latin-wght-normal-[\w-]+\.woff2$/)
+
+  await page.reload({ waitUntil: 'commit' })
+
+  await font
+  app.resolve()
+  await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+})

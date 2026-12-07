@@ -38,6 +38,16 @@
   --scale-press: 0.96;
   --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
   --ease-drawer: cubic-bezier(0.2, 0, 0, 1);
+  --x-sans: 'Geist Variable', 'Geist Fallback', ui-sans-serif, system-ui, sans-serif;
+}
+
+@font-face {
+  font-family: 'Geist Fallback';
+  src: local('Arial'), local('ArialMT'), local('Liberation Sans'), local('Arimo');
+  size-adjust: 104%;
+  ascent-override: 96.6346%;
+  descent-override: 28.3654%;
+  line-gap-override: 0%;
 }
 
 :root,
@@ -46,11 +56,7 @@ body {
 }
 
 .x {
-  font:
-    400 var(--x-size) / var(--x-line) 'Geist Variable',
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font: 400 var(--x-size) / var(--x-line) var(--x-sans);
   font-feature-settings: 'ss01';
   color: var(--x-ink);
   -webkit-font-smoothing: antialiased;

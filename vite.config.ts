@@ -1,7 +1,7 @@
 import { fileURLToPath } from 'node:url'
 import react from '@vitejs/plugin-react'
 import tailwindcss from '@tailwindcss/vite'
-import { defineConfig } from 'vite'
+import { defineConfig, type Plugin } from 'vite'
 
 export const clientAliases = {
   'rehype-raw': fileURLToPath(new URL('./src/client/no-raw-html.ts', import.meta.url)),
@@ -11,9 +11,32 @@ function articleRenderer(name: string): string | undefined {
   return name.startsWith('mermaid-') ? 'article-renderer' : undefined
 }
 
+function preloadTextFont(): Plugin {
+  return {
+    name: 'preload-text-font',
+    apply: 'build',
+    transformIndexHtml: {
+      order: 'post',
+      handler(_html, { bundle }) {
+        const font = Object.values(bundle ?? {}).find((output) =>
+          /\/geist-latin-wght-normal-[\w-]+\.woff2$/.test(`/${output.fileName}`),
+        )
+        if (!font) throw new Error('the Geist latin text font is missing from the build')
+        return [
+          {
+            tag: 'link',
+            attrs: { rel: 'preload', href: `/${font.fileName}`, as: 'font', type: 'font/woff2', crossorigin: '' },
+            injectTo: 'head-prepend',
+          },
+        ]
+      },
+    },
+  }
+}
+
 export default defineConfig({
   root: fileURLToPath(new URL('./src/client', import.meta.url)),
-  plugins: [react(), tailwindcss()],
+  plugins: [react(), tailwindcss(), preloadTextFont()],
   resolve: { alias: clientAliases },
   build: {
     outDir: fileURLToPath(new URL('./dist/client', import.meta.url)),

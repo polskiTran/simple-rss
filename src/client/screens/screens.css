@@ -260,11 +260,7 @@
 .x .x-reader-title {
   max-width: 66ch;
   margin-bottom: calc(var(--x-read-leading) * 1.5);
-  font:
-    500 var(--x-read) / var(--x-read-leading) 'Geist Variable',
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font: 500 var(--x-read) / var(--x-read-leading) var(--x-sans);
   text-wrap: balance;
   overflow-wrap: anywhere;
 
@@ -278,11 +274,7 @@
   max-width: 66ch;
   margin-bottom: calc(var(--x-read-leading) * 1.5);
   overflow: hidden;
-  font:
-    400 var(--x-read) / var(--x-read-leading) 'Geist Variable',
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font: 400 var(--x-read) / var(--x-read-leading) var(--x-sans);
   color: var(--x-grey);
   text-wrap: pretty;
   overflow-wrap: break-word;
@@ -440,11 +432,7 @@
   --x-flow: calc(var(--x-read-leading) * 0.75);
   max-width: 66ch;
   margin: 0;
-  font:
-    400 var(--x-read) / var(--x-read-leading) 'Geist Variable',
-    ui-sans-serif,
-    system-ui,
-    sans-serif;
+  font: 400 var(--x-read) / var(--x-read-leading) var(--x-sans);
   color: var(--x-ink);
   text-wrap: pretty;
   overflow-wrap: break-word;
@@ -628,11 +616,7 @@
   & .article-table table {
     min-width: 100%;
     border-collapse: collapse;
-    font:
-      400 var(--x-size) / var(--x-line) 'Geist Variable',
-      ui-sans-serif,
-      system-ui,
-      sans-serif;
+    font: 400 var(--x-size) / var(--x-line) var(--x-sans);
     font-variant-numeric: tabular-nums;
   }
 
