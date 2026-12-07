@@ -1,4 +1,4 @@
-import { useEffect, type RefObject } from 'react'
+import { useEffect, useLayoutEffect, type RefObject } from 'react'
 import type { Arrival } from './routing.js'
 
 export function useScreenTitle(name: string | undefined) {
@@ -23,12 +23,12 @@ function scrollToRecordedPlace(target: number): boolean {
 }
 
 export function useArrival(arrival: Arrival | undefined, page: RefObject<HTMLElement | null>) {
-  useEffect(() => {
+  useLayoutEffect(() => {
     const root = page.current
     if (!arrival || !root) return
     const target = arrival.scrollY
     let focused = document.activeElement instanceof HTMLInputElement
-    let placed = target === undefined
+    let placed = target === undefined || (target === 0 && scrollToRecordedPlace(target))
 
     const observer = new MutationObserver(() => settle())
     const takeover = new AbortController()

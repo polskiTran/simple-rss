@@ -34,6 +34,12 @@ const today = (page: Page) => page.getByRole('heading', { level: 2, name: 'Today
 const title = (page: Page, name: string) => page.getByRole('main').getByRole('link', { name, exact: true })
 const scrolled = (page: Page) => page.evaluate(() => window.scrollY)
 
+declare global {
+  interface Window {
+    readerOffsets?: number[]
+  }
+}
+
 test.describe('the Digest', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
@@ -106,6 +112,38 @@ test.describe('the Digest', () => {
 
     await page.goBack()
     await expect(page).not.toHaveURL(/\/reader\//)
+  })
+
+  test('paints a Feed Item at the top from its first frame, while its article is still on the way', async ({
+    page,
+    installation,
+  }) => {
+    await openLongDigest(page, installation)
+    const deep = title(page, 'Meadow note 30')
+    await deep.evaluate((link) => link.scrollIntoView({ block: 'center' }))
+    expect(await scrolled(page)).toBeGreaterThan(0)
+    await page.evaluate(() => {
+      const offsets: number[] = []
+      window.readerOffsets = offsets
+      const watch = () => {
+        if (document.querySelector('.x-reader-title')) offsets.push(window.scrollY)
+        requestAnimationFrame(watch)
+      }
+      requestAnimationFrame(watch)
+    })
+    const release = Promise.withResolvers<void>()
+    await page.route(/\/api\/items\/\d+$/, async (route) => {
+      await release.promise
+      await route.continue()
+    })
+
+    await deep.click()
+    await expect(page.locator('.x-reader-title').first()).toBeVisible()
+    await expect.poll(() => page.evaluate(() => window.readerOffsets?.length ?? 0)).toBeGreaterThan(2)
+    release.resolve()
+    await expect(page.getByRole('heading', { level: 1, name: 'Meadow note 30' })).toBeFocused()
+
+    expect(new Set(await page.evaluate(() => window.readerOffsets))).toEqual(new Set([0]))
   })
 
   test('comes back to a Feed Item older days brought, past every Next, to the place it left', async ({
