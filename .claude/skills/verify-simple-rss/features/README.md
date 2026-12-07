@@ -37,4 +37,5 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Reader View](./reader.md) covers the wall label, the body, the Reading Source and Next.
 - [Search results](./search-results.md) covers Feed rows, groups, marks and scope.
 - [Feeds list](./feeds-list.md) covers Rhythm groups, Add a Feed, Import and availability.
+- [Feed](./feed.md) covers one opened Feed: its identity, Cadence, Feed Items, editing and its action cell.
 - [Settings](./settings.md) covers Theme, Timezone, Export and Account.
