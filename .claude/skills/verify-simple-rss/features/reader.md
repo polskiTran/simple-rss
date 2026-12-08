@@ -7,7 +7,7 @@ A Feed Item opened to read. The wall label on the left groups the way back, the 
 - `reader-label` groups the wall label a unit apart. At 760px and narrower the way back is hidden and the label sits above the title as two held lines: the Feed, cut to fit, beside the day, then the status line. The status reads `N min read`, or `Feed content for now, N min read` when Feed Content stands in for the chosen source, with `, shortened` when it was cut.
 - `reader-open` shows the title and summary from the row at once when opened from a list. Opened by address, it holds every block with a placeholder until the Feed Item arrives, and a failed load offers Retry.
 - `reader-body` keeps the summary while the body loads, fades the body in, and keeps the reading time's line so nothing moves. Past the server's deadline it says Waiting on the publisher, then Still reading the Original webpage.
-- `reader-source` switches between Feed Content and the Original webpage, and falls back to Feed Content when the Original fails, with Retry and Open the Original webpage. A source the Feed Item lacks is disabled.
+- `reader-source` switches between Feed Content and the Original webpage, and falls back to Feed Content when the Original fails, and names the failure with Retry: in the wall label under the status line, or at 760px and narrower under the summary, where the body's placeholder was, so the title never moves. A source the Feed Item lacks is disabled.
 - `reader-cell` holds Save, the Discussion, the Original webpage, Copy link (Copied for two seconds), Reading Source and Text size, which is kept per device.
 - `reader-next` follows the Digest with Next and `j`, steps back with `k`, and returns on Escape.
 - `reader-outline` lists the `h2` and `h3` headings under Contents when there are three or more, marks the one being read, and is hidden at 760px and narrower.
@@ -37,7 +37,7 @@ Preconditions:
 ## Gotchas
 
 - The mock always answers with Feed Content, so the sweep never shows the Original webpage, a waiting note or a failure.
-- Two state combinations once moved the title on phones, and neither shows in a settled screenshot: opening a Feed Item by address with a Feed name near the wrap point, and an Original webpage that fails so Feed Content stands in. The specs pin a long Feed name and the failing Original webpage; check a short name by hand whenever the wall label changes.
+- Two state combinations once moved the title on phones, and neither shows in a settled screenshot: opening a Feed Item by address with a Feed name near the wrap point, and an Original webpage that fails so Feed Content stands in. The specs pin both; check a short name by hand whenever the wall label changes.
 - `k` steps back only once the Digest around the Feed Item has loaded. A Reader View opened by address has no way back by `k`.
 - The Markdown renderer loads on first open. On a cold Vite cache the first open can take seconds, and the sweep's wait covers it.
 - The renderer shifts headings down a level, so `##` in a body is an `h3`.

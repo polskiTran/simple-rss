@@ -298,9 +298,8 @@
   }
 }
 
-.x-reader-failed {
-  max-width: 66ch;
-  padding: var(--x-quarter) 0;
+.x .x-reader-failed:empty {
+  padding: 0;
 }
 
 .x-reader-body-waiting {
@@ -1118,6 +1117,10 @@
 
   .x-reader-held {
     flex-basis: 100%;
+  }
+
+  .x-reader-failed:not(:empty) {
+    margin-bottom: calc(var(--x-read-leading) * 1.5);
   }
 
   .x-reader-outline {

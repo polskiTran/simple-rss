@@ -311,7 +311,7 @@ describe('Reader View', () => {
     expect(await screen.findByText('“First light” couldn’t be saved. Try once more.')).toBeDefined()
   })
 
-  it('falls back to the stored summary with the Original webpage, and a retry opens the article', async () => {
+  it('falls back to the stored summary, names the failure in the label, and a retry opens the article', async () => {
     let healed = false
     reading().on('GET /api/items/3/reader', () =>
       healed
@@ -323,7 +323,8 @@ describe('Reader View', () => {
 
     expect(await screen.findByText('A clear morning over the valley.')).toBeDefined()
     const retry = await screen.findByRole('button', { name: 'Retry' })
-    expect(screen.getAllByRole('link', { name: 'Open the Original webpage' }).length).toBeGreaterThan(0)
+    expect(retry.closest('.x-reader-label')).not.toBeNull()
+    expect(screen.queryByRole('link', { name: 'Open the Original webpage' })).toBeNull()
 
     healed = true
     await user.click(retry)

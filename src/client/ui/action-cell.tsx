@@ -15,6 +15,7 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { editable } from '../editable.js'
+import { useMediaQuery, usePhone } from './media.js'
 import {
   ARMS,
   type Arm,
@@ -142,20 +143,8 @@ export function ActionCellHost() {
 }
 
 const ARM_NAMES = { actions: 'Actions', time: 'Time', view: 'View' } as const satisfies Record<Arm, string>
-const PHONE = '(max-width: 760px)'
 const REDUCED = '(prefers-reduced-motion: reduce)'
 const DARK = '(prefers-color-scheme: dark)'
-
-function useMediaQuery(query: string): boolean {
-  return useSyncExternalStore(
-    (change) => {
-      const list = window.matchMedia(query)
-      list.addEventListener('change', change)
-      return () => list.removeEventListener('change', change)
-    },
-    () => window.matchMedia(query).matches,
-  )
-}
 
 function useAppearance(): string | undefined {
   return useSyncExternalStore(
@@ -307,7 +296,7 @@ function Bloom({ cell }: { readonly cell: Cell }) {
   const canvas = useRef<HTMLCanvasElement>(null)
   const star = useRef<HTMLButtonElement>(null)
   const triggerId = useId()
-  const phone = useMediaQuery(PHONE)
+  const phone = usePhone()
   const reduced = useMediaQuery(REDUCED)
   const dark = useDark()
   const viewport = useViewport(host)

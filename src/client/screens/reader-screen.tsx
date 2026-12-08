@@ -21,17 +21,16 @@ import { storedChoice, useStoredChoice } from '../stored-choice.js'
 import {
   Action,
   ActionCell,
-  ActionRow,
   BackLink,
   type CellAction,
   cellChoice,
-  ExternalLink,
   FeedLink,
   LinkAction,
   LoadFailure,
   RoutedLink,
   Skeleton,
   useRhythmOf,
+  usePhone,
   useSaveToggle,
 } from '../ui/index.js'
 import { useResource, valueInView } from '../use-resource.js'
@@ -264,6 +263,16 @@ function OpenReader({
   const [contentAtOpen] = useState(shown?.content)
   const arrived = shown !== undefined && shown.content !== contentAtOpen
   const excerptIsAll = failed && !shown
+  const phone = usePhone()
+  const failure = (
+    <ReaderFailure>
+      {failed && item.link ? (
+        <>
+          {articleFailure(sourceState.error)} <Action onClick={retrySource}>Retry</Action>
+        </>
+      ) : null}
+    </ReaderFailure>
+  )
   const forAgent =
     shown || sourceState.kind !== 'loading'
       ? agentCopy(
@@ -345,7 +354,7 @@ function OpenReader({
         <div className="x-reader-group">
           <BackLink origin={origin} onBack={onBack} />
         </div>
-        <ReaderAbout item={item} onOpenFeed={onOpenFeed}>
+        <ReaderAbout item={item} onOpenFeed={onOpenFeed} failure={phone ? undefined : failure}>
           {shown ? (
             <span className="x-reader-settle">
               {shown.source === source ? '' : `${READING_SOURCE_LABELS[shown.source]} for now, `}
@@ -360,22 +369,12 @@ function OpenReader({
 
       <div className="x-reader-main">
         <ReaderHeading item={item} whole={excerptIsAll} />
+        {phone ? failure : null}
         <div ref={setArticle}>
           {shown ? (
             <ArticleBody key={shown.source} markdown={shown.content.markdown} />
           ) : sourceState.kind === 'loading' ? (
             <ArticleWaiting />
-          ) : null}
-        </div>
-        <div role="status">
-          {(sourceState.kind === 'unavailable' || sourceState.kind === 'unreachable') && item.link ? (
-            <div className="x-reader-failed">
-              <p>{articleFailure(sourceState.error)}</p>
-              <ActionRow>
-                <Action onClick={retrySource}>Retry</Action>
-                <ExternalLink href={item.link}>Open the Original webpage</ExternalLink>
-              </ActionRow>
-            </div>
           ) : null}
         </div>
       </div>
@@ -430,10 +429,12 @@ function GlimpsedReader({
 function ReaderAbout({
   item,
   onOpenFeed,
+  failure,
   children,
 }: {
   readonly item: ReaderGlimpse
   onOpenFeed(feedId: number): void
+  readonly failure?: ReactNode
   readonly children?: ReactNode
 }) {
   const rhythmOf = useRhythmOf()
@@ -447,6 +448,15 @@ function ReaderAbout({
         {item.displayTime ? `, ${item.displayTime}` : ''}
       </div>
       <div className="x-grey x-reader-held">{children}</div>
+      {failure}
+    </div>
+  )
+}
+
+function ReaderFailure({ children }: { readonly children: ReactNode }) {
+  return (
+    <div className="x-grey x-reader-failed" role="status">
+      {children}
     </div>
   )
 }

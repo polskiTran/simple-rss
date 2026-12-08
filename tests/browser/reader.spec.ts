@@ -252,7 +252,7 @@ test.describe('Reader View at phone width', () => {
     expect(await mainTop(page)).toBe(top)
   })
 
-  test('holds the article still when Feed content stands in for a failed Original webpage', async ({
+  test('holds the article still and names a rate-limited Original webpage above the body', async ({
     page,
     installation,
   }) => {
@@ -261,7 +261,11 @@ test.describe('Reader View at phone width', () => {
     const failure = Promise.withResolvers<void>()
     await page.route('**/api/items/*/reader', async (route) => {
       await failure.promise
-      await route.fulfill({ status: 502, json: { error: { code: 'article_unreachable', message: 'not today' } } })
+      await route.fulfill({
+        status: 429,
+        headers: { 'retry-after': '30' },
+        json: { error: { code: 'reader_retry_rate_limited', message: 'cooling down' } },
+      })
     })
 
     await title(page, 'First light').click()
@@ -269,9 +273,14 @@ test.describe('Reader View at phone width', () => {
     const top = await mainTop(page)
 
     failure.resolve()
-    await expect(page.getByRole('heading', { name: 'From the field' })).toBeVisible()
+    const body = page.getByRole('heading', { name: 'From the field' })
+    await expect(body).toBeVisible()
     expect(await mainTop(page)).toBe(top)
     await expect(label(page)).toContainText('Feed content for now, 1 min read')
+    await expect(page.getByText('Wait 30 seconds, then retry.')).toBeVisible()
+    const retry = page.getByRole('button', { name: 'Retry' })
+    expect((await retry.boundingBox())?.y).toBeLessThan((await body.boundingBox())?.y ?? 0)
+    await expectNoHorizontalOverflow(page)
   })
 
   test('lands the article where its placeholder held it, whatever the Feed is called', async ({
