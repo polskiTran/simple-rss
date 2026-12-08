@@ -182,6 +182,24 @@ describe('Reader View', () => {
     expect(screen.getByRole('link', { name: /Evening notes/ }).getAttribute('href')).toBe('/reader/4')
   })
 
+  it('outlines the article from its own top two heading levels, however deep they start', async () => {
+    reading().on('GET /api/items/3/reader', {
+      body: readerArticle({
+        markdown: '### Pause\n\n#### Why\n\n##### Aside\n\n### No safe play\n\n### What next',
+      }),
+    })
+    render(<App />)
+
+    const contents = await screen.findByRole('navigation', { name: 'Contents', hidden: true })
+    const entries = within(contents).getAllByRole('button', { hidden: true })
+    expect(entries.map((entry) => [entry.textContent, entry.hasAttribute('data-sub')])).toEqual([
+      ['Pause', false],
+      ['Why', true],
+      ['No safe play', false],
+      ['What next', false],
+    ])
+  })
+
   it('copies for an agent only once the article is shown, as Markdown under its title and Original webpage', async () => {
     const original = Promise.withResolvers<{ body: ReaderArticle }>()
     const proxied = `/api/reader/image?url=${encodeURIComponent('https://journal.example/ridge_(dawn).jpg')}&exp=1&sig=s`

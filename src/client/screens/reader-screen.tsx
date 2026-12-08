@@ -512,7 +512,11 @@ interface Heading {
 }
 
 const OUTLINE_FROM = 3
-const OUTLINE_HEADINGS = ':is(h2, h3):not([data-footnotes] *)'
+const OUTLINE_HEADINGS = ':is(h2, h3, h4, h5, h6):not([data-footnotes] *)'
+
+function headingLevel(element: HTMLElement): number {
+  return Number(element.tagName.slice(1))
+}
 
 function Outline({ article }: { readonly article: HTMLElement | null }) {
   const [headings, setHeadings] = useState<readonly Heading[]>([])
@@ -521,10 +525,14 @@ function Outline({ article }: { readonly article: HTMLElement | null }) {
   useEffect(() => {
     if (!article) return
     const collect = () => {
-      const found = [...article.querySelectorAll<HTMLElement>(OUTLINE_HEADINGS)].map((element, index) => {
-        element.id = `x-section-${index + 1}`
-        return { id: element.id, text: element.textContent ?? '', sub: element.tagName === 'H3' }
-      })
+      const all = [...article.querySelectorAll<HTMLElement>(OUTLINE_HEADINGS)]
+      const top = Math.min(...all.map(headingLevel))
+      const found = all
+        .filter((element) => headingLevel(element) <= top + 1)
+        .map((element, index) => {
+          element.id = `x-section-${index + 1}`
+          return { id: element.id, text: element.textContent ?? '', sub: headingLevel(element) > top }
+        })
       setHeadings((shown) =>
         shown.length === found.length && shown.every((heading, index) => heading.text === found[index]?.text)
           ? shown
