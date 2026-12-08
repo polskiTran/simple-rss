@@ -65,6 +65,7 @@ export class LibraryService {
         firstSeenAt: feedItems.firstSeenAt,
         chronologyAt: feedItems.chronologyAt,
         summary: feedItems.summary,
+        summaryRepeatsFeedContent: feedItems.summaryRepeatsFeedContent,
         savedAt: libraryItems.savedAt,
         subscribedFeedId: subscriptions.feedId,
       })
@@ -98,6 +99,7 @@ export class LibraryService {
       date: dateKey(new Date(row.chronologyAt), timezone),
       displayTime: displayTimeOf(row, timezone),
       summary: row.summary,
+      summaryRepeatsFeedContent: row.summaryRepeatsFeedContent === 1,
       savedAt: row.savedAt,
       savedDate: dateKey(new Date(row.savedAt), timezone),
     }))

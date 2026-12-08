@@ -7,6 +7,7 @@ import type {
   Link,
   List,
   ListItem,
+  Nodes,
   Paragraph,
   PhrasingContent,
   Root,
@@ -205,6 +206,17 @@ function absoluteHttpUrl(candidate: string, baseUrl: string | undefined): URL | 
   } catch {
     return undefined
   }
+}
+
+export function readerMarkdownText(markdown: string): string {
+  return textOf(fromMarkdown(markdown, PARSER_OPTIONS))
+}
+
+function textOf(node: Nodes): string {
+  if (node.type === 'html') return ''
+  if ('value' in node) return node.value
+  if ('children' in node) return node.children.map(textOf).join(' ')
+  return ''
 }
 
 export function readerMarkdownTree(root: Root, options: ReaderMarkdownPolicyOptions): Root {

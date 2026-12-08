@@ -8,6 +8,7 @@ export const LISTED_ITEM_COLUMNS = {
   publishedAt: feedItems.publishedAt,
   firstSeenAt: feedItems.firstSeenAt,
   chronologyAt: feedItems.chronologyAt,
+  summaryRepeatsFeedContent: feedItems.summaryRepeatsFeedContent,
   savedAt: sql<string | null>`(SELECT saved_at FROM library_items WHERE library_items.feed_item_id = feed_items.id)`,
 }
 
@@ -17,6 +18,7 @@ export interface ListedItemRow {
   readonly publishedAt: string | null
   readonly firstSeenAt: string
   readonly chronologyAt: string
+  readonly summaryRepeatsFeedContent: number | null
   readonly savedAt: string | null
 }
 
@@ -27,5 +29,6 @@ export function listedItemOf(row: ListedItemRow) {
     publishedAt: row.publishedAt,
     firstSeenAt: row.firstSeenAt,
     saved: row.savedAt !== null,
+    summaryRepeatsFeedContent: row.summaryRepeatsFeedContent === 1,
   }
 }

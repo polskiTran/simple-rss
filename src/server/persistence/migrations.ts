@@ -450,6 +450,14 @@ export const migrations: readonly Migration[] = [
       END;
     `,
   },
+  {
+    version: 21,
+    name: 'summary-repeats-feed-content',
+    sql: `
+      ALTER TABLE feed_items ADD COLUMN summary_repeats_feed_content INTEGER
+        CHECK (summary_repeats_feed_content IN (0, 1));
+    `,
+  },
 ]
 
 const MIGRATION_TABLE = `

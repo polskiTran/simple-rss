@@ -296,7 +296,13 @@ describe('migrations', () => {
       subscribe.run(feedId, ...row)
     }
 
-    expect(applyMigrations(db)).toEqual([20])
+    expect(
+      applyMigrations(
+        db,
+        systemClock,
+        migrations.filter((migration) => migration.version <= 20),
+      ),
+    ).toEqual([20])
 
     expect(
       db.$client

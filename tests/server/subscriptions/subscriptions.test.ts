@@ -78,6 +78,7 @@ describe('Subscriptions', () => {
               displayTime: '07:15',
               imageUrl: '/api/items/1/image',
               summary: 'A clear morning.',
+              summaryRepeatsFeedContent: true,
               firstSeenAt: '2026-08-08T09:00:00.000Z',
               saved: false,
             },

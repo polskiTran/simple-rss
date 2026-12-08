@@ -47,6 +47,16 @@ const FEED_METHODS = {
 }
 
 describe('Reader View', () => {
+  it('leaves out a summary that repeats the Feed Content it opens', async () => {
+    reading().on('GET /api/items/3', {
+      body: { ...ITEM, readingSource: 'feed-content', feedContent: FEED_METHODS, summaryRepeatsFeedContent: true },
+    })
+    render(<App />)
+
+    expect(await screen.findByRole('heading', { name: 'Feed methods' })).toBeDefined()
+    expect(screen.queryByText('A clear morning over the valley.')).toBeNull()
+  })
+
   it('falls back to Feed Content when the original fails, then replaces it with the original on retry', async () => {
     const pending = Promise.withResolvers<void>()
     let healed = false

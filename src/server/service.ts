@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto'
 import { Server } from 'node:http'
 import { serve } from '@hono/node-server'
 import type { Hono } from 'hono'
+import { judgeStoredSummaries } from './ingestion/summary-repeats.js'
 import { createApp, type Services, type Startup } from './app.js'
 import { createAuthentication, type Sleeper } from './auth/authentication.js'
 import { systemClock, type Clock } from './clock.js'
@@ -110,6 +111,8 @@ function compose(
     reason = 'migrations failed'
     const applied = applyMigrations(db, clock)
     logger.info('startup.migrations_applied', { databasePath: config.databasePath, applied })
+    const judged = judgeStoredSummaries(db)
+    if (judged > 0) logger.info('startup.summaries_judged', { judged })
 
     reason = 'services could not start'
     const settings = new InstallationSettingsStore(db)

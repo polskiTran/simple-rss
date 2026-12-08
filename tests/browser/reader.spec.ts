@@ -40,13 +40,19 @@ test.describe('Reader View', () => {
       await route.continue()
     })
 
+    await page.evaluate(() => {
+      new MutationObserver(() => {
+        if (document.querySelector('.x-reader-excerpt')) document.body.dataset.excerptSeen = ''
+      }).observe(document.body, { childList: true, subtree: true })
+    })
+
     try {
       await title(page, 'First light').click()
       await expect(page).toHaveURL(/\/reader\/\d+$/)
 
       await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
-      await expect(page.getByText('A clear morning.')).toBeVisible()
       await expect(page.getByText('Reading the Original webpage')).toBeVisible()
+      await expect(page.getByText('A clear morning.')).toHaveCount(0)
     } finally {
       held.resolve()
     }
@@ -61,6 +67,7 @@ test.describe('Reader View', () => {
 
     await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
     await expect(page.getByText('arrive before the light')).toBeVisible()
+    await expect(page.locator('body')).not.toHaveAttribute('data-excerpt-seen')
     await expect(page.locator('.article-body pre code')).toContainText('def observe()')
 
     const codeLines = page.locator('.article-body pre code > span')
@@ -145,7 +152,7 @@ test.describe('Reader View', () => {
 
     try {
       await title(page, 'First light').click()
-      await expect(page.getByText('A clear morning.')).toBeVisible()
+      await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
       await expect(page.getByText('Reading the Original webpage')).toBeVisible()
     } finally {
       held.resolve()

@@ -94,6 +94,7 @@ export const feedItems = sqliteTable('feed_items', {
   summary: text('summary'),
   feedContentMarkdown: text('feed_content_markdown'),
   feedContentTruncated: integer('feed_content_truncated').notNull().default(0),
+  summaryRepeatsFeedContent: integer('summary_repeats_feed_content'),
   firstSeenAt: text('first_seen_at').notNull(),
   lastObservedAt: text('last_observed_at').notNull(),
   chronologyAt: text('chronology_at')

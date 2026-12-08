@@ -102,7 +102,15 @@ const COPY_RESET_MS = 2_000
 
 export type ReaderGlimpse = Pick<
   ReaderItem,
-  'feedItemId' | 'title' | 'feedId' | 'feedTitle' | 'date' | 'today' | 'displayTime' | 'summary'
+  | 'feedItemId'
+  | 'title'
+  | 'feedId'
+  | 'feedTitle'
+  | 'date'
+  | 'today'
+  | 'displayTime'
+  | 'summary'
+  | 'summaryRepeatsFeedContent'
 >
 
 type Entering = 'whole' | 'body'
@@ -465,7 +473,7 @@ function ReaderHeading({ item, whole }: { readonly item: ReaderGlimpse; readonly
   return (
     <>
       <h1 className="x-reader-title">{item.title}</h1>
-      {item.summary ? (
+      {item.summary && !item.summaryRepeatsFeedContent ? (
         <p className="x-reader-excerpt" data-whole={whole ? '' : undefined}>
           {item.summary}
         </p>

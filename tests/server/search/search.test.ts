@@ -109,6 +109,7 @@ describe('searching retained reading metadata', () => {
       date: '2026-08-08',
       displayTime: '07:15',
       summary: null,
+      summaryRepeatsFeedContent: false,
       saved: false,
       snippet: null,
     })

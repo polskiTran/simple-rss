@@ -274,6 +274,7 @@ function digestItem(seed: ItemSeed, date: string, feeds: readonly SubscriptionSu
     displayTime: seed.time,
     imageUrl: seed.image ?? null,
     summary: seed.summary ?? null,
+    summaryRepeatsFeedContent: false,
     firstSeenAt: at,
     saved: seed.saved ?? false,
   }
@@ -352,6 +353,7 @@ function libraryOf(dataset: Exclude<Dataset, 'demo'>): Library {
     date: savedDate,
     displayTime: seed.time,
     summary: seed.summary ?? null,
+    summaryRepeatsFeedContent: false,
     savedAt: `${savedDate}T${seed.time}:00Z`,
     savedDate,
   })
@@ -422,6 +424,7 @@ function feedItemsOf(dataset: Exclude<Dataset, 'demo'>, feedId: number): FeedIte
           date: group.date,
           displayTime: item.displayTime,
           summary: item.summary,
+          summaryRepeatsFeedContent: false,
           saved: item.saved,
         })),
     ),
@@ -468,6 +471,7 @@ function readerItemOf(dataset: Exclude<Dataset, 'demo'>, feedItemId: number): Re
     displayTime: item.displayTime,
     today,
     summary: item.summary,
+    summaryRepeatsFeedContent: false,
     saved: item.saved,
     readingSource: 'feed-content',
     nextInDigest: next
@@ -504,6 +508,7 @@ function searchOf(dataset: Exclude<Dataset, 'demo'>, query: URLSearchParams): Se
         date: group.date,
         displayTime: item.displayTime,
         summary: item.summary,
+        summaryRepeatsFeedContent: false,
         saved: item.saved,
         snippet: item.summary === null ? null : markedIn(item.summary, line),
       }),
