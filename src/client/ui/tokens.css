@@ -16,6 +16,7 @@
   --x-paper: light-dark(oklch(0.985 0.002 95), oklch(0.17 0.004 95));
   --x-tone: light-dark(oklch(0.948 0.003 95), oklch(0.225 0.004 95));
   --x-tone-deep: light-dark(oklch(0.915 0.003 95), oklch(0.27 0.004 95));
+  --x-glint: light-dark(oklch(0.965 0.003 95), oklch(0.33 0.004 95));
   --x-ink: light-dark(oklch(0.21 0.004 95), oklch(0.93 0.004 95));
   --x-grey: light-dark(oklch(0.5 0.004 95), oklch(0.71 0.004 95));
   --x-wash: light-dark(oklch(0.945 0.03 355), oklch(0.3 0.045 355));
@@ -29,6 +30,7 @@
   --duration-enter: 240ms;
   --duration-exit: 180ms;
   --delay-waiting: 400ms;
+  --duration-shimmer: 2400ms;
   --duration-cell-dim: 320ms;
   --duration-cell-out: 120ms;
   --duration-cell-frost: 260ms;

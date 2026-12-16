@@ -97,3 +97,27 @@ test('asks for its text font before the app script runs', async ({ page, install
   app.resolve()
   await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
 })
+
+const SHIMMER = [
+  { reducedMotion: 'no-preference', name: 'sweeps a glint across the skeleton while a read is held', sweeps: true },
+  { reducedMotion: 'reduce', name: 'holds the skeleton still under reduced motion', sweeps: false },
+] as const
+
+for (const { reducedMotion, name, sweeps } of SHIMMER) {
+  test(name, async ({ page, installation }) => {
+    await page.emulateMedia({ reducedMotion })
+    await claim(page, installation.url)
+    await addFeed(page, installation.feedUrl)
+    const release = await held(page, /\/api\/digest(\?|$)/)
+
+    await page.goto(installation.url)
+
+    const bone = page.locator('.x-skeleton .x-bone').first()
+    await expect(bone).toBeAttached()
+    const sweeping = await bone.evaluate((element) =>
+      element.getAnimations().some((motion) => motion instanceof CSSAnimation && motion.animationName === 'x-shimmer'),
+    )
+    expect(sweeping).toBe(sweeps)
+    release()
+  })
+}
