@@ -458,6 +458,15 @@ export const migrations: readonly Migration[] = [
         CHECK (summary_repeats_feed_content IN (0, 1));
     `,
   },
+  {
+    version: 22,
+    name: 'unjudged-summary-index',
+    sql: `
+      CREATE INDEX feed_items_unjudged_summary
+        ON feed_items (id)
+        WHERE summary_repeats_feed_content IS NULL;
+    `,
+  },
 ]
 
 const MIGRATION_TABLE = `

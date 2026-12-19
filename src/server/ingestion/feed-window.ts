@@ -3,7 +3,7 @@ import type { DatabaseTransaction } from '../persistence/database.js'
 import { feedItemChronologyAt } from '../persistence/feed-item-chronology.js'
 import { feedItems, feeds, feedUrlAliases } from '../persistence/schema.js'
 import type { NormalizedFeedItem, ParsedFeedDocument } from './feed-document.js'
-import { summaryRepeatsFeedContent } from './summary-repeats.js'
+import { summaryRepeatsPlainText } from './summary-repeats.js'
 
 function feedWindowItems(parsed: ParsedFeedDocument): NormalizedFeedItem[] {
   return [...new Map(parsed.items.map((item) => [item.dedupeKey, item])).values()]
@@ -51,7 +51,7 @@ export function persistFeedWindow(
     .where(eq(feeds.id, feedId))
     .run()
   for (const item of feedWindowItems(parsed)) {
-    const repeats = summaryRepeatsFeedContent(item.summary, item.feedContent?.markdown ?? null) ? 1 : 0
+    const repeats = summaryRepeatsPlainText(item.summary, item.feedContent?.plainText ?? null) ? 1 : 0
     tx.insert(feedItems)
       .values({
         feedId,
