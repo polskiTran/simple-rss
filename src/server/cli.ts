@@ -6,9 +6,11 @@ import type { Config } from './config.js'
 import { createLogger, type Logger } from './logger.js'
 import { openDatabase, type DrizzleDatabase } from './persistence/database.js'
 import { InstallationSettingsStore } from './persistence/installation-settings.js'
-import { applyMigrations, appliedVersions } from './persistence/migrations.js'
-import { restoreSnapshot, writeSnapshot } from './persistence/snapshot.js'
+import { applyMigrations, appliedVersions, migrations } from './persistence/migrations.js'
+import { inMemoryCopy, restoreSnapshot, writeSnapshot } from './persistence/snapshot.js'
 import { rebuildSearchIndex } from './search/search-service.js'
+import { tryStories } from './stories/stories-try.js'
+import { createNetworkRetrieval, type Retrieval } from './upstream/retrieval.js'
 
 const USAGE = `simple-rss <command>
 
@@ -23,6 +25,9 @@ const USAGE = `simple-rss <command>
   reset-password [new]    Replace the User password and revoke every session.
                           Reads SIMPLE_RSS_NEW_PASSWORD when given no argument,
                           which keeps the password out of the shell history.
+  stories:try             Write the missing Gists and sort the last 36 hours with
+                          the saved OpenRouter key, then print the arrangement
+                          and what it cost. Changes nothing in the database.
 `
 
 export const NEW_PASSWORD_VARIABLE = 'SIMPLE_RSS_NEW_PASSWORD'
@@ -33,6 +38,7 @@ export interface CliContext {
   readonly out: (line: string) => void
   readonly env?: NodeJS.ProcessEnv
   readonly logger?: Logger
+  readonly retrieval?: Retrieval
 }
 
 type LiveCommand =
@@ -53,6 +59,7 @@ export async function runCli(argv: readonly string[], context: CliContext): Prom
 
   if (command === 'backup') return backup(rest[0], context)
   if (command === 'restore') return restore(rest[0], context)
+  if (command === 'stories:try') return storiesTry(context)
 
   const live = liveCommand(command, rest[0], context.env)
   if (live.name === 'invalid') {
@@ -131,7 +138,7 @@ async function runLive(
       const authentication = createAuthentication({
         db,
         clock: context.clock,
-        logger: context.logger ?? createLogger({ level: context.config.logLevel, stream: process.stderr }),
+        logger: loggerOf(context),
         setupSecret: context.config.setupSecret,
       })
       const revoked = await authentication.resetPassword(command.password)
@@ -175,6 +182,44 @@ function restore(backupPath: string | undefined, context: CliContext): number {
     context.out(`The restore failed and the live database path was not touched: ${reasonOf(error)}`)
     return 1
   }
+}
+
+async function storiesTry(context: CliContext): Promise<number> {
+  const { config, clock } = context
+  let disposableCopy: DrizzleDatabase
+  try {
+    disposableCopy = inMemoryCopy(config.databasePath)
+  } catch (error) {
+    context.out(`The database could not be read: ${reasonOf(error)}`)
+    return 1
+  }
+
+  try {
+    const version = appliedVersions(disposableCopy).at(-1) ?? 0
+    const expected = migrations.at(-1)?.version ?? 0
+    if (version !== expected) {
+      context.out(`The database is at schema version ${version}, and stories:try needs this release's ${expected}`)
+      return 1
+    }
+
+    const logger = loggerOf(context)
+    const retrieval =
+      context.retrieval ??
+      createNetworkRetrieval({
+        logger,
+        canonicalOrigin: new URL(config.publicOrigin),
+        allowBenchmarkAddresses: config.reservedFetchMode === 'benchmark',
+      })
+    const { succeeded, report } = await tryStories({ disposableCopy, clock, logger, retrieval })
+    context.out(report)
+    return succeeded ? 0 : 1
+  } finally {
+    disposableCopy.$client.close()
+  }
+}
+
+function loggerOf({ logger, config }: CliContext): Logger {
+  return logger ?? createLogger({ level: config.logLevel, stream: process.stderr })
 }
 
 function reasonOf(cause: unknown): string {

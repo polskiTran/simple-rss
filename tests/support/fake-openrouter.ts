@@ -12,6 +12,9 @@ const askedSchema = z
       z.object({ role: z.literal('system'), content: z.string() }),
       z.object({ role: z.literal('user'), content: z.string() }),
     ]),
+    response_format: z
+      .object({ json_schema: z.object({ name: z.enum(['gist', 'sorting']) }).passthrough() })
+      .passthrough(),
   })
   .passthrough()
 
@@ -67,8 +70,46 @@ export function gistAnswer(gist: string): FixtureResponse {
   return completion(JSON.stringify({ gist }))
 }
 
+const askedItemSchema = z
+  .object({
+    id: z.number(),
+    topic: z.string().optional(),
+    title: z.string(),
+    publisher: z.string(),
+    gist: z.string().optional(),
+  })
+  .strict()
+
+export function itemsAsked(asked: AskedCompletion) {
+  const [, items = ''] = asked.messages[1].content.split(/^ITEMS \(\d+\)\n/m)
+  return items.split('\n').map((line) => askedItemSchema.parse(JSON.parse(line)))
+}
+
+export interface SortedStory {
+  readonly topic: string
+  readonly items: readonly number[]
+  readonly sentence?: string
+}
+
+export function sortingAnswer(topics: Readonly<Record<string, string>>, stories: readonly SortedStory[]) {
+  return completion(
+    JSON.stringify({
+      topics: Object.entries(topics).map(([id, name]) => ({ id, name })),
+      stories: stories.map((story) => ({ sentence: '', ...story })),
+    }),
+  )
+}
+
+type Respond = FixtureResponse | ((asked: AskedCompletion, key: string) => FixtureResponse)
+
 export class FakeOpenRouter {
   readonly #upstream: UpstreamFixtures
+  #gistAnswer: Respond = gistAnswer('Argues that rivers rise.')
+  #sortingAnswer: Respond = (asked) =>
+    sortingAnswer(
+      { n1: 'Rivers' },
+      itemsAsked(asked).map(({ id }) => ({ topic: 'n1', items: [id] })),
+    )
   readonly #keys = new Set<string>()
 
   constructor(upstream: UpstreamFixtures) {
@@ -78,6 +119,13 @@ export class FakeOpenRouter {
         ? answered({ data: { label: 'sk-or-v1-abc...123', limit: null, usage: 0 } })
         : openRouterError(401, 'No cookie auth credentials found'),
     )
+    upstream.stubDynamic(COMPLETIONS_URL, ({ body, headers }) => {
+      const asked = askedIn(body)
+      const respond = kindOf(asked) === 'gist' ? this.#gistAnswer : this.#sortingAnswer
+      return typeof respond === 'function'
+        ? respond(asked, headers.authorization?.replace(/^Bearer /, '') ?? '')
+        : respond
+    })
   }
 
   issue(key: string): this {
@@ -103,18 +151,34 @@ export class FakeOpenRouter {
     return this
   }
 
-  answers(respond: FixtureResponse | ((asked: AskedCompletion, key: string) => FixtureResponse)): this {
-    this.#upstream.stubDynamic(COMPLETIONS_URL, ({ body, headers }) =>
-      typeof respond === 'function'
-        ? respond(askedIn(body), headers.authorization?.replace(/^Bearer /, '') ?? '')
-        : respond,
-    )
+  answers(respond: Respond): this {
+    this.#gistAnswer = respond
+    return this
+  }
+
+  sorts(respond: Respond): this {
+    this.#sortingAnswer = respond
     return this
   }
 
   get asked(): readonly AskedCompletion[] {
-    return this.#upstream.requestsTo(COMPLETIONS_URL).map(({ body }) => askedIn(body))
+    return this.#askedFor('gist')
   }
+
+  get sortings(): readonly AskedCompletion[] {
+    return this.#askedFor('sorting')
+  }
+
+  #askedFor(kind: 'gist' | 'sorting'): readonly AskedCompletion[] {
+    return this.#upstream
+      .requestsTo(COMPLETIONS_URL)
+      .map(({ body }) => askedIn(body))
+      .filter((asked) => kindOf(asked) === kind)
+  }
+}
+
+function kindOf(asked: AskedCompletion): 'gist' | 'sorting' {
+  return asked.response_format.json_schema.name
 }
 
 function askedIn(body: string | undefined): AskedCompletion {

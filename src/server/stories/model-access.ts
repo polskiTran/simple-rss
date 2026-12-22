@@ -19,6 +19,7 @@ export interface HeldModelAccess {
   readonly key: string
   readonly model: string
   readonly gistEffort: ReasoningEffort | null
+  readonly sortingEffort: ReasoningEffort | null
 }
 
 interface CheckedModelAccess {
@@ -68,7 +69,12 @@ export class ModelAccessService {
 
   held(): HeldModelAccess | undefined {
     return this.#db
-      .select({ key: modelAccess.key, model: modelAccess.model, gistEffort: modelAccess.gistEffort })
+      .select({
+        key: modelAccess.key,
+        model: modelAccess.model,
+        gistEffort: modelAccess.gistEffort,
+        sortingEffort: modelAccess.sortingEffort,
+      })
       .from(modelAccess)
       .where(eq(modelAccess.id, SINGLETON_ID))
       .get()

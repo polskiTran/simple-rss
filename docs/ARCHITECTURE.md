@@ -95,7 +95,7 @@ The single package should still expose clear modules rather than mixing concerns
 - **Reader:** safe page retrieval, Defuddle conversion, sanitization, and retry
 - **Media:** Feed and Reader image proxying
 - **Search:** FTS indexing and queries
-- **Stories:** the OpenRouter key and model, checked before they are saved; which Feed Items of the last 36 hours are copies of one another; and the background loop that writes a Gist for each entry
+- **Stories:** the OpenRouter key and model, checked before they are saved; which Feed Items of the last 36 hours are copies of one another; the background loop that writes a Gist for each entry and sorts them into Topics and Stories; and the page that shows them
 - **Persistence:** connection usership, transactions, migrations, and backups
 - **Operations:** scheduler, health checks, logs, cleanup, and exports
 
@@ -117,6 +117,10 @@ The initial relational model contains:
 | `subscriptions` | Active relationship, Polling Interval, reading-source preference, due time, and availability state |
 | `feed_items` | Normalized metadata, durable Feed Content, and observation timestamps |
 | `gists` | For a Feed Item, the outcome of its last Gist attempt (`written`, `none` or `failed`), its time, and the text when one was written. Deleted with the Feed Item |
+| `topics` | The Topics of the current arrangement, each name unique ignoring case. IDs are never reused, so they give the order Topics were created in |
+| `stories` | A Story's Topic, and its sentence when it has one |
+| `story_placements` | The Story a Feed Item is in. The Feed Item is the key, so an entry cannot be in two. Deleted with the Feed Item |
+| `story_sorting` | One row: when Stories was last opened, when the last successful sort was sent and answered, the time before which no sort may run, and the failures the page shows |
 | `library_items` | Saved membership and saved time |
 | FTS virtual tables | Rebuildable search indexes |
 | migration metadata | Applied schema versions |
@@ -231,9 +235,11 @@ One 4.5-second server budget bounds the answer to each Reader request — steps 
 
 The service owns the extraction queue and worker lifecycle. Callers for the same Feed Item share one task; the final caller leaving cancels active or queued work, unless a deadline answer has detached it, in which case it runs to completion for the stash. Cancellation or a worker crash fails only that Reader request. Gist extractions wait behind every Reader task and are ended after one second (ADR 0020). Shutdown stops the scheduler, cancels the Stories loop, drains in-flight requests so an extraction already running finishes inside its own budget, and only then terminates worker tasks and Reader retrievals. Work that outlives the grace period is cut off with the connection.
 
-## Gists
+## Stories
 
-With an OpenRouter key and model set, the service writes a Gist for each entry of the last 36 hours. No screen or route shows them yet.
+With an OpenRouter key and model set, the service writes a Gist for each entry of the last 36 hours and sorts the entries into Topics and Stories. `GET /api/stories` returns the result. ADR 0041 gives the reasons.
+
+### Gists
 
 An entry is a Feed Item and its copies in other subscribed Feeds (`src/server/stories/entries.ts`). Copies share a link, or a title and the first 200 characters of Feed Content, and copying is transitive. A link that one Feed uses for Feed Items with different titles, such as its homepage, identifies nothing. The Feed Item seen first leads, and the Gist is about it. An entry lasts until its last copy is 36 hours old, and the server looks back 72 hours to find the first.
 
@@ -247,7 +253,39 @@ The Gist is written from the leading Feed Item's Feed Content, or from its summa
 
 Work this installation stopped itself records nothing, so the next wake takes it up.
 
-`src/server/stories/stories-loop.ts` wakes once a minute and attempts what is due, newest first, two at a time. It is separate from the poll scheduler, so a slow model never delays a poll. Saving a key or model starts a pass at once, and the key and model are read again before each request. A refused key, used-up credits or an unavailable model ends the pass, and nothing is sent for an hour or until a key or model is saved. That wait is held in memory, so a restart ends it too. Shutdown cancels the loop's requests, page fetches and extractions.
+### Sorting
+
+One sort is one request about every entry in the window. `src/server/stories/arrangement.ts` checks the answer, so each entry is placed at most once and the rest stay in Not yet sorted, whatever the model returned. The new arrangement replaces the old one in one transaction, and a Topic without a Story goes. A failed sort changes nothing.
+
+A sort is due at once if nothing was ever sorted and there is an entry. Otherwise it is due when 15 entries have arrived since the last sort was sent, or when one has waited 6 hours. An entry waits from when its leading Feed Item was first seen or from when the last successful sort was sent, whichever is later, so one the model left out waits 6 hours and does not count toward the 15.
+
+No sort runs within an hour of the last attempt, nor within 6 hours of an answer that arrived but could not be used. The attempt is stored before it is sent, so a restart does not shorten the wait. Saving a key or model lifts the wait after a failed attempt, and keeps the hour after a successful one.
+
+### The loop
+
+`src/server/stories/stories-loop.ts` wakes once a minute. It attempts the Gists that are due, newest first, two at a time, and then sorts if a sort is due. It is separate from the poll scheduler, so a slow model never delays a poll. Saving a key or model starts a pass at once, and the key and model are read again before each request. Shutdown cancels the loop's requests, page fetches and extractions.
+
+Opening Stories never starts a pass. It is recorded, and when Stories has not been opened for 7 days nothing is sent until it is opened, which lets the next wake carry on. Saving a key or model counts as opening.
+
+### Failures
+
+A refused key, used-up credits or an unavailable model ends the pass, whether a Gist or a sort met it. Nothing is sent for an hour or until a key or model is saved, restarts included.
+
+| `failure` | Comes from | Shown until |
+|---|---|---|
+| `key-refused`, `out-of-credits`, `model-unavailable` | A Gist or a sort | OpenRouter answers a Gist or a sort, or a key or model is saved |
+| `no-answer` | A sort | A sort succeeds, or a key or model is saved |
+| `unusable-answer` | A sort whose answer was cut off, unreadable, or placed nothing | The same |
+
+One of the first three is shown before either of the others. A single failed Gist is never shown. Failures are stored, so they survive a restart.
+
+### The page
+
+`GET /api/stories` (`src/server/stories/stories-service.ts`) returns the whole window in one answer, or `unconfigured` without a key. It leaves out a Topic or a Story with no entry in the window, and a sentence whose Story is down to one publisher. A publisher is the host of a Feed. Another Feed that holds a copy is named only when its publisher differs from the leading Feed's. Unsubscribing removes a Feed's entries at once, and if it led an entry with copies, the next copy leads a new, unsorted one.
+
+### Trying it out
+
+`pnpm cli stories:try` writes the missing Gists and runs one sort with the saved key, whatever the timing rules say, then prints the arrangement and the cost OpenRouter reported. It runs the real code on a copy of the database held in memory (`src/server/persistence/snapshot.ts` `inMemoryCopy`), so it changes no row and is safe beside a running server. The copy needs as much memory as the database file. It refuses without a key, or when the database is not at the release's schema version. The requests are real and are charged to the key.
 
 ## Image proxy
 
@@ -316,11 +354,11 @@ The client an attempt counts against is the **rightmost** `X-Forwarded-For` entr
 - An OpenRouter key sent only to `https://openrouter.ai`, with redirects refused
 - The stored OpenRouter key returned by no route: Settings reads only its last four characters and the model
 - Body, timeout, concurrency, and content-type limits
-- No secrets, sessions, Feed summaries, Reader content, Gists, request bodies, or full query strings in logs
+- No secrets, sessions, Feed summaries, Reader content, Gists, Topic names, Story sentences, request bodies, or full query strings in logs
 
 ### What is sent to OpenRouter
 
-The service contacts OpenRouter only when the User saves a key or a model in Settings, and, once both are set, to write Gists.
+The service contacts OpenRouter only when the User saves a key or a model in Settings, and, once both are set, to write Gists and sort entries. It stops when Stories has not been opened for 7 days.
 
 Each save sends two requests, both carrying the key as a bearer token and neither carrying a body:
 
@@ -335,9 +373,14 @@ Each Gist is one request, `POST /api/v1/chat/completions`, with the key as a bea
 - The title the Feed reports for itself, never a Custom Title
 - Up to 4,000 characters of plain text from the Feed Item's Feed Content, its summary, or its Original webpage, and which of the three it is
 
-The rest is the same for every Gist: the model ID, the prompt, the answer's schema, the reasoning effort, and the limits. `data_collection: "deny"` asks OpenRouter to use only providers that do not collect the data they are sent. No link, image, Discussion, Subscription list or Library membership is sent. The model's maker receives what OpenRouter does.
+Each sort is one request to the same address. About the User's reading, its body carries only:
 
-Both kinds of request are in `src/server/stories/openrouter.ts`, and the material is chosen in `src/server/stories/gist-material.ts`.
+- The title, publisher host and Gist of every entry of the last 36 hours
+- The names of the current Topics, how many entries each holds, and which one each entry is in
+
+The rest is the same for every request of its kind: the model ID, the prompt, the answer's schema, the reasoning effort, and the limits. A Gist also asks for the cheaper flex tier. `data_collection: "deny"` asks OpenRouter to use only providers that do not collect the data they are sent. No link, image, Discussion, Subscription list or Library membership is sent. The model's maker receives what OpenRouter does.
+
+The requests are in `src/server/stories/openrouter.ts`. A Gist's material is chosen in `src/server/stories/gist-material.ts`, and what a sort carries in `src/server/stories/sorting.ts`.
 
 ## API and client behavior
 
@@ -358,7 +401,7 @@ OPML is the interoperability format for Subscriptions. A versioned JSON export i
 - Installation preferences
 - Export version
 
-Exports exclude Gists, the OpenRouter key and model, password verifiers, setup secrets, sessions, rate-limit state, caches, FTS tables, and migration internals.
+Exports exclude Gists, Topics, Stories, the OpenRouter key and model, password verifiers, setup secrets, sessions, rate-limit state, caches, FTS tables, and migration internals.
 
 ### Backups
 

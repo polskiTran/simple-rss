@@ -123,7 +123,7 @@ export async function startTestService(options: HarnessOptions = {}): Promise<Te
     sleeps,
     fetch: (path, init) => fetch(new URL(path, ready.service.url), init),
     wakeScheduler: () => ready.services.scheduler.tick(),
-    wakeStories: () => ready.services.stories.tick(),
+    wakeStories: () => ready.services.storiesLoop.tick(),
     async restart() {
       await stop(ready.service)
       ready = await bootReady()

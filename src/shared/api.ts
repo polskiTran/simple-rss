@@ -458,6 +458,48 @@ export const digestCalendarSchema = z.object({
 })
 export type DigestCalendar = z.infer<typeof digestCalendarSchema>
 
+export const ACCOUNT_FAILURES = ['key-refused', 'out-of-credits', 'model-unavailable'] as const
+export type AccountFailure = (typeof ACCOUNT_FAILURES)[number]
+
+export const SORT_FAILURES = ['no-answer', 'unusable-answer'] as const
+export type SortFailure = (typeof SORT_FAILURES)[number]
+
+const storyEntrySchema = digestItemSchema.extend({
+  date: dateKeySchema,
+  gist: z.string().nullable(),
+  alsoIn: z.array(z.object({ feedId: z.number().int().positive(), feedTitle: z.string() })),
+})
+export type StoryEntry = z.infer<typeof storyEntrySchema>
+
+const storySchema = z.object({
+  storyId: z.number().int().positive(),
+  sentence: z.string().nullable(),
+  publishers: z.array(z.string()),
+  entries: z.array(storyEntrySchema),
+})
+export type Story = z.infer<typeof storySchema>
+
+const topicSchema = z.object({
+  topicId: z.number().int().positive(),
+  name: z.string(),
+  stories: z.array(storySchema),
+})
+export type Topic = z.infer<typeof topicSchema>
+
+export const storiesSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('unconfigured') }),
+  z.object({
+    kind: z.literal('arranged'),
+    today: dateKeySchema,
+    model: z.string(),
+    sortedAt: z.string().nullable(),
+    failure: z.enum([...ACCOUNT_FAILURES, ...SORT_FAILURES]).nullable(),
+    notYetSorted: z.array(storyEntrySchema),
+    topics: z.array(topicSchema),
+  }),
+])
+export type Stories = z.infer<typeof storiesSchema>
+
 const libraryItemSchema = z.object({
   feedItemId: z.number().int().positive(),
   title: z.string(),

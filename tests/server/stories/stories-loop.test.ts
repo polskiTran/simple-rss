@@ -1,5 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { createLogger } from '../../../src/server/logger.js'
+import { applyMigrations } from '../../../src/server/persistence/migrations.js'
+import { openDatabase } from '../../../src/server/persistence/database.js'
+import { SortingState } from '../../../src/server/stories/sorting-state.js'
 import { StoriesLoop } from '../../../src/server/stories/stories-loop.js'
 import { createRetrieval, type Retrieval } from '../../../src/server/upstream/retrieval.js'
 import { ManualClock } from '../../support/manual-clock.js'
@@ -320,7 +323,14 @@ describe('when the loop runs', () => {
   it('wakes once a minute between start and stop', async () => {
     vi.useFakeTimers()
     let wakes = 0
+    const db = openDatabase(':memory:')
+    applyMigrations(db)
+    const clock = new ManualClock()
+    const state = new SortingState(db)
+    state.opened(clock.now())
     const loop = new StoriesLoop({
+      state,
+      sorting: { isDue: () => false, attempt: () => Promise.reject(new Error('unexpected sorting')) },
       gists: {
         dueFeedItemIds: () => {
           wakes += 1
@@ -328,8 +338,10 @@ describe('when the loop runs', () => {
         },
         attempt: () => Promise.reject(new Error('unexpected attempt')),
       },
-      modelAccess: { held: () => ({ key: STORIES_KEY, model: 'publisher/model', gistEffort: null }) },
-      clock: new ManualClock(),
+      modelAccess: {
+        held: () => ({ key: STORIES_KEY, model: 'publisher/model', gistEffort: null, sortingEffort: null }),
+      },
+      clock,
       logger: createLogger({ level: 'error', sink: () => {} }),
     })
 

@@ -1,5 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
+import type { AccountFailure } from '../../shared/api.js'
 import type { Clock } from '../clock.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
 import { feedItems, feeds, gists, subscriptions } from '../persistence/schema.js'
@@ -8,7 +9,7 @@ import { readEntries } from './entries.js'
 import type { GistMaterials, MaterialSource } from './gist-material.js'
 import { GIST_PROMPT } from './gist-prompt.js'
 import type { ModelAccessService } from './model-access.js'
-import { askModel, type AccountFailure, type ModelAnswer } from './openrouter.js'
+import { askModel, type ModelAnswer } from './openrouter.js'
 
 const RETRY_AFTER_MS = 60 * 60 * 1_000
 
@@ -34,9 +35,10 @@ const gistAnswerSchema = z.object({ gist: z.string() }).strict()
 type GistRecord = { readonly outcome: 'written'; readonly text: string } | { readonly outcome: 'none' | 'failed' }
 
 export type GistAttempt =
-  | { readonly kind: GistRecord['outcome'] }
-  | { readonly kind: 'unrecorded' }
+  | { readonly kind: GistRecord['outcome'] | 'unrecorded'; readonly answered: boolean }
   | { readonly kind: 'account-failure'; readonly failure: AccountFailure }
+
+const UNRECORDED = { kind: 'unrecorded', answered: false } as const satisfies GistAttempt
 
 export interface GistsOptions {
   readonly db: DrizzleDatabase
@@ -79,16 +81,18 @@ export class Gists {
 
   async attempt(feedItemId: number, signal: AbortSignal): Promise<GistAttempt> {
     const item = this.#subscribedFeedItem(feedItemId)
-    if (!item) return { kind: 'unrecorded' }
+    if (!item) return UNRECORDED
 
     const attemptedAt = this.#clock.now()
     const title = item.title ?? ''
     const material = await this.#materials.for({ ...item, title }, signal)
-    if (material.kind === 'withdrawn') return { kind: 'unrecorded' }
-    if (material.kind === 'none') return this.#record(feedItemId, attemptedAt, { outcome: 'none' })
+    if (material.kind === 'withdrawn') return UNRECORDED
+    if (material.kind === 'none') {
+      return { kind: this.#record(feedItemId, attemptedAt, { outcome: 'none' }), answered: false }
+    }
 
     const access = this.#modelAccess.held()
-    if (!access) return { kind: 'unrecorded' }
+    if (!access) return UNRECORDED
     const answer = await askModel(this.#retrieval, {
       key: access.key,
       model: access.model,
@@ -96,14 +100,18 @@ export class Gists {
       system: GIST_PROMPT,
       user: `Title: ${title}\nFeed: ${item.feedTitle}\nMaterial (${SOURCE_LABELS[material.source]}):\n${material.text}`,
       maxTokens: MAX_TOKENS,
+      serviceTier: 'flex',
       answerName: 'gist',
       answerJsonSchema: GIST_JSON_SCHEMA,
       answerSchema: gistAnswerSchema,
       signal,
     })
-    if (answer.kind === 'withdrawn') return { kind: 'unrecorded' }
+    if (answer.kind === 'withdrawn') return UNRECORDED
     if (answer.kind === 'account-failure') return answer
-    return this.#record(feedItemId, attemptedAt, recordOf(answer))
+    return {
+      kind: this.#record(feedItemId, attemptedAt, recordOf(answer)),
+      answered: answer.kind !== 'no-answer',
+    }
   }
 
   #subscribedFeedItem(feedItemId: number) {
@@ -122,7 +130,7 @@ export class Gists {
       .get()
   }
 
-  #record(feedItemId: number, attemptedAt: Date, record: GistRecord): GistAttempt {
+  #record(feedItemId: number, attemptedAt: Date, record: GistRecord): GistRecord['outcome'] | 'unrecorded' {
     const columns = {
       outcome: record.outcome,
       text: record.outcome === 'written' ? record.text : null,
@@ -130,12 +138,12 @@ export class Gists {
     }
     return this.#db.transaction((tx) => {
       const kept = tx.select({ id: feedItems.id }).from(feedItems).where(eq(feedItems.id, feedItemId)).get()
-      if (!kept) return { kind: 'unrecorded' }
+      if (!kept) return 'unrecorded'
       tx.insert(gists)
         .values({ feedItemId, ...columns })
         .onConflictDoUpdate({ target: gists.feedItemId, set: columns })
         .run()
-      return { kind: record.outcome }
+      return record.outcome
     })
   }
 }

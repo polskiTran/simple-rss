@@ -1,6 +1,8 @@
 import { copyFileSync, existsSync, mkdirSync, renameSync, rmSync, statSync } from 'node:fs'
 import { dirname } from 'node:path'
+import SQLite from 'better-sqlite3'
 import { count, sql } from 'drizzle-orm'
+import { drizzle } from 'drizzle-orm/better-sqlite3'
 import type { AnySQLiteTable } from 'drizzle-orm/sqlite-core'
 import type { Clock } from '../clock.js'
 import { assertWritable, type DrizzleDatabase, openDatabase } from './database.js'
@@ -42,6 +44,24 @@ export function writeSnapshot(source: string, destination: string): SnapshotWrit
   }
 
   return { bytes: statSync(destination).size }
+}
+
+const JOURNAL_VERSION_BYTES = { start: 18, end: 20 }
+
+const ROLLBACK_JOURNAL = 1
+
+export function inMemoryCopy(source: string): DrizzleDatabase {
+  if (!existsSync(source)) throw new Error(`there is no database at ${source}`)
+  const live = new SQLite(source, { readonly: true })
+  try {
+    const copy = live.transaction(() => live.serialize())()
+    copy.fill(ROLLBACK_JOURNAL, JOURNAL_VERSION_BYTES.start, JOURNAL_VERSION_BYTES.end)
+    const db = drizzle(new SQLite(copy))
+    db.$client.pragma('foreign_keys = ON')
+    return db
+  } finally {
+    live.close()
+  }
 }
 
 export interface RestoreReport {

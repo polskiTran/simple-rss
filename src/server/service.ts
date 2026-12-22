@@ -20,10 +20,8 @@ import { ReaderItems } from './reader/reader-items.js'
 import { ReaderService } from './reader/reader-service.js'
 import { RetentionService, type RetentionLimits } from './retention/retention-service.js'
 import { SearchService } from './search/search-service.js'
-import { GistMaterials } from './stories/gist-material.js'
-import { Gists } from './stories/gists.js'
-import { ModelAccessService } from './stories/model-access.js'
-import { StoriesLoop, type StoriesLoopLimits } from './stories/stories-loop.js'
+import { createStories } from './stories/stories.js'
+import type { StoriesLoopLimits } from './stories/stories-loop.js'
 import { FeedPoll } from './subscriptions/feed-poll.js'
 import { FeedPreview } from './subscriptions/feed-preview.js'
 import { FeedRefresh } from './subscriptions/feed-refresh.js'
@@ -72,7 +70,7 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
   const startup = compose(options, { logger, clock, retrieval })
   const services = startup.kind === 'ready' ? startup.services : undefined
   services?.scheduler.start()
-  services?.stories.start()
+  services?.storiesLoop.start()
 
   const app = createApp({ config, clock, logger, startup })
   const { server, port } = await listen(app, options.port ?? config.port)
@@ -82,7 +80,7 @@ export async function startService(options: ServiceOptions): Promise<RunningServ
     const graceMs = config.shutdownGraceMs
     logger.info('server.stopping', { graceMs })
     const polling = services?.scheduler.stop()
-    const stories = services?.stories.stop()
+    const stories = services?.storiesLoop.stop()
     await drain(server, graceMs, logger)
     await polling
     await stories
@@ -158,16 +156,12 @@ function compose(
     })
     const search = new SearchService({ db, clock, settings })
     const retention = new RetentionService({ db, clock, logger, ...options.retention })
-    const modelAccess = new ModelAccessService({ db, retrieval })
-    const materials = new GistMaterials({ retrieval, extractor })
-    const gists = new Gists({ db, clock, retrieval, modelAccess, materials })
 
     const services = {
       db,
       authentication,
       settings,
-      modelAccess,
-      stories: new StoriesLoop({ gists, modelAccess, clock, logger, ...options.stories }),
+      ...createStories({ db, clock, settings, retrieval, extractor, logger, ...options.stories }),
       subscriptions,
       poll,
       preview,

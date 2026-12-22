@@ -18,6 +18,7 @@ import type { ReaderService } from './reader/reader-service.js'
 import type { SearchService } from './search/search-service.js'
 import type { ModelAccessService } from './stories/model-access.js'
 import type { StoriesLoop } from './stories/stories-loop.js'
+import type { StoriesService } from './stories/stories-service.js'
 import type { FeedPoll } from './subscriptions/feed-poll.js'
 import type { FeedPreview } from './subscriptions/feed-preview.js'
 import type { FeedRefresh } from './subscriptions/feed-refresh.js'
@@ -31,6 +32,7 @@ import { libraryRoutes } from './http/library-routes.js'
 import { readerRoutes } from './http/reader-routes.js'
 import { searchRoutes } from './http/search-routes.js'
 import { settingsRoutes } from './http/settings-routes.js'
+import { storiesRoutes } from './http/stories-routes.js'
 import { apiError } from './http/requests.js'
 import { requireSession } from './http/require-session.js'
 import { sameOrigin } from './http/same-origin.js'
@@ -42,7 +44,8 @@ export interface Services {
   readonly authentication: Authentication
   readonly settings: InstallationSettingsStore
   readonly modelAccess: ModelAccessService
-  readonly stories: StoriesLoop
+  readonly stories: StoriesService
+  readonly storiesLoop: StoriesLoop
   readonly subscriptions: SubscriptionService
   readonly poll: FeedPoll
   readonly preview: FeedPreview
@@ -109,7 +112,7 @@ export function createApp(deps: AppDependencies): Hono {
         settings: services.settings,
         modelAccess: services.modelAccess,
         clock: deps.clock,
-        nudgeStories: () => services.stories.modelAccessSaved(),
+        nudgeStories: () => services.storiesLoop.modelAccessSaved(),
       }),
     )
 
@@ -126,6 +129,8 @@ export function createApp(deps: AppDependencies): Hono {
         nudgeScheduler: () => services.scheduler.nudge(),
       }),
     )
+
+    app.route('/api', storiesRoutes({ stories: services.stories }))
 
     app.route('/api', libraryRoutes({ library: services.library }))
 

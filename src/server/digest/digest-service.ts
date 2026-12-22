@@ -1,11 +1,10 @@
-import { and, count, desc, eq, lt, or, type SQL } from 'drizzle-orm'
+import { and, count, eq, lt, or } from 'drizzle-orm'
 import type { Digest, DigestCalendar, DigestStart, DigestGroup, DigestItem } from '../../shared/api.js'
 import type { Clock } from '../clock.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
-import { displayTimeOf } from '../persistence/feed-item-chronology.js'
+import { digestItemOf, newestDigestRows } from '../persistence/digest-item.js'
 import type { InstallationSettingsStore } from '../persistence/installation-settings.js'
-import { LISTED_ITEM_COLUMNS, listedItemOf, type ListedItemRow } from '../persistence/listed-item.js'
-import { effectiveFeedTitle, feedItems, feeds, subscriptions } from '../persistence/schema.js'
+import { feedItems, subscriptions } from '../persistence/schema.js'
 import { dailyCounts, gridDayKeys } from './cadence-window.js'
 import { dateKey, dayKeysIn } from '../calendar.js'
 import { wholeDayPage } from './whole-day-page.js'
@@ -26,7 +25,7 @@ export class DigestService {
     const dayOf = dayKeysIn(timezone)
     const { rows: fetched, nextFrom } = wholeDayPage(
       (conditions, limit) => {
-        const query = this.#newestFirst(...conditions)
+        const query = newestDigestRows(this.#db, ...conditions)
         return limit === undefined ? query.all() : query.limit(limit).all()
       },
       start,
@@ -72,7 +71,8 @@ export class DigestService {
     if (!current) return undefined
 
     const { chronologyAt } = current
-    const next = this.#newestFirst(
+    const next = newestDigestRows(
+      this.#db,
       or(
         lt(feedItems.chronologyAt, chronologyAt),
         and(eq(feedItems.chronologyAt, chronologyAt), lt(feedItems.id, feedItemId)),
@@ -81,44 +81,5 @@ export class DigestService {
       .limit(1)
       .all()[0]
     return next && digestItemOf(next, this.#settings.effectiveTimezone())
-  }
-
-  #newestFirst(...conditions: (SQL | undefined)[]) {
-    return this.#db
-      .select(DIGEST_ROW_COLUMNS)
-      .from(feedItems)
-      .innerJoin(feeds, eq(feeds.id, feedItems.feedId))
-      .innerJoin(subscriptions, eq(subscriptions.feedId, feeds.id))
-      .where(and(...conditions))
-      .orderBy(desc(feedItems.chronologyAt), desc(feedItems.id))
-  }
-}
-
-const DIGEST_ROW_COLUMNS = {
-  ...LISTED_ITEM_COLUMNS,
-  feedId: feeds.id,
-  feedTitle: effectiveFeedTitle,
-  link: feedItems.link,
-  imageUrl: feedItems.imageUrl,
-  summary: feedItems.summary,
-}
-
-interface DigestRow extends ListedItemRow {
-  readonly feedId: number
-  readonly feedTitle: string
-  readonly link: string | null
-  readonly imageUrl: string | null
-  readonly summary: string | null
-}
-
-function digestItemOf(row: DigestRow, timezone: string): DigestItem {
-  return {
-    ...listedItemOf(row),
-    feedId: row.feedId,
-    feedTitle: row.feedTitle,
-    link: row.link,
-    displayTime: displayTimeOf(row, timezone),
-    imageUrl: row.imageUrl === null ? null : `/api/items/${row.feedItemId}/image`,
-    summary: row.summary,
   }
 }

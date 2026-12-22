@@ -1,4 +1,5 @@
 import { z } from 'zod'
+import type { AccountFailure } from '../../shared/api.js'
 import type { JsonValue } from '../../shared/json.js'
 import { REASONING_EFFORTS, type ReasoningEffort } from '../persistence/schema.js'
 import { neverReachedPublisher, type Retrieval } from '../upstream/retrieval.js'
@@ -99,13 +100,11 @@ const completionSchema = z.object({ choices: z.tuple([choiceSchema]).rest(z.unkn
 
 const CUT_SHORT: ReadonlySet<string | null | undefined> = new Set(['length', 'content_filter'])
 
-const ACCOUNT_FAILURES = {
-  401: 'key-refused',
-  402: 'out-of-credits',
-  404: 'model-unavailable',
-} as const
-
-export type AccountFailure = (typeof ACCOUNT_FAILURES)[keyof typeof ACCOUNT_FAILURES]
+const ACCOUNT_FAILURE_CODES: ReadonlyMap<number | undefined, AccountFailure> = new Map([
+  [401, 'key-refused'],
+  [402, 'out-of-credits'],
+  [404, 'model-unavailable'],
+])
 
 export interface ModelQuestion<T> {
   readonly key: string
@@ -114,6 +113,7 @@ export interface ModelQuestion<T> {
   readonly system: string
   readonly user: string
   readonly maxTokens: number
+  readonly serviceTier?: 'flex'
   readonly answerName: string
   readonly answerJsonSchema: JsonValue
   readonly answerSchema: z.ZodType<T, z.ZodTypeDef, unknown>
@@ -145,7 +145,7 @@ export async function askModel<T>(retrieval: Retrieval, question: ModelQuestion<
         json_schema: { name: question.answerName, strict: true, schema: question.answerJsonSchema },
       },
       max_tokens: question.maxTokens,
-      service_tier: 'flex',
+      ...(question.serviceTier === undefined ? {} : { service_tier: question.serviceTier }),
       provider: { require_parameters: true, data_collection: 'deny' },
     },
   })
@@ -165,9 +165,25 @@ export async function askModel<T>(retrieval: Retrieval, question: ModelQuestion<
 }
 
 function unanswered(code: number | undefined): ModelAnswer<never> {
-  return code === 401 || code === 402 || code === 404
-    ? { kind: 'account-failure', failure: ACCOUNT_FAILURES[code] }
-    : { kind: 'no-answer' }
+  const failure = ACCOUNT_FAILURE_CODES.get(code)
+  return failure === undefined ? { kind: 'no-answer' } : { kind: 'account-failure', failure }
+}
+
+const chargeSchema = z.object({
+  usage: z.object({
+    cost: z.number().nullish().catch(null),
+    cost_details: z
+      .object({ upstream_inference_cost: z.number().nullish().catch(null) })
+      .nullish()
+      .catch(null),
+  }),
+})
+
+export function chargedFor(answer: Uint8Array): number {
+  const charge = chargeSchema.safeParse(parsedJson(new TextDecoder().decode(answer)))
+  if (!charge.success) return 0
+  const { cost, cost_details: details } = charge.data.usage
+  return (cost ?? 0) + (details?.upstream_inference_cost ?? 0)
 }
 
 function parsedJson(text: string): JsonValue | undefined {

@@ -262,7 +262,12 @@ node dist/server/cli-main.js rebuild-search              # rebuild the derived s
 node dist/server/cli-main.js backup /app/data/backups/simple-rss-2026-08-09.db
 node dist/server/cli-main.js restore /app/data/backups/simple-rss-2026-08-09.db
 node dist/server/cli-main.js reset-password              # emergency password reset
+node dist/server/cli-main.js stories:try                 # sort Stories once and print the result and its cost
 ```
+
+`stories:try` changes nothing in the database, but it sends real requests with the
+saved OpenRouter key, and OpenRouter charges for them. It holds a copy of the
+database in memory while it runs.
 
 Each command reports on stdout; log records go to stderr, so the output can be
 piped into `jq`.
@@ -305,7 +310,7 @@ Settings offers two downloads, both for the signed-in User only:
   and Polling Intervals, Feed metadata, retained Feed Items, Library
   membership, the installation timezone, and the export and schema versions.
   It never contains the password verifier, sessions, the setup secret,
-  the OpenRouter key and model, Gists, retrieval caches, or any other operational
+  the OpenRouter key and model, Gists, Topics, Stories, retrieval caches, or any other operational
   state, so the file is safe to keep anywhere the User keeps documents.
 
 Exports are portability, not disaster recovery — the JSON file preserves

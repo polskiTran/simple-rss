@@ -1,6 +1,6 @@
-import { DEFAULT_MODEL } from '../../src/shared/api.js'
+import { DEFAULT_MODEL, storiesSchema, type Stories } from '../../src/shared/api.js'
 import { claimedDevice } from './device.js'
-import { FakeOpenRouter, gistAnswer } from './fake-openrouter.js'
+import { FakeOpenRouter, itemsAsked, sortingAnswer, type AskedCompletion } from './fake-openrouter.js'
 import { startTestService, type HarnessOptions, type TestService } from './service-harness.js'
 import type { FixtureResponse } from './upstream-fixtures.js'
 
@@ -27,7 +27,8 @@ export function itemUrl(guid: string): string {
 }
 
 export function feedUrl(feed: string): string {
-  return `https://${feed}.example/feed`
+  const [publisher, path = 'feed'] = feed.split('/')
+  return `https://${publisher}.example/${path}`
 }
 
 export function articlePage(text: string) {
@@ -64,10 +65,7 @@ export function publish(service: TestService, feed: string, items: readonly Publ
 
 export async function startStories(options: HarnessOptions = {}) {
   const service = await startTestService(options)
-  const openRouter = new FakeOpenRouter(service.upstream)
-    .issue(STORIES_KEY)
-    .offer(DEFAULT_MODEL)
-    .answers(gistAnswer('Argues that rivers rise.'))
+  const openRouter = new FakeOpenRouter(service.upstream).issue(STORIES_KEY).offer(DEFAULT_MODEL)
   const user = await claimedDevice(service)
 
   const saveKey = async (key = STORIES_KEY) => {
@@ -79,8 +77,56 @@ export async function startStories(options: HarnessOptions = {}) {
     const subscribed = await user.post('/api/subscriptions', { url: feedUrl(feed) })
     if (subscribed.status !== 201) throw new Error(`could not subscribe: ${await subscribed.text()}`)
   }
+  const open = async () => {
+    const opened = await user.get('/api/stories')
+    if (opened.status !== 200) throw new Error(`could not open Stories: ${await opened.text()}`)
+    return arrangedIn(storiesSchema.parse(await opened.json()))
+  }
   await saveKey()
-  return { service, openRouter, user, saveKey, subscribe }
+  return { service, openRouter, user, saveKey, subscribe, open }
+}
+
+export type ArrangedStories = Extract<Stories, { kind: 'arranged' }>
+
+function arrangedIn(stories: Stories): ArrangedStories {
+  if (stories.kind !== 'arranged') throw new Error('Stories has no key')
+  return stories
+}
+
+export function titled(titles: readonly string[], hoursAgo = 1): PublishedItem[] {
+  return titles.map((title) => ({ guid: title, title, content: `<p>${title} ${LONG_TEXT}</p>`, hoursAgo }))
+}
+
+export function arranging(
+  topics: Readonly<Record<string, readonly (readonly string[])[]>>,
+  sentence = '',
+): (asked: AskedCompletion) => FixtureResponse {
+  return (asked) => {
+    const idByTitle = new Map(itemsAsked(asked).map(({ id, title }) => [title, id]))
+    const keys = new Map(Object.keys(topics).map((name, index) => [name, currentKeyOf(asked, name) ?? `n${index}`]))
+    return sortingAnswer(
+      Object.fromEntries([...keys].map(([name, key]) => [key, name])),
+      Object.entries(topics).flatMap(([name, stories]) =>
+        stories.map((titles) => ({
+          topic: keys.get(name) ?? '',
+          items: titles.map((title) => idByTitle.get(title) ?? -1),
+          sentence,
+        })),
+      ),
+    )
+  }
+}
+
+export function currentKeyOf(asked: AskedCompletion, name: string): string | undefined {
+  return new RegExp(`^(t\\d+) "${name}" \\(`, 'm').exec(asked.messages[1].content)?.[1]
+}
+
+export function shapeOf({ topics, notYetSorted }: ArrangedStories) {
+  const titles = (entries: readonly { readonly title: string }[]) => entries.map(({ title }) => title)
+  return {
+    topics: topics.map(({ name, stories }) => [name, stories.map(({ entries }) => titles(entries))]),
+    notYetSorted: titles(notYetSorted),
+  }
 }
 
 export interface StoredGist {

@@ -493,6 +493,45 @@ export const migrations: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 25,
+    name: 'stories',
+    sql: `
+      CREATE TABLE topics (
+        id   INTEGER PRIMARY KEY AUTOINCREMENT,
+        name TEXT NOT NULL COLLATE NOCASE UNIQUE CHECK (name <> '')
+      );
+
+      CREATE TABLE stories (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        topic_id INTEGER NOT NULL REFERENCES topics (id) ON DELETE CASCADE,
+        sentence TEXT
+      );
+
+      CREATE INDEX stories_topic_id ON stories (topic_id);
+
+      CREATE TABLE story_placements (
+        feed_item_id INTEGER PRIMARY KEY REFERENCES feed_items (id) ON DELETE CASCADE,
+        story_id     INTEGER NOT NULL REFERENCES stories (id) ON DELETE CASCADE
+      );
+
+      CREATE INDEX story_placements_story_id ON story_placements (story_id);
+
+      CREATE TABLE story_sorting (
+        id                 INTEGER PRIMARY KEY CHECK (id = 1),
+        opened_at          TEXT,
+        sent_at            TEXT,
+        arranged_at        TEXT,
+        held_until         TEXT,
+        sort_failure       TEXT CHECK (sort_failure IN ('no-answer', 'unusable-answer')),
+        account_failure    TEXT
+          CHECK (account_failure IN ('key-refused', 'out-of-credits', 'model-unavailable')),
+        account_held_until TEXT,
+        CHECK ((sent_at IS NULL) = (arranged_at IS NULL)),
+        CHECK ((account_failure IS NULL) = (account_held_until IS NULL))
+      );
+    `,
+  },
 ]
 
 const MIGRATION_TABLE = `

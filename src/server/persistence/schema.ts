@@ -4,9 +4,11 @@ import { FEED_ITEM_CHRONOLOGY_SQL } from './feed-item-chronology.js'
 import {
   DEFAULT_POLLING_INTERVAL_MINUTES,
   DEFAULT_READING_SOURCE,
+  ACCOUNT_FAILURES,
   FEED_AVAILABILITY_CATEGORIES,
   type PollingIntervalMinutes,
   READING_SOURCES,
+  SORT_FAILURES,
 } from '../../shared/api.js'
 
 export const installationSettings = sqliteTable('installation_settings', {
@@ -120,6 +122,33 @@ export const gists = sqliteTable('gists', {
   outcome: text('outcome', { enum: GIST_OUTCOMES }).notNull(),
   text: text('text'),
   attemptedAt: text('attempted_at').notNull(),
+})
+
+export const topics = sqliteTable('topics', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  name: text('name').notNull(),
+})
+
+export const stories = sqliteTable('stories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  topicId: integer('topic_id').notNull(),
+  sentence: text('sentence'),
+})
+
+export const storyPlacements = sqliteTable('story_placements', {
+  feedItemId: integer('feed_item_id').primaryKey(),
+  storyId: integer('story_id').notNull(),
+})
+
+export const storySorting = sqliteTable('story_sorting', {
+  id: integer('id').primaryKey(),
+  openedAt: text('opened_at'),
+  sentAt: text('sent_at'),
+  arrangedAt: text('arranged_at'),
+  heldUntil: text('held_until'),
+  sortFailure: text('sort_failure', { enum: SORT_FAILURES }),
+  accountFailure: text('account_failure', { enum: ACCOUNT_FAILURES }),
+  accountHeldUntil: text('account_held_until'),
 })
 
 export const libraryItems = sqliteTable('library_items', {
