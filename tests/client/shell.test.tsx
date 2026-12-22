@@ -21,7 +21,7 @@ function placeNames() {
 }
 
 function current() {
-  return screen.getByRole('link', { current: 'page', hidden: true }).textContent
+  return document.querySelector('.x-top [aria-current="page"]')?.textContent
 }
 
 beforeEach(() => {

@@ -131,7 +131,7 @@ function screenFor(
             onHold: actions.onHoldStories,
             onOpenItem: openReader,
             onOpenFeed: (feedId) => navigation.openFeed(feedId, here),
-            onShowSettings: () => navigation.navigate('settings'),
+            onShowSettings: () => navigation.showSettings('stories'),
           }}
         />
       )
@@ -176,7 +176,14 @@ function screenFor(
         />
       )
     case 'settings':
-      return <SettingsScreen onAccessChanged={actions.onAccessChanged} onReadingChanged={dropStories} />
+      return (
+        <SettingsScreen
+          page={location.page}
+          onPage={navigation.showSettings}
+          onAccessChanged={actions.onAccessChanged}
+          onReadingChanged={dropStories}
+        />
+      )
     case 'search':
       return (
         <SearchScreen

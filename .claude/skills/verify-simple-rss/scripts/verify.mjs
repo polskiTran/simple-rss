@@ -36,12 +36,27 @@ const SCREENS = {
   feeds: { path: '/feeds', ready: '.x-day' },
   saved: { path: '/saved', ready: '.x-day' },
   feed: { path: '/feeds/1', ready: '.x-day', needsData: true },
-  settings: { path: '/settings', ready: '.x-ledger-row' },
+  settings: { path: '/settings', ready: '.x-select:not(.x-skeleton)' },
+  'settings-stories': { path: '/settings/stories', ready: '.x-control' },
+  'settings-export': { path: '/settings/export', ready: '.x-underlined' },
+  'settings-account': { path: '/settings/account', ready: '.x-control' },
   search: { path: '/search?q=hi', ready: '.x-day' },
   reader: { path: '/', open: 'a[href^="/reader/"]', ready: '.x-reader-body p', needsData: true },
 }
 
-const SAME_BAR = ['digest', 'stories', 'feeds', 'saved', 'feed', 'settings', 'search', 'reader']
+const SAME_BAR = [
+  'digest',
+  'stories',
+  'feeds',
+  'saved',
+  'feed',
+  'settings',
+  'settings-stories',
+  'settings-export',
+  'settings-account',
+  'search',
+  'reader',
+]
 
 function settledAt(data, screen, params) {
   if (screen === 'stories' && params.includes('stories=loading')) return '.x-skeleton'

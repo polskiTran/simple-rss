@@ -1,5 +1,6 @@
 import { type FormEvent, useId, useRef, useState, useTransition } from 'react'
-import { type AuthStatus, DEFAULT_MODEL, type ModelAccess } from '../../shared/api.js'
+import { flushSync } from 'react-dom'
+import { type AuthStatus, DEFAULT_MODEL, MIN_PASSWORD_LENGTH, type ModelAccess } from '../../shared/api.js'
 import {
   ApiError,
   changePassword,
@@ -15,6 +16,7 @@ import { useScreenTitle } from '../arrival.js'
 import { VersionNote } from '../components/version-note.js'
 import { type ModelAccessField, modelAccessFailure } from '../model-access-failure.js'
 import { afterEdit, describeFailure, type Feedback, noteOf, reasonOn, reasonToHold } from '../password-failure.js'
+import { SETTINGS_PAGES, type SettingsPage, settingsPath } from '../routing.js'
 import { timezoneFailure, timezoneOptions } from '../timezone.js'
 import {
   Action,
@@ -24,91 +26,157 @@ import {
   Confirmation,
   InlineStatus,
   KeyField,
-  Ledger,
-  LedgerRow,
+  Labelled,
   LoadFailure,
   Options,
   PasswordField,
+  RoutedLink,
   SelectField,
   Skeleton,
-  SubmitRow,
 } from '../ui/index.js'
 import { useResource } from '../use-resource.js'
+
+const PAGE_LABELS = {
+  reading: 'Reading',
+  stories: 'Stories',
+  export: 'Export',
+  account: 'Account',
+} as const satisfies Record<SettingsPage, string>
 
 const APPEARANCE_LABELS = { system: 'System', light: 'Light', dark: 'Dark' } as const satisfies Record<
   Appearance,
   string
 >
 
-export function SettingsScreen({
-  onAccessChanged,
-  onReadingChanged,
-}: {
+interface SettingsScreenProps {
+  readonly page: SettingsPage
+  onPage(page: SettingsPage): void
   onAccessChanged(status: AuthStatus): void
   onReadingChanged(): void
-}) {
-  useScreenTitle('Settings')
+}
+
+export function SettingsScreen({ page, onPage, onAccessChanged, onReadingChanged }: SettingsScreenProps) {
+  useScreenTitle(page === 'reading' ? 'Settings' : `${PAGE_LABELS[page]} settings`)
+  const heading = useId()
+
+  return (
+    <div className="x-grid x-settings">
+      <h1 className="visually-hidden">Settings</h1>
+      <nav className="x-settings-pages" aria-label="Settings">
+        <ul className="x-settings-list">
+          {SETTINGS_PAGES.map((offered) => (
+            <li key={offered}>
+              <RoutedLink
+                className="x-place"
+                href={settingsPath(offered)}
+                aria-current={offered === page ? 'page' : undefined}
+                onNavigate={() => onPage(offered)}
+              >
+                {PAGE_LABELS[offered]}
+              </RoutedLink>
+            </li>
+          ))}
+        </ul>
+      </nav>
+      <section className="x-settings-page" aria-labelledby={heading}>
+        <h2 className="visually-hidden" id={heading}>
+          {PAGE_LABELS[page]}
+        </h2>
+        {pageFor(page, { onAccessChanged, onReadingChanged })}
+      </section>
+      <p className="x-settings-version x-grey">
+        simple <VersionNote />
+      </p>
+    </div>
+  )
+}
+
+function pageFor(
+  page: SettingsPage,
+  { onAccessChanged, onReadingChanged }: Pick<SettingsScreenProps, 'onAccessChanged' | 'onReadingChanged'>,
+) {
+  switch (page) {
+    case 'reading':
+      return (
+        <>
+          <Theme />
+          <Timezone onChanged={onReadingChanged} />
+        </>
+      )
+    case 'stories':
+      return <Stories onChanged={onReadingChanged} />
+    case 'export':
+      return <Export />
+    case 'account':
+      return (
+        <>
+          <SignOut onLeft={onAccessChanged} />
+          <PasswordForm onChanged={onAccessChanged} />
+        </>
+      )
+  }
+}
+
+function Theme() {
   const [appearance, setAppearance] = useState(storedAppearance)
-  const [changing, setChanging] = useState(false)
+  return (
+    <Labelled label="Theme">
+      <Options
+        label="Theme"
+        look="segments"
+        options={APPEARANCE_OPTIONS.map((option) => ({ value: option, label: APPEARANCE_LABELS[option] }))}
+        value={appearance}
+        onChange={(option) => {
+          chooseAppearance(option)
+          setAppearance(option)
+        }}
+      />
+    </Labelled>
+  )
+}
+
+function Export() {
+  return (
+    <>
+      <div>
+        <ActionLink look="underlined" href="/api/subscriptions/export" download="subscriptions.opml">
+          Subscriptions as OPML
+        </ActionLink>
+        <p className="x-grey">Opens in another RSS reader.</p>
+      </div>
+      <div>
+        <ActionLink look="underlined" href="/api/export" download="simple-rss-export.json">
+          Everything as JSON
+        </ActionLink>
+        <p className="x-grey">Every Feed and Feed Item, and what you saved.</p>
+      </div>
+    </>
+  )
+}
+
+function SignOut({ onLeft }: { onLeft(status: AuthStatus): void }) {
   const [leaving, startLeaving] = useTransition()
-  const [leaveFailure, setLeaveFailure] = useState('')
+  const [failure, setFailure] = useState('')
 
   const leave = () => {
     if (leaving) return
-    setLeaveFailure('')
+    setFailure('')
     startLeaving(async () => {
       try {
         await signOut()
-        onAccessChanged({ claimed: true, authenticated: false })
+        onLeft({ claimed: true, authenticated: false })
       } catch {
-        setLeaveFailure('Couldn’t sign out. Try again in a moment.')
+        setFailure('Couldn’t sign out. Try again in a moment.')
       }
     })
   }
 
   return (
     <div>
-      <Ledger>
-        <h1 className="visually-hidden">Settings</h1>
-        <LedgerRow label="Theme" mobile="side">
-          <Options
-            label="Theme"
-            options={APPEARANCE_OPTIONS.map((option) => ({ value: option, label: APPEARANCE_LABELS[option] }))}
-            value={appearance}
-            onChange={(option) => {
-              chooseAppearance(option)
-              setAppearance(option)
-            }}
-          />
-        </LedgerRow>
-        <Timezone onChanged={onReadingChanged} />
-        <Stories onChanged={onReadingChanged} />
-        <LedgerRow label="Export">
-          <ActionRow>
-            <ActionLink href="/api/subscriptions/export" download="subscriptions.opml">
-              Subscriptions as OPML
-            </ActionLink>
-            <ActionLink href="/api/export" download="simple-rss-export.json">
-              Everything as JSON
-            </ActionLink>
-          </ActionRow>
-        </LedgerRow>
-        <LedgerRow label="Account">
-          <ActionRow>
-            <Action aria-expanded={changing} onClick={() => setChanging((shown) => !shown)}>
-              Change password
-            </Action>
-            <Action busy={leaving} onClick={leave}>
-              {leaving ? 'Signing out' : 'Sign out'}
-            </Action>
-          </ActionRow>
-          <InlineStatus message={leaveFailure} />
-        </LedgerRow>
-        {changing ? <PasswordForm onChanged={onAccessChanged} /> : null}
-        <LedgerRow label="Version" mobile="side">
-          simple <VersionNote />
-        </LedgerRow>
-      </Ledger>
+      <Action look="underlined" busy={leaving} busyLabel="Signing out" onClick={leave}>
+        Sign out
+      </Action>
+      <InlineStatus grey={failure === ''} message={failure || 'Other devices stay signed in.'} />
     </div>
   )
 }
@@ -121,13 +189,15 @@ function Timezone({ onChanged }: { onChanged(): void }) {
 
   if (preferences.kind !== 'loaded') {
     return (
-      <LedgerRow label="Timezone">
+      <Labelled label="Timezone" note="">
         {preferences.kind === 'loading' ? (
           <Skeleton shape="field" label="Loading the timezone" />
         ) : (
-          <LoadFailure subject="The timezone" kind={preferences.kind} onRetry={retry} />
+          <p>
+            <LoadFailure subject="The timezone" kind={preferences.kind} onRetry={retry} />
+          </p>
         )}
-      </LedgerRow>
+      </Labelled>
     )
   }
 
@@ -149,7 +219,7 @@ function Timezone({ onChanged }: { onChanged(): void }) {
   }
 
   return (
-    <LedgerRow label={<label htmlFor={id}>Timezone</label>}>
+    <Labelled label="Timezone" htmlFor={id} note={<InlineStatus message={failure} />}>
       <SelectField
         id={id}
         value={held}
@@ -157,113 +227,78 @@ function Timezone({ onChanged }: { onChanged(): void }) {
         options={timezoneOptions(held)}
         onChange={(event) => change(event.target.value)}
       />
-      <InlineStatus message={failure} />
-    </LedgerRow>
+    </Labelled>
   )
 }
+
+const PRIVACY =
+  'Once a key is set, the title, opening text and Feed of each new Feed Item go to OpenRouter and the model you name. Set a credit limit on the key at OpenRouter.'
 
 function Stories({ onChanged }: { onChanged(): void }) {
   const [access, { set, retry }] = useResource('model-access', fetchModelAccess)
-  const [open, setOpen] = useState<'form' | 'removal'>()
-  const [removing, startRemoving] = useTransition()
-  const [failure, setFailure] = useState('')
-  const opener = useRef<HTMLButtonElement>(null)
-  const remover = useRef<HTMLButtonElement>(null)
 
-  if (access.kind !== 'loaded') {
+  if (access.kind === 'loaded') {
     return (
-      <LedgerRow label="Stories">
-        {access.kind === 'loading' ? (
-          <Skeleton shape="text" lines={2} label="Loading the OpenRouter key and model" />
-        ) : (
-          <LoadFailure subject="The OpenRouter key and model" kind={access.kind} onRetry={retry} />
-        )}
-      </LedgerRow>
+      <ModelAccessForm
+        held={access.value}
+        onSettled={(updated) => {
+          set(() => updated)
+          onChanged()
+        }}
+      />
     )
   }
-
-  const held = access.value
-  const toggle = (part: 'form' | 'removal') => {
-    setFailure('')
-    setOpen((shown) => (shown === part ? undefined : part))
-  }
-  const settle = (updated: ModelAccess) => {
-    set(() => updated)
-    onChanged()
-    setOpen(undefined)
-    opener.current?.focus()
-  }
-  const keep = () => {
-    setOpen(undefined)
-    remover.current?.focus()
-  }
-  const remove = () => {
-    if (removing) return
-    startRemoving(async () => {
-      try {
-        settle(await removeModelAccess())
-      } catch {
-        setFailure('The key couldn’t be removed. Try again in a moment.')
-        keep()
-      }
-    })
-  }
-
   return (
-    <>
-      <LedgerRow label="Stories">
-        <p className="x-grey">
-          {held.kind === 'configured'
-            ? `Key ending ${held.keyEnding}, ${held.model}`
-            : 'Needs an OpenRouter key and a model.'}
+    <div className="x-settings-form">
+      <p className="x-grey">{PRIVACY}</p>
+      {access.kind === 'loading' ? (
+        <>
+          <Labelled label="Key" note="" longNote>
+            <Skeleton shape="field" label="Loading the OpenRouter key" />
+          </Labelled>
+          <Labelled label="Model" note="" longNote>
+            <Skeleton shape="field" label="Loading the model" />
+          </Labelled>
+        </>
+      ) : (
+        <p>
+          <LoadFailure subject="The OpenRouter key and model" kind={access.kind} onRetry={retry} />
         </p>
-        <ActionRow>
-          <Action ref={opener} aria-expanded={open === 'form'} disabled={removing} onClick={() => toggle('form')}>
-            {held.kind === 'configured' ? 'Replace' : 'Add a key'}
-          </Action>
-          {held.kind === 'configured' ? (
-            <Action
-              ref={remover}
-              aria-expanded={open === 'removal'}
-              disabled={removing}
-              onClick={() => toggle('removal')}
-            >
-              Remove
-            </Action>
-          ) : null}
-        </ActionRow>
-        <InlineStatus message={failure} />
-      </LedgerRow>
-      {open === 'form' ? <ModelAccessForm held={held} onSaved={settle} /> : null}
-      {open === 'removal' && held.kind === 'configured' ? (
-        <Confirmation
-          consequence="This deletes the key here, not at OpenRouter. OpenRouter shows a key only once, so you may need a new one to use Stories again."
-          busy={removing}
-          onConfirm={remove}
-          onCancel={keep}
-        >
-          {removing ? 'Removing' : `Remove the key ending ${held.keyEnding}`}
-        </Confirmation>
-      ) : null}
-    </>
+      )}
+    </div>
   )
 }
 
-function ModelAccessForm({ held, onSaved }: { readonly held: ModelAccess; onSaved(access: ModelAccess): void }) {
+function ModelAccessForm({ held, onSettled }: { readonly held: ModelAccess; onSettled(access: ModelAccess): void }) {
   const [key, setKey] = useState('')
   const [model, setModel] = useState(held.kind === 'configured' ? held.model : DEFAULT_MODEL)
   const [feedback, setFeedback] = useState<Feedback<ModelAccessField>>()
+  const [outcome, setOutcome] = useState('')
+  const [confirming, setConfirming] = useState(false)
   const [saving, startSaving] = useTransition()
+  const [removing, startRemoving] = useTransition()
   const privacy = useId()
+  const remover = useRef<HTMLButtonElement>(null)
   const inputs = { key: useRef<HTMLInputElement>(null), model: useRef<HTMLInputElement>(null) }
 
+  const edited = () => {
+    setOutcome('')
+    setFeedback(afterEdit)
+  }
+  const settle = (updated: ModelAccess, said: string) => {
+    onSettled(updated)
+    setKey('')
+    setModel(updated.kind === 'configured' ? updated.model : DEFAULT_MODEL)
+    setOutcome(said)
+  }
   const submit = (event: FormEvent) => {
     event.preventDefault()
     if (saving) return
     setFeedback(undefined)
+    setOutcome('')
     startSaving(async () => {
       try {
-        onSaved(await saveModelAccess(model, key.trim() === '' ? undefined : key))
+        settle(await saveModelAccess(model, key.trim() === '' ? undefined : key), 'Checked and saved.')
       } catch (cause) {
         const failure = modelAccessFailure(cause)
         setFeedback(failure)
@@ -271,40 +306,95 @@ function ModelAccessForm({ held, onSaved }: { readonly held: ModelAccess; onSave
       }
     })
   }
+  const keep = () => {
+    flushSync(() => setConfirming(false))
+    remover.current?.focus()
+  }
+  const remove = () => {
+    if (removing) return
+    startRemoving(async () => {
+      try {
+        const updated = await removeModelAccess()
+        setConfirming(false)
+        settle(updated, 'Key removed.')
+        inputs.key.current?.focus()
+      } catch {
+        setOutcome('The key couldn’t be removed. Try again in a moment.')
+        keep()
+      }
+    })
+  }
 
   return (
-    <form aria-label="OpenRouter key and model" aria-describedby={privacy} noValidate onSubmit={submit}>
-      <LedgerRow label="">
-        <p className="x-grey" id={privacy}>
-          Once a key is set, the title, opening text and Feed of each new Feed Item go to OpenRouter and the model you
-          name. Set a credit limit on the key at OpenRouter.
-        </p>
-      </LedgerRow>
+    <form
+      className="x-settings-form"
+      aria-label="OpenRouter key and model"
+      aria-describedby={privacy}
+      noValidate
+      onSubmit={submit}
+    >
+      <p className="x-grey" id={privacy}>
+        {PRIVACY}
+      </p>
       <KeyField
         ref={inputs.key}
         label="Key"
         value={key}
-        focused
-        hint={held.kind === 'configured' ? `Leave the key empty to keep the one ending ${held.keyEnding}.` : undefined}
+        placeholder={held.kind === 'configured' ? `•••••••• ${held.keyEnding}` : undefined}
+        hint={
+          held.kind === 'configured'
+            ? `Leave the key empty to keep the one ending ${held.keyEnding}.`
+            : 'Stories need a key from OpenRouter.'
+        }
         reason={reasonOn(feedback, 'key')}
         onChange={(value) => {
           setKey(value)
-          setFeedback(afterEdit)
+          edited()
         }}
       />
       <CodeField
         ref={inputs.model}
         label="Model"
         value={model}
+        hint={`The publisher and the model, such as ${DEFAULT_MODEL}.`}
         reason={reasonOn(feedback, 'model')}
         onChange={(value) => {
           setModel(value)
-          setFeedback(afterEdit)
+          edited()
         }}
       />
-      <SubmitRow busy={saving} note={noteOf(feedback)}>
-        {saving ? 'Checking' : 'Check and save'}
-      </SubmitRow>
+      {confirming && held.kind === 'configured' ? (
+        <Confirmation
+          consequence="This deletes the key here, not at OpenRouter. OpenRouter shows a key only once, so you may need a new one to use Stories again."
+          layout="form"
+          busy={removing}
+          busyLabel="Removing"
+          onConfirm={remove}
+          onCancel={keep}
+        >
+          Remove the key ending {held.keyEnding}
+        </Confirmation>
+      ) : (
+        <ActionRow>
+          <Action look="filled" type="submit" busy={saving} busyLabel="Checking">
+            Check and save
+          </Action>
+          {held.kind === 'configured' ? (
+            <Action
+              ref={remover}
+              look="underlined"
+              disabled={saving}
+              onClick={() => {
+                setOutcome('')
+                setConfirming(true)
+              }}
+            >
+              Remove key
+            </Action>
+          ) : null}
+        </ActionRow>
+      )}
+      <InlineStatus message={outcome || noteOf(feedback)} />
     </form>
   )
 }
@@ -360,7 +450,7 @@ function PasswordForm({ onChanged }: { onChanged(status: AuthStatus): void }) {
       label={label}
       value={values[name]}
       autoComplete={autoComplete}
-      focused={name === 'current'}
+      hint={name === 'password' ? `At least ${MIN_PASSWORD_LENGTH} characters.` : undefined}
       reason={reasonOn(feedback, name)}
       onChange={(value) => {
         setValues((current) => ({ ...current, [name]: value }))
@@ -370,16 +460,17 @@ function PasswordForm({ onChanged }: { onChanged(status: AuthStatus): void }) {
   )
 
   return (
-    <form aria-label="Change password" noValidate onSubmit={submit}>
-      <LedgerRow label="">
-        <p className="x-grey">Changing it signs out every device, including this one.</p>
-      </LedgerRow>
+    <form className="x-settings-form" aria-label="Change password" noValidate onSubmit={submit}>
+      <p className="x-grey">Changing your password signs out every device, including this one.</p>
       {field('current', 'Current password', 'current-password')}
       {field('password', 'New password', 'new-password')}
       {field('confirmation', 'Confirm new password', 'new-password')}
-      <SubmitRow busy={saving} note={noteOf(feedback)}>
-        {saving ? 'Changing' : 'Change password'}
-      </SubmitRow>
+      <ActionRow>
+        <Action look="filled" type="submit" busy={saving} busyLabel="Changing">
+          Change password
+        </Action>
+      </ActionRow>
+      <InlineStatus message={noteOf(feedback)} />
     </form>
   )
 }

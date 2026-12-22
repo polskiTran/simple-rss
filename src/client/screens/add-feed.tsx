@@ -66,7 +66,7 @@ export function AddFeedRows({
               {answer.feeds.length > 1 ? (
                 <Options
                   label={`Feeds named by ${answer.host}`}
-                  orientation="vertical"
+                  look="lines"
                   options={answer.feeds.map((feed) => ({ value: feed.feedUrl, label: feed.title }))}
                   value={answer.chosen.feedUrl}
                   onChange={(feedUrl) => {

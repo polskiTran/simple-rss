@@ -344,7 +344,7 @@ describe('what Stories says of itself', () => {
       Node.DOCUMENT_POSITION_FOLLOWING,
     )
     expect(within(line).queryByRole('link')?.textContent).toBe(link)
-    if (link) expect(within(line).getByRole('link').getAttribute('href')).toBe('/settings')
+    if (link) expect(within(line).getByRole('link').getAttribute('href')).toBe('/settings/stories')
     expect(titles()).toEqual(IN_ORDER)
   })
 
@@ -365,7 +365,7 @@ describe('what Stories says of itself', () => {
       'Stories need an OpenRouter key and a model. Add them in Settings.',
     )
     await userEvent.setup().click(settings)
-    expect(window.location.pathname).toBe('/settings')
+    expect(window.location.pathname).toBe('/settings/stories')
   })
 
   it('leads to Add a Feed before any Subscription, as the other Layouts do', async () => {

@@ -11,8 +11,8 @@ afterEach(() => {
   delete document.documentElement.dataset.appearance
 })
 
-function openSettings() {
-  window.history.replaceState(null, '', '/settings')
+function openSettings(path = '/settings') {
+  window.history.replaceState(null, '', path)
   render(<App />)
 }
 
@@ -99,15 +99,14 @@ const KEY = 'sk-or-v1-secret-9c1d'
 const PRIVACY =
   'Once a key is set, the title, opening text and Feed of each new Feed Item go to OpenRouter and the model you name. Set a credit limit on the key at OpenRouter.'
 
+const KEEPS_HELD_KEY = 'Leave the key empty to keep the one ending 4f2a.'
+
 describe('the Settings Stories key and model', () => {
   async function openForm(access: ModelAccess = { kind: 'unconfigured' }) {
     const api = stubApi().on(`GET ${MODEL_ACCESS}`, { body: access })
-    openSettings()
+    openSettings('/settings/stories')
     const user = userEvent.setup()
-    await user.click(
-      await screen.findByRole('button', { name: access.kind === 'configured' ? 'Replace' : 'Add a key' }),
-    )
-    const form = within(screen.getByRole('form', { name: 'OpenRouter key and model' }))
+    const form = within(await screen.findByRole('form', { name: 'OpenRouter key and model' }))
     return {
       api,
       user,
@@ -118,15 +117,15 @@ describe('the Settings Stories key and model', () => {
     }
   }
 
-  it('says what is missing, and opens a form with the model filled in and what will be sent', async () => {
+  it('shows an empty key, the model filled in and what will be sent, with nothing to press first', async () => {
     const { form, key, model } = await openForm()
 
-    expect(screen.getByText('Needs an OpenRouter key and a model.')).toBeDefined()
     expect(form.getByText(PRIVACY)).toBeDefined()
     expect(key).toHaveProperty('value', '')
-    expect(document.activeElement).toBe(key)
+    expect(key.getAttribute('placeholder')).toBeNull()
+    expect(key.getAttribute('aria-describedby')).toBe(form.getByText('Stories need a key from OpenRouter.').id)
     expect(model).toHaveProperty('value', 'google/gemini-helium')
-    expect(screen.queryByRole('button', { name: 'Remove' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Remove key' })).toBeNull()
   })
 
   it('offers Retry when it does not load, and shows it once it does', async () => {
@@ -137,25 +136,26 @@ describe('the Settings Stories key and model', () => {
         ? { status: 503, body: { error: { code: 'unavailable', message: 'Unavailable' } } }
         : { body: HELD }
     })
-    openSettings()
+    openSettings('/settings/stories')
 
     expect(await screen.findByText('The OpenRouter key and model didn’t load.')).toBeDefined()
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-    expect(await screen.findByText('Key ending 4f2a, google/gemini-helium')).toBeDefined()
+    expect(await screen.findByText(KEEPS_HELD_KEY)).toBeDefined()
   })
 
-  it('holds the row while it loads', async () => {
+  it('holds both fields while they load', async () => {
     const reply = Promise.withResolvers<void>()
     stubApi().on(`GET ${MODEL_ACCESS}`, async () => {
       await reply.promise
       return { body: HELD }
     })
-    openSettings()
+    openSettings('/settings/stories')
 
-    expect(await screen.findByText('Loading the OpenRouter key and model')).toBeDefined()
+    expect(await screen.findByLabelText('Loading the OpenRouter key')).toBeDefined()
+    expect(screen.getByLabelText('Loading the model')).toBeDefined()
     reply.resolve()
-    expect(await screen.findByRole('button', { name: 'Replace' })).toBeDefined()
+    expect(await screen.findByRole('button', { name: 'Remove key' })).toBeDefined()
   })
 
   it('gives browsers and password managers no password field to fill or save', async () => {
@@ -178,7 +178,7 @@ describe('the Settings Stories key and model', () => {
     expect(key.className).not.toContain('x-masked')
   })
 
-  it('saves both, then shows the key’s ending and no trace of the key', async () => {
+  it('saves both in place, then shows the key’s ending and no trace of the key', async () => {
     const { api, user, key, submit } = await openForm()
     const reply = Promise.withResolvers<void>()
     api.on(`PUT ${MODEL_ACCESS}`, async () => {
@@ -191,14 +191,15 @@ describe('the Settings Stories key and model', () => {
     expect(screen.getByRole('button', { name: 'Checking' }).getAttribute('aria-busy')).toBe('true')
     reply.resolve()
 
-    expect(await screen.findByText('Key ending 9c1d, google/gemini-helium')).toBeDefined()
+    expect(await screen.findByText('Checked and saved.')).toBeDefined()
     expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ key: KEY, model: 'google/gemini-helium' })
-    expect(screen.queryByRole('form', { name: 'OpenRouter key and model' })).toBeNull()
+    expect(key).toHaveProperty('value', '')
+    expect(key.getAttribute('placeholder')).toContain('9c1d')
     expect(document.documentElement.outerHTML).not.toContain(KEY)
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Replace' }))
+    expect(document.activeElement).toBe(await screen.findByRole('button', { name: 'Check and save' }))
 
-    await user.click(screen.getByRole('button', { name: 'Replace' }))
-    expect(screen.getByLabelText('Key')).toHaveProperty('value', '')
+    await user.type(key, 'x')
+    expect(screen.queryByText('Checked and saved.')).toBeNull()
   })
 
   it('replaces only the model when the key is left empty, and says it keeps the key', async () => {
@@ -214,7 +215,8 @@ describe('the Settings Stories key and model', () => {
     await user.type(model, 'publisher/other')
     await submit()
 
-    expect(await screen.findByText('Key ending 4f2a, publisher/other')).toBeDefined()
+    expect(await screen.findByText('Checked and saved.')).toBeDefined()
+    expect(model).toHaveProperty('value', 'publisher/other')
     expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ model: 'publisher/other' })
   })
 
@@ -225,7 +227,7 @@ describe('the Settings Stories key and model', () => {
     await user.type(key, KEY)
     await submit()
 
-    expect(await screen.findByText('Key ending 9c1d, google/gemini-helium')).toBeDefined()
+    expect(await screen.findByText('Leave the key empty to keep the one ending 9c1d.')).toBeDefined()
     expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ key: KEY, model: 'google/gemini-helium' })
   })
 
@@ -279,42 +281,80 @@ describe('the Settings Stories key and model', () => {
     const api = stubApi()
       .on(`GET ${MODEL_ACCESS}`, { body: HELD })
       .on(`DELETE ${MODEL_ACCESS}`, { body: { kind: 'unconfigured' } })
-    openSettings()
+    openSettings('/settings/stories')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    await user.click(await screen.findByRole('button', { name: 'Remove key' }))
+    expect(screen.queryByRole('button', { name: 'Check and save' })).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove the key ending 4f2a' }))
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
     expect(screen.queryByRole('button', { name: 'Remove the key ending 4f2a' })).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove' }))
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove key' }))
     expect(api.requestsTo(`DELETE ${MODEL_ACCESS}`)).toHaveLength(0)
 
-    await user.click(screen.getByRole('button', { name: 'Remove' }))
+    await user.click(screen.getByRole('button', { name: 'Remove key' }))
     await user.click(screen.getByRole('button', { name: 'Remove the key ending 4f2a' }))
 
-    const add = await screen.findByRole('button', { name: 'Add a key' })
-    expect(document.activeElement).toBe(add)
-    expect(screen.queryByText(/Key ending/)).toBeNull()
+    expect(await screen.findByText('Key removed.')).toBeDefined()
+    expect(document.activeElement).toBe(screen.getByLabelText('Key'))
+    expect(screen.queryByRole('button', { name: 'Remove key' })).toBeNull()
+    expect(document.documentElement.outerHTML).not.toContain('4f2a')
     expect(api.requestsTo(`DELETE ${MODEL_ACCESS}`)).toHaveLength(1)
   })
 
   it('keeps the key and says so when it can’t be removed', async () => {
     stubApi().on(`GET ${MODEL_ACCESS}`, { body: HELD }).on(`DELETE ${MODEL_ACCESS}`, { status: 500 })
-    openSettings()
+    openSettings('/settings/stories')
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Remove' }))
+    await user.click(await screen.findByRole('button', { name: 'Remove key' }))
     await user.click(screen.getByRole('button', { name: 'Remove the key ending 4f2a' }))
 
     expect(await screen.findByText('The key couldn’t be removed. Try again in a moment.')).toBeDefined()
-    expect(screen.getByText('Key ending 4f2a, google/gemini-helium')).toBeDefined()
+    expect(screen.getByText(KEEPS_HELD_KEY)).toBeDefined()
+  })
+})
+
+describe('the Settings pages', () => {
+  const pages = () => within(screen.getByRole('navigation', { name: 'Settings' }))
+
+  it('opens on Reading, and marks the page it shows', async () => {
+    stubApi()
+    openSettings()
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Reading' })).toBeDefined()
+    expect(
+      pages()
+        .getAllByRole('link')
+        .map((link) => link.textContent),
+    ).toEqual(['Reading', 'Stories', 'Export', 'Account'])
+    expect(pages().getByRole('link', { name: 'Reading' }).getAttribute('aria-current')).toBe('page')
+  })
+
+  it('shows one page at a time, each at its own address, without stacking history entries', async () => {
+    stubApi()
+    openSettings()
+    const user = userEvent.setup()
+    const entries = window.history.length
+
+    await user.click(await screen.findByRole('link', { name: 'Account' }))
+
+    expect(window.location.pathname).toBe('/settings/account')
+    expect(document.title).toBe('Account settings — simple')
+    expect(window.history.length).toBe(entries)
+    expect(screen.getByRole('heading', { level: 2 }).textContent).toBe('Account')
+    expect(screen.queryByLabelText('Timezone')).toBeNull()
+    expect(document.activeElement).toBe(pages().getByRole('link', { name: 'Account' }))
+
+    await user.click(pages().getByRole('link', { name: 'Reading' }))
+    expect(window.location.pathname).toBe('/settings')
   })
 })
 
 describe('the Settings export actions', () => {
   it('offers the OPML and complete JSON downloads as plain links', async () => {
     stubApi()
-    openSettings()
+    openSettings('/settings/export')
 
     const opml = await screen.findByRole('link', { name: 'Subscriptions as OPML' })
     expect(opml.getAttribute('href')).toBe('/api/subscriptions/export')

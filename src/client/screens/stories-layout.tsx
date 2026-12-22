@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { DateKey, Stories, Story as StoryOf, StoryEntry } from '../../shared/api.js'
 import { fetchStories } from '../api.js'
 import { counted, entryTime, sortedWhen } from '../day-names.js'
-import { sectionPath, useKept } from '../routing.js'
+import { settingsPath, useKept } from '../routing.js'
 import {
   ActionCell,
   ActionLink,
@@ -170,7 +170,7 @@ function StoriesNotice({ children }: { readonly children: ReactNode }) {
 
 function SettingsLink({ onShow }: { onShow(): void }) {
   return (
-    <ActionLink href={sectionPath('settings')} onNavigate={onShow}>
+    <ActionLink href={settingsPath('stories')} onNavigate={onShow}>
       Settings
     </ActionLink>
   )

@@ -4,6 +4,7 @@ import {
   expect,
   expectNoHorizontalOverflow,
   goTo,
+  settingsPage,
   OPENROUTER_KEY,
   test,
   type Installation,
@@ -48,9 +49,8 @@ test.describe('the OpenRouter key and model', () => {
   }) => {
     await claim(page, installation.url)
     await goTo(page, 'Settings')
-    await page.getByRole('button', { name: 'Add a key' }).click()
+    await settingsPage(page, 'Stories')
     const key = page.getByLabel('Key', { exact: true })
-    await expect(key).toBeFocused()
 
     await key.fill('sk-or-v1-revoked')
     await expect(key).toHaveCSS('-webkit-text-security', 'disc')
@@ -65,12 +65,61 @@ test.describe('the OpenRouter key and model', () => {
 
     await key.fill(OPENROUTER_KEY)
     await page.getByRole('button', { name: 'Check and save' }).click()
-    await expect(page.getByText('Key ending 4f2a, google/gemini-helium')).toBeVisible()
+    await expect(page.getByText('Checked and saved.')).toBeVisible()
     await page.reload()
-    await expect(page.getByText('Key ending 4f2a, google/gemini-helium')).toBeVisible()
+    await expect(page.getByText('Leave the key empty to keep the one ending 4f2a.')).toBeVisible()
     expect(await page.content()).not.toContain(OPENROUTER_KEY)
   })
 })
+
+for (const { name, viewport } of [
+  { name: 'desktop', viewport: { width: 1280, height: 800 } },
+  { name: 'a narrow tablet', viewport: { width: 768, height: 800 } },
+  { name: 'a phone', viewport: { width: 375, height: 812 } },
+]) {
+  test.describe(`the Settings pages on ${name}`, () => {
+    test.use({ viewport })
+
+    test('hold still while a key is refused, saved and removed, and while pages change', async ({
+      page,
+      installation,
+    }) => {
+      await claim(page, installation.url)
+      await goTo(page, 'Settings')
+      const pages = page.getByRole('navigation', { name: 'Settings' })
+      const places = () =>
+        pages.getByRole('link').evaluateAll((links) => links.map((link) => link.getBoundingClientRect().x))
+      const atRest = await places()
+      await settingsPage(page, 'Account')
+      expect(await places()).toEqual(atRest)
+      await settingsPage(page, 'Stories')
+
+      const key = page.getByLabel('Key', { exact: true })
+      const model = page.getByLabel('Model', { exact: true })
+      const save = page.getByRole('button', { name: 'Check and save' })
+      const drawn = async () => ({ model: await model.boundingBox(), save: await save.boundingBox() })
+      await expect(key).toBeVisible()
+      const before = await drawn()
+
+      await key.fill('sk-or-v1-revoked')
+      await save.click()
+      await expect(page.getByText('OpenRouter refused the key.')).toBeVisible()
+      expect(await drawn()).toEqual(before)
+
+      await key.fill(OPENROUTER_KEY)
+      await save.click()
+      await expect(page.getByText('Checked and saved.')).toBeVisible()
+      expect(await drawn()).toEqual(before)
+
+      const fields = await model.boundingBox()
+      await page.getByRole('button', { name: 'Remove key' }).click()
+      await expect(page.getByRole('button', { name: 'Remove the key ending 4f2a' })).toBeFocused()
+      expect(await model.boundingBox()).toEqual(fields)
+      await page.getByRole('button', { name: 'Cancel' }).click()
+      expect(await drawn()).toEqual(before)
+    })
+  })
+}
 
 test.describe('Appearance on reload', () => {
   test.use({ colorScheme: 'light' })

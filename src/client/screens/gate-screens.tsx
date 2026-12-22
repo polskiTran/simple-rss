@@ -104,7 +104,7 @@ function SignIn({ onSignedIn }: { onSignedIn(status: AuthStatus): void }) {
             setFeedback(afterEdit)
           }}
         />
-        <SubmitRow busy={signingIn} note={noteOf(feedback)} layout="column">
+        <SubmitRow busy={signingIn} note={noteOf(feedback)}>
           {signingIn ? 'Signing in' : 'Sign in'}
         </SubmitRow>
       </form>
@@ -183,7 +183,7 @@ function SetUp({ onClaimed, onAlreadyClaimed }: { onClaimed(status: AuthStatus):
         {field('secret', 'Setup secret', 'off')}
         {field('password', 'Password', 'new-password')}
         {field('confirmation', 'Confirm password', 'new-password')}
-        <SubmitRow busy={claiming} note={noteOf(feedback)} layout="column">
+        <SubmitRow busy={claiming} note={noteOf(feedback)}>
           {claiming ? 'Claiming' : 'Claim installation'}
         </SubmitRow>
       </form>

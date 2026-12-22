@@ -48,7 +48,7 @@ node .claude/skills/verify-simple-rss/scripts/verify.mjs sweep --tag <name>
 | --- | --- | --- |
 | `--tag` | Evidence folder name | `run` |
 | `--targets` | `d1440`, `d1180`, `d1025` (dark), `t1024` (dark), `t820` (portrait tablets, touch), `p390`, `p320` (dark), `z200` (200% zoom) | all |
-| `--screens` | `digest`, `stories` (the Digest in its Stories Layout), `feeds`, `saved` (the Library), `feed`, `settings`, `search`, `reader` | all |
+| `--screens` | `digest`, `stories` (the Digest in its Stories Layout), `feeds`, `saved` (the Library), `feed`, `settings` (its Reading page), `settings-stories`, `settings-export`, `settings-account`, `search`, `reader` | all |
 | `--data` | `worst`, `typical` (an ordinary day, for judging how a screen looks), `one`, `empty`, `huge` | `worst` |
 | `--param` | A URL parameter added to every screen's address, repeatable. `stories=<state>` opens a state of Stories, listed in [features/stories.md](features/stories.md) | none |
 | `--browser` | `chromium`, `webkit` | `chromium` |

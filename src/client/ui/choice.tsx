@@ -7,22 +7,28 @@ interface Option<Value extends string> {
   readonly disabled?: boolean
 }
 
+const LOOK_CLASS = {
+  words: 'x-words',
+  lines: 'x-words x-choices',
+  segments: 'x-segments',
+} as const
+
 export function Options<const Value extends string>({
   label,
   options,
   value,
-  orientation = 'horizontal',
+  look = 'words',
   onChange,
 }: {
   readonly label: string
   readonly options: readonly Option<Value>[]
   readonly value: NoInfer<Value>
-  readonly orientation?: 'horizontal' | 'vertical'
+  readonly look?: keyof typeof LOOK_CLASS
   onChange(value: NoInfer<Value>): void
 }) {
   return (
     <ToggleGroup
-      className={orientation === 'vertical' ? 'x-words x-choices' : 'x-words'}
+      className={LOOK_CLASS[look]}
       aria-label={label}
       value={[value]}
       onValueChange={(chosen) => {

@@ -4,6 +4,7 @@ import {
   expect,
   expectFieldsClearOfTheirLabels,
   goTo,
+  settingsPage,
   pressInFeed,
   test,
   unsubscribe,
@@ -20,6 +21,7 @@ test.describe('the screens and the top bar', () => {
     await claim(page, installation.url)
 
     await goTo(page, 'Settings')
+    await settingsPage(page, 'Account')
     await page.getByRole('button', { name: 'Sign out' }).click()
     const form = page.getByRole('form', { name: 'Sign in' })
     await expect(form.getByLabel('Password', { exact: true })).toBeFocused()

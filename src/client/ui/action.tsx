@@ -2,8 +2,18 @@ import { Button } from '@base-ui/react/button'
 import type { ComponentProps, ReactNode } from 'react'
 import { RoutedLink } from './links.js'
 
+type ActionLook = 'word' | 'underlined' | 'filled'
+
+const LOOK_CLASS = {
+  word: 'x-action',
+  underlined: 'x-action x-underlined',
+  filled: 'x-action x-filled',
+} as const satisfies Record<ActionLook, string>
+
 type ActionProps = Omit<ComponentProps<typeof Button>, 'className' | 'focusableWhenDisabled'> & {
   readonly busy?: boolean
+  readonly busyLabel?: string
+  readonly look?: ActionLook
   readonly tone?: 'ink' | 'grey'
   readonly className?: string
   readonly focusableWhenDisabled?: boolean
@@ -11,13 +21,16 @@ type ActionProps = Omit<ComponentProps<typeof Button>, 'className' | 'focusableW
 
 export function Action({
   busy = false,
+  busyLabel,
   disabled,
+  look = 'word',
   tone = 'ink',
   className,
   focusableWhenDisabled = true,
+  children,
   ...props
 }: ActionProps) {
-  const base = tone === 'grey' ? 'x-action x-grey' : 'x-action'
+  const base = tone === 'grey' ? `${LOOK_CLASS[look]} x-grey` : LOOK_CLASS[look]
   return (
     <Button
       {...props}
@@ -25,11 +38,30 @@ export function Action({
       focusableWhenDisabled={focusableWhenDisabled}
       disabled={disabled || busy}
       aria-busy={busy || undefined}
-    />
+    >
+      {busyLabel === undefined ? children : <EitherLabel first={children} second={busyLabel} showSecond={busy} />}
+    </Button>
   )
 }
 
-type ActionLinkProps =
+export function EitherLabel({
+  first,
+  second,
+  showSecond,
+}: {
+  readonly first: ReactNode
+  readonly second: ReactNode
+  readonly showSecond: boolean
+}) {
+  return (
+    <span className="x-either">
+      <span aria-hidden={showSecond || undefined}>{first}</span>
+      <span aria-hidden={!showSecond || undefined}>{second}</span>
+    </span>
+  )
+}
+
+type ActionLinkProps = { readonly look?: ActionLook } & (
   | {
       readonly href: string
       readonly download?: never
@@ -42,17 +74,18 @@ type ActionLinkProps =
       readonly onNavigate?: never
       readonly children: ReactNode
     }
+)
 
-export function ActionLink({ href, download, onNavigate, children }: ActionLinkProps) {
+export function ActionLink({ href, download, onNavigate, look = 'word', children }: ActionLinkProps) {
   if (onNavigate) {
     return (
-      <RoutedLink className="x-action" href={href} onNavigate={onNavigate}>
+      <RoutedLink className={LOOK_CLASS[look]} href={href} onNavigate={onNavigate}>
         {children}
       </RoutedLink>
     )
   }
   return (
-    <a className="x-action" href={href} download={download}>
+    <a className={LOOK_CLASS[look]} href={href} download={download}>
       {children}
     </a>
   )

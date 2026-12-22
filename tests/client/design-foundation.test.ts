@@ -219,9 +219,14 @@ describe('shape', () => {
     }
   })
 
-  it('has no shadows in the ledger except the focused field’s ink foot', () => {
+  it('has no shadows in the ledger except a field’s foot, grey at rest and ink in focus', () => {
     for (const value of declarations('box-shadow', ledger)) {
-      expect(['none', 'inset 0 calc(-1 * var(--x-underline-thickness)) var(--x-ink)']).toContain(value)
+      expect([
+        'none',
+        'inset 0 calc(-1 * var(--x-underline-thickness)) var(--x-grey)',
+        'inset 0 calc(-1 * var(--x-underline-thickness)) var(--x-ink)',
+        'inset 0 calc(-2 * var(--x-underline-thickness)) var(--x-ink)',
+      ]).toContain(value)
     }
   })
 
@@ -424,14 +429,17 @@ describe('primitive boundary', () => {
       'x-cadence',
       'x-calendar',
       'x-choices',
+      'x-control',
       'x-day-label',
       'x-feed',
       'x-field',
       'x-file',
+      'x-field-note',
+      'x-filled',
       'x-fold-toggle',
-      'x-gate-control',
       'x-gate-reason',
       'x-gist',
+      'x-labelled',
       'x-ledger',
       'x-ledger-row',
       'x-legend',
@@ -444,11 +452,13 @@ describe('primitive boundary', () => {
       'x-rows',
       'x-save',
       'x-save-failure',
+      'x-segments',
       'x-select',
       'x-story',
       'x-title',
       'x-topic',
       'x-topic-list',
+      'x-underlined',
       'x-words',
     ])
     const root = resolve(process.cwd(), 'src/client/screens')

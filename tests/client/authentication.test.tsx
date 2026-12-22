@@ -335,7 +335,7 @@ describe('coming back to a claimed installation', () => {
 describe('leaving the reader', () => {
   it('signs out and returns to the sign-in screen', async () => {
     const api = stubApi().on('DELETE /api/auth/session', { status: 204 })
-    renderApp('/settings')
+    renderApp('/settings/account')
     await screen.findByRole('navigation', { name: 'Places' })
 
     await press('Sign out')
@@ -349,7 +349,7 @@ describe('leaving the reader', () => {
       status: 503,
       body: { error: { code: 'unavailable', message: 'Unavailable' } },
     })
-    renderApp('/settings')
+    renderApp('/settings/account')
     await screen.findByRole('navigation', { name: 'Places' })
     const listening = screen.getAllByRole('status')
 
@@ -362,10 +362,9 @@ describe('leaving the reader', () => {
 
   it('changes the password and says every device must sign in again', async () => {
     const api = stubApi().on('POST /api/auth/password', { body: { claimed: true, authenticated: false } })
-    renderApp('/settings')
+    renderApp('/settings/account')
     await screen.findByRole('navigation', { name: 'Places' })
 
-    await press('Change password')
     await fill('Current password', 'a-calm-reading-password')
     await fill('New password', 'a-replacement-password')
     await fill('Confirm new password', 'a-replacement-password')
@@ -382,10 +381,9 @@ describe('leaving the reader', () => {
 
   it('keeps Change password pressable and refuses an empty change on the Current password line', async () => {
     const api = stubApi()
-    renderApp('/settings')
+    renderApp('/settings/account')
     await screen.findByRole('navigation', { name: 'Places' })
 
-    await press('Change password')
     const submit = within(screen.getByRole('form', { name: 'Change password' })).getByRole('button', {
       name: 'Change password',
     })
@@ -401,10 +399,8 @@ describe('leaving the reader', () => {
 
   it('warns before the change that it signs out every device', async () => {
     stubApi()
-    renderApp('/settings')
+    renderApp('/settings/account')
     await screen.findByRole('navigation', { name: 'Places' })
-
-    await press('Change password')
 
     expect(screen.getByText(/signs out every device/i)).toBeDefined()
   })
@@ -414,10 +410,9 @@ describe('leaving the reader', () => {
       status: 401,
       body: { error: { code: 'invalid_credentials', message: 'Invalid credentials' } },
     })
-    renderApp('/settings')
+    renderApp('/settings/account')
     await screen.findByRole('navigation', { name: 'Places' })
 
-    await press('Change password')
     await fill('Current password', 'not-the-current-one')
     await fill('New password', 'a-replacement-password')
     await fill('Confirm new password', 'a-replacement-password')
@@ -427,7 +422,7 @@ describe('leaving the reader', () => {
 
     expect(await screen.findByText(/That password isn’t right/)).toBeDefined()
     expect(screen.getByRole('form', { name: 'Change password' })).toBeDefined()
-    expect(window.location.pathname).toBe('/settings')
+    expect(window.location.pathname).toBe('/settings/account')
   })
 
   it('returns to the sign-in screen when a session ends between requests', async () => {

@@ -9,6 +9,7 @@ import {
   openCell,
   openStories,
   saveFromReader,
+  settingsPage,
   test,
   type Installation,
 } from './installation.js'
@@ -72,8 +73,8 @@ test.describe('design invariants on desktop', () => {
     await page.evaluate(() => document.fonts.ready)
     const { height, line } = await select.evaluate((element) => {
       const style = getComputedStyle(element)
-      const label = element.closest('.x-ledger-row')?.querySelector('.x-c-label')
-      if (!label) throw new Error('the select sits outside a ledger row')
+      const label = element.closest('.x-labelled')?.querySelector('label')
+      if (!label) throw new Error('the select has no label')
       return {
         height: element.getBoundingClientRect().height,
         line:
@@ -83,6 +84,70 @@ test.describe('design invariants on desktop', () => {
       }
     })
     expect(height).toBe(line)
+  })
+
+  test('keeps every control in Settings on the same two edges, under one filled action at most', async ({
+    page,
+    installation,
+  }) => {
+    await claim(page, installation.url)
+    await goTo(page, 'Settings')
+    const edges = new Set<string>()
+    for (const name of ['Reading', 'Stories', 'Export', 'Account']) {
+      await settingsPage(page, name)
+      await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
+      const controls = await page.locator('main :is(.x-control, .x-select, .x-segments)').all()
+      for (const control of controls) {
+        const box = await control.boundingBox()
+        edges.add(`${box?.x} to ${(box?.x ?? 0) + (box?.width ?? 0)}`)
+      }
+      expect(await page.locator('main .x-filled').count(), name).toBeLessThanOrEqual(1)
+      await assertNoStraySurfacesOrOverflow(page)
+    }
+    expect([...edges]).toHaveLength(1)
+  })
+
+  test('draws every action in Settings underlined or filled at rest, so none reads as plain text', async ({
+    page,
+    installation,
+  }) => {
+    await claim(page, installation.url)
+    await goTo(page, 'Settings')
+    await settingsPage(page, 'Reading')
+    const seen: string[] = []
+    for (const name of ['Stories', 'Export', 'Account']) {
+      await settingsPage(page, name)
+      await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
+      const actions = await page.locator('main .x-action').evaluateAll((all) =>
+        all.map((action) => {
+          const words = action.querySelector('.x-either > :not([aria-hidden])') ?? action
+          const underlined = getComputedStyle(words).textDecorationLine === 'underline'
+          const filled = getComputedStyle(action).backgroundColor !== 'rgba(0, 0, 0, 0)'
+          return { words: words.textContent ?? '', marked: underlined || filled }
+        }),
+      )
+      expect(actions.filter(({ marked }) => !marked)).toEqual([])
+      seen.push(...actions.map(({ words }) => words))
+    }
+    expect(seen).toEqual(expect.arrayContaining(['Check and save', 'Show', 'Subscriptions as OPML', 'Sign out']))
+  })
+
+  test('outlines every field, choice and filled action in Settings when colours are forced', async ({
+    page,
+    installation,
+  }) => {
+    await claim(page, installation.url)
+    await page.emulateMedia({ forcedColors: 'active' })
+    await goTo(page, 'Settings')
+    for (const name of ['Reading', 'Stories', 'Account']) {
+      await settingsPage(page, name)
+      await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
+      const outlines = await page
+        .locator('main :is(.x-control, .x-select, .x-segments, .x-filled)')
+        .evaluateAll((drawn) => drawn.map((element) => getComputedStyle(element).outlineStyle))
+      expect(outlines.length, name).toBeGreaterThan(0)
+      for (const outline of outlines) expect(outline, name).toBe('solid')
+    }
   })
 
   test('opens the action cell instantaneously under reduced motion', async ({ page, installation }) => {

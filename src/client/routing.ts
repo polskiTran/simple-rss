@@ -20,6 +20,9 @@ export const ROUTE_LABELS = {
   settings: 'Settings',
 } as const satisfies Record<Route, string>
 
+export const SETTINGS_PAGES = ['reading', 'stories', 'export', 'account'] as const
+export type SettingsPage = (typeof SETTINGS_PAGES)[number]
+
 export interface Origin {
   readonly path: string
   readonly from: Origin | undefined
@@ -28,7 +31,8 @@ export interface Origin {
 
 type ScreenLocation =
   | { readonly screen: 'digest'; readonly start: DigestStart }
-  | { readonly screen: 'feeds' | 'saved' | 'settings' }
+  | { readonly screen: 'feeds' | 'saved' }
+  | { readonly screen: 'settings'; readonly page: SettingsPage }
   | { readonly screen: 'feed'; readonly feedId: number; readonly origin: Origin }
   | { readonly screen: 'reader'; readonly feedItemId: number; readonly origin: Origin }
   | {
@@ -43,6 +47,10 @@ const HOME: ScreenLocation = { screen: 'digest', start: {} }
 
 export function sectionPath(route: Route): string {
   return `/${route}`
+}
+
+export function settingsPath(page: SettingsPage): string {
+  return page === 'reading' ? sectionPath('settings') : `${sectionPath('settings')}/${page}`
 }
 
 export function feedPath(feedId: number): string {
@@ -66,6 +74,9 @@ function locationOf(path: string, origin: Origin | undefined): ScreenLocation | 
   const cut = path.indexOf('?')
   const pathname = cut === -1 ? path : path.slice(0, cut)
   const params = new URLSearchParams(cut === -1 ? '' : path.slice(cut))
+  const settings = SETTINGS_PAGES.find((page) => pathname.replace(/\/$/, '') === settingsPath(page))
+  if (settings) return { screen: 'settings', page: settings }
+
   const [, section, id] = /^\/([a-z]+)(?:\/([1-9]\d*))?\/?$/.exec(pathname) ?? []
 
   if (id !== undefined) {
@@ -83,7 +94,6 @@ function locationOf(path: string, origin: Origin | undefined): ScreenLocation | 
     }
     case 'feeds':
     case 'saved':
-    case 'settings':
       return { screen: section }
     case 'search': {
       const found = searchRequestSchema.safeParse(Object.fromEntries(params))
@@ -109,8 +119,9 @@ export function originOf(location: ScreenLocation): Origin {
       return { ...sectionOrigin('digest'), path: digestPath(location.start) }
     case 'feeds':
     case 'saved':
-    case 'settings':
       return sectionOrigin(location.screen)
+    case 'settings':
+      return { path: settingsPath(location.page), from: undefined }
     case 'feed':
       return { path: feedPath(location.feedId), from: location.origin }
     case 'reader':
@@ -253,6 +264,7 @@ export interface Navigation {
   searchIn(scope: SearchScope): void
   sortSearch(sort: SearchSort): void
   showDigest(start: DigestStart): void
+  showSettings(page: SettingsPage): void
 }
 
 export function useNavigation(): Navigation {
@@ -347,6 +359,14 @@ export function useNavigation(): Navigation {
 
   const showDigest = useCallback((start: DigestStart) => place(digestPath(start), undefined, 'replace'), [place])
 
+  const showSettings = useCallback(
+    (page: SettingsPage) => {
+      if (location.screen === 'settings') place(settingsPath(page), undefined, 'replace')
+      else go(settingsPath(page), undefined)
+    },
+    [location, go, place],
+  )
+
   return {
     location,
     arrival,
@@ -359,5 +379,6 @@ export function useNavigation(): Navigation {
     searchIn,
     sortSearch,
     showDigest,
+    showSettings,
   }
 }

@@ -71,7 +71,13 @@ for (const { name, viewport, kept } of WIDTHS) {
         },
         { path: feedPath, api: /\/api\/feeds\/\d+\/items(\?|$)/, ...rows },
         { path: feedPath, api: /\/api\/feeds\/\d+(\/items)?(\?|$)/, ...rows },
-        { path: '/settings', api: /\/api\/settings$/, drawn: 'text=Export', landed: 'text=Export' },
+        { path: '/settings', api: /\/api\/settings$/, drawn: '.x-labelled .x-select', landed: '.x-labelled .x-select' },
+        {
+          path: '/settings/stories',
+          api: /\/api\/settings\/model-access$/,
+          drawn: '.x-labelled:nth-of-type(2)',
+          landed: '.x-labelled:nth-of-type(2)',
+        },
         { path: readerPath, api: /\/api\/items\/\d+$/, drawn: '.x-reader-title', landed: 'h1.x-reader-title' },
       ]
       for (const screen of screens) {

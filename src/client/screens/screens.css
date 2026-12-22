@@ -887,6 +887,54 @@
   row-gap: var(--x-quarter);
 }
 
+.x-settings {
+  grid-template-rows: auto 1fr;
+  row-gap: calc(var(--x-unit) * 2);
+}
+
+.x-settings-pages {
+  grid-column: 1 / 3;
+}
+
+.x-settings-list {
+  display: grid;
+  justify-items: start;
+  row-gap: var(--x-half);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.x-settings-page {
+  grid-column: 3 / 13;
+  grid-row: 1 / 3;
+  align-content: start;
+  max-width: 31rem;
+}
+
+.x-settings-version {
+  grid-column: 1 / 3;
+}
+
+.x-settings-page,
+.x-settings-form {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  row-gap: calc(var(--x-unit) * 2);
+}
+
+.x-settings-form {
+  row-gap: var(--x-unit);
+
+  & > p {
+    text-wrap: pretty;
+  }
+
+  & > .x-actions {
+    margin-inline-start: calc(-1 * var(--x-bleed));
+  }
+}
+
 .x-gate-column {
   width: min(100%, calc(var(--x-unit) * 28));
   margin: max(0%, calc(38dvh - var(--x-unit) * 8)) auto 0;
@@ -947,6 +995,19 @@
 }
 
 @media (max-width: 760px) {
+  .x .x-settings {
+    grid-template-rows: none;
+  }
+
+  .x :is(.x-settings-pages, .x-settings-page, .x-settings-version) {
+    grid-column: 1 / -1;
+    grid-row: auto;
+  }
+
+  .x .x-settings-list {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+
   .x .x-top {
     grid-template-columns: minmax(0, 1fr) auto;
     row-gap: var(--x-three-quarters);

@@ -309,6 +309,11 @@ export async function goTo(page: Page, place: 'Digest' | 'Library' | 'Feeds' | '
   await page.getByRole('banner').getByRole('link', { name: place, exact: true }).click()
 }
 
+export async function settingsPage(page: Page, name: string): Promise<void> {
+  await page.getByRole('navigation', { name: 'Settings' }).getByRole('link', { name, exact: true }).click()
+  await expect(page.getByRole('heading', { level: 2, name, exact: true })).toBeAttached()
+}
+
 export async function expectOnScreen(locator: Locator): Promise<void> {
   await expect(async () => {
     const box = await locator.boundingBox()

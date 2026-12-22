@@ -1,6 +1,5 @@
 import { type ComponentProps, type ReactNode, type Ref, useId, useState } from 'react'
-import { Action } from './action.js'
-import { LedgerRow } from './ledger.js'
+import { Action, EitherLabel } from './action.js'
 
 type TextFieldType = 'text' | 'url' | 'search' | 'password' | 'email'
 
@@ -40,15 +39,49 @@ export function SelectField({
   )
 }
 
-type FormLayout = 'ledger' | 'column'
+export function Labelled({
+  label,
+  htmlFor,
+  note,
+  longNote = false,
+  children,
+}: {
+  readonly label: string
+  readonly htmlFor?: string
+  readonly note?: ReactNode
+  readonly longNote?: boolean
+  readonly children: ReactNode
+}) {
+  return (
+    <div className="x-labelled">
+      {htmlFor === undefined ? (
+        <span className="x-grey">{label}</span>
+      ) : (
+        <label className="x-grey" htmlFor={htmlFor}>
+          {label}
+        </label>
+      )}
+      {children}
+      {note === undefined ? null : (
+        <div className="x-field-note" data-long={longNote ? '' : undefined}>
+          {note}
+        </div>
+      )}
+    </div>
+  )
+}
+
+type FormLayout = 'stack' | 'column'
 
 interface FormFieldProps {
   readonly label: string
   readonly value: string
   readonly focused?: boolean
   readonly hint?: string | undefined
+  readonly placeholder?: string | undefined
   readonly reason: string | undefined
   readonly layout?: FormLayout
+  readonly longNote?: boolean
   readonly ref: Ref<HTMLInputElement>
   onChange(value: string): void
 }
@@ -58,7 +91,8 @@ function FormField({
   focused = false,
   hint,
   reason,
-  layout = 'ledger',
+  layout = 'stack',
+  longNote = false,
   onChange,
   trailing,
   ...input
@@ -67,7 +101,7 @@ function FormField({
     readonly trailing?: ReactNode
   }) {
   const id = useId()
-  const hintId = hint ? `${id}-hint` : undefined
+  const hintId = hint && (layout === 'column' || !reason) ? `${id}-hint` : undefined
   const reasonId = reason ? `${id}-reason` : undefined
   const field = (
     <TextField
@@ -80,20 +114,16 @@ function FormField({
       onChange={(event) => onChange(event.target.value)}
     />
   )
-  const notes = (
-    <>
-      {reason ? (
-        <p className="x-gate-reason" id={reasonId}>
-          {reason}
-        </p>
-      ) : null}
-      {hint ? (
-        <p className="x-gate-reason x-grey" id={hintId}>
-          {hint}
-        </p>
-      ) : null}
-    </>
-  )
+  const reasonLine = reason ? (
+    <p className={layout === 'column' ? 'x-gate-reason' : undefined} id={reasonId}>
+      {reason}
+    </p>
+  ) : null
+  const hintLine = hint ? (
+    <p className={layout === 'column' ? 'x-gate-reason x-grey' : 'x-grey'} id={hintId}>
+      {hint}
+    </p>
+  ) : null
   if (layout === 'column') {
     return (
       <>
@@ -104,36 +134,35 @@ function FormField({
           {field}
           {trailing}
         </div>
-        {notes}
+        {reasonLine}
+        {hintLine}
       </>
     )
   }
   return (
-    <LedgerRow label={<label htmlFor={id}>{label}</label>}>
-      <span className="x-gate-control">
+    <Labelled label={label} htmlFor={id} note={reasonLine ?? hintLine} longNote={longNote}>
+      <span className="x-control">
         {field}
         {trailing}
       </span>
-      {notes}
-    </LedgerRow>
+    </Labelled>
   )
 }
 
 function Reveal({
   label,
+  layout = 'stack',
   revealed,
   onToggle,
 }: {
   readonly label: string
+  readonly layout?: FormLayout | undefined
   readonly revealed: boolean
   onToggle(): void
 }) {
   return (
-    <Action tone="grey" onClick={onToggle}>
-      <span className="x-reveal">
-        <span aria-hidden={revealed || undefined}>Show</span>
-        <span aria-hidden={!revealed || undefined}>Hide</span>
-      </span>
+    <Action look={layout === 'column' ? 'word' : 'underlined'} tone="grey" onClick={onToggle}>
+      <EitherLabel first="Show" second="Hide" showSecond={revealed} />
       <span className="visually-hidden"> {label.toLowerCase()}</span>
     </Action>
   )
@@ -145,7 +174,14 @@ export function PasswordField(props: FormFieldProps & { readonly autoComplete: s
     <FormField
       {...props}
       type={revealed ? 'text' : 'password'}
-      trailing={<Reveal label={props.label} revealed={revealed} onToggle={() => setRevealed((shown) => !shown)} />}
+      trailing={
+        <Reveal
+          label={props.label}
+          layout={props.layout}
+          revealed={revealed}
+          onToggle={() => setRevealed((shown) => !shown)}
+        />
+      }
     />
   )
 }
@@ -167,34 +203,38 @@ export function KeyField(props: FormFieldProps) {
       {...(revealed ? {} : { className: 'x-masked' })}
       autoComplete="off"
       autoCapitalize="none"
-      trailing={<Reveal label={props.label} revealed={revealed} onToggle={() => setRevealed((shown) => !shown)} />}
+      longNote
+      trailing={
+        <Reveal
+          label={props.label}
+          layout={props.layout}
+          revealed={revealed}
+          onToggle={() => setRevealed((shown) => !shown)}
+        />
+      }
     />
   )
 }
 
 export function CodeField(props: FormFieldProps) {
-  return <FormField {...props} type="text" autoComplete="off" autoCapitalize="none" />
+  return <FormField {...props} type="text" autoComplete="off" autoCapitalize="none" longNote />
 }
 
 export function SubmitRow({
   busy,
   note,
-  layout = 'ledger',
   children,
 }: {
   readonly busy: boolean
   readonly note: string
-  readonly layout?: FormLayout
   readonly children: string
 }) {
-  const submit = (
-    <>
+  return (
+    <div className="x-column-submit">
       <Action type="submit" busy={busy}>
         {children}
       </Action>
       <p role="status">{note}</p>
-    </>
+    </div>
   )
-  if (layout === 'column') return <div className="x-column-submit">{submit}</div>
-  return <LedgerRow label="">{submit}</LedgerRow>
 }
