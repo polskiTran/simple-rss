@@ -12,6 +12,7 @@ import { UpstreamFixtures } from '../../support/upstream-fixtures.js'
 import {
   articlePage,
   askedAbout,
+  GISTS_AT_ONCE,
   HOUR_MS,
   itemUrl,
   LONG_TEXT,
@@ -50,7 +51,7 @@ describe('a pass', () => {
     expect(storedGists(service)).toHaveLength(5)
   })
 
-  it('asks about two at once, never three', async () => {
+  it('asks about as many at once as Retrieval lets it, and no more', async () => {
     const { service, openRouter, subscribe } = await startStories()
     const releases: (() => void)[] = []
     openRouter.answers(() => {
@@ -58,21 +59,20 @@ describe('a pass', () => {
       releases.push(resolve)
       return { ...gistAnswer('Argues.'), heldUntil: promise }
     })
-    await subscribe('journal', items(4))
+    await subscribe('journal', items(GISTS_AT_ONCE + 2))
 
     const pass = service.wakeStories()
-    await expect.poll(() => releases.length).toBe(2)
+    await expect.poll(() => releases.length).toBe(GISTS_AT_ONCE)
     await new Promise((resolve) => setTimeout(resolve, 100))
-    expect(releases).toHaveLength(2)
+    expect(releases).toHaveLength(GISTS_AT_ONCE)
 
     releases[0]?.()
-    await expect.poll(() => releases.length).toBe(3)
+    await expect.poll(() => releases.length).toBe(GISTS_AT_ONCE + 1)
     releases[1]?.()
-    releases[2]?.()
-    await expect.poll(() => releases.length).toBe(4)
-    releases[3]?.()
+    await expect.poll(() => releases.length).toBe(GISTS_AT_ONCE + 2)
+    for (const release of releases) release()
     await pass
-    expect(storedGists(service)).toHaveLength(4)
+    expect(storedGists(service)).toHaveLength(GISTS_AT_ONCE + 2)
   })
 
   it('never overlaps another', async () => {
@@ -105,18 +105,19 @@ describe('a pass', () => {
 
   it('goes on when a Feed Item disappears under it', async () => {
     const { service, openRouter, subscribe } = await startStories()
+    const last = `Item ${GISTS_AT_ONCE + 1}`
     openRouter.answers((asked) => {
       if (askedAbout(asked) === 'Item 0') {
-        service.database.$client.exec(`DELETE FROM feed_items WHERE title IN ('Item 0', 'Item 2')`)
+        service.database.$client.exec(`DELETE FROM feed_items WHERE title IN ('Item 0', '${last}')`)
       }
       return gistAnswer('Argues.')
     })
-    await subscribe('journal', items(4))
+    await subscribe('journal', items(GISTS_AT_ONCE + 2))
 
     await service.wakeStories()
 
-    expect(storedGists(service).map(({ title }) => title)).toEqual(['Item 1', 'Item 3'])
-    expect(openRouter.asked.map(askedAbout)).not.toContain('Item 2')
+    expect(storedGists(service)).toHaveLength(GISTS_AT_ONCE)
+    expect(openRouter.asked.map(askedAbout)).not.toContain(last)
     expect(service.logs.filter(({ level }) => level === 'error')).toEqual([])
   })
 
@@ -126,11 +127,11 @@ describe('a pass', () => {
       service.database.$client.exec('DELETE FROM subscriptions')
       return gistAnswer('Argues.')
     })
-    await subscribe('journal', items(5))
+    await subscribe('journal', items(GISTS_AT_ONCE + 3))
 
     await service.wakeStories()
 
-    expect(openRouter.asked.length).toBeLessThanOrEqual(2)
+    expect(openRouter.asked.length).toBeLessThanOrEqual(GISTS_AT_ONCE)
   })
 
   it('logs one Feed Item’s unexpected error and goes on', async () => {
@@ -154,16 +155,16 @@ describe('the key during a pass', () => {
     const { service, openRouter, user, subscribe } = await startStories()
     const held = Promise.withResolvers<void>()
     openRouter.answers({ ...gistAnswer('Argues.'), heldUntil: held.promise })
-    await subscribe('journal', items(5))
+    await subscribe('journal', items(GISTS_AT_ONCE + 3))
 
     const pass = service.wakeStories()
-    await expect.poll(() => openRouter.asked.length).toBe(2)
+    await expect.poll(() => openRouter.asked.length).toBe(GISTS_AT_ONCE)
     await user.delete(MODEL_ACCESS_PATH)
     held.resolve()
     await pass
 
-    expect(openRouter.asked).toHaveLength(2)
-    expect(storedGists(service)).toHaveLength(2)
+    expect(openRouter.asked).toHaveLength(GISTS_AT_ONCE)
+    expect(storedGists(service)).toHaveLength(GISTS_AT_ONCE)
   })
 
   it('fetches no page once removed', async () => {
@@ -171,10 +172,10 @@ describe('the key during a pass', () => {
     const held = Promise.withResolvers<void>()
     openRouter.answers({ ...gistAnswer('Argues.'), heldUntil: held.promise })
     service.upstream.stub(itemUrl('thin'), articlePage(LONG_TEXT))
-    await subscribe('journal', [...items(2), thin('thin', 5)])
+    await subscribe('journal', [...items(GISTS_AT_ONCE), thin('thin', 30)])
 
     const pass = service.wakeStories()
-    await expect.poll(() => openRouter.asked.length).toBe(2)
+    await expect.poll(() => openRouter.asked.length).toBe(GISTS_AT_ONCE)
     await user.delete(MODEL_ACCESS_PATH)
     held.resolve()
     await pass
@@ -206,15 +207,15 @@ describe('the key during a pass', () => {
       keys.push(key)
       return { ...gistAnswer('Argues.'), heldUntil: held.promise }
     })
-    await subscribe('journal', items(4))
+    await subscribe('journal', items(GISTS_AT_ONCE + 2))
 
     const pass = service.wakeStories()
-    await expect.poll(() => keys.length).toBe(2)
+    await expect.poll(() => keys.length).toBe(GISTS_AT_ONCE)
     await saveKey(OTHER_KEY)
     held.resolve()
     await pass
 
-    expect(keys).toEqual([STORIES_KEY, STORIES_KEY, OTHER_KEY, OTHER_KEY])
+    expect(keys).toEqual([...Array<string>(GISTS_AT_ONCE).fill(STORIES_KEY), OTHER_KEY, OTHER_KEY])
   })
 })
 
@@ -235,11 +236,11 @@ describe('an account failure', () => {
     openRouter.answers((asked) =>
       askedAbout(asked) === 'Item 0' ? answer : { ...gistAnswer('Argues.'), heldUntil: second.promise },
     )
-    await subscribe('journal', items(5))
+    await subscribe('journal', items(GISTS_AT_ONCE + 3))
 
     await service.wakeStories()
 
-    expect(openRouter.asked.length).toBeLessThanOrEqual(2)
+    expect(openRouter.asked.length).toBeLessThanOrEqual(GISTS_AT_ONCE)
     expect(storedGists(service)).toEqual([])
     expect(service.logs.filter(({ message }) => message === 'stories.account_failed')).toMatchObject([{ failure }])
 
@@ -251,7 +252,7 @@ describe('an account failure', () => {
 
     service.clock.advance(1)
     await service.wakeStories()
-    expect(storedGists(service)).toHaveLength(5)
+    expect(storedGists(service)).toHaveLength(GISTS_AT_ONCE + 3)
   })
 
   it('is forgotten once a key is saved', async () => {
@@ -275,17 +276,17 @@ describe('an account failure', () => {
       .answers((_, key) =>
         key === OTHER_KEY ? gistAnswer('Argues.') : { ...openRouterError(401, 'No'), heldUntil: held.promise },
       )
-    await subscribe('journal', items(4))
+    await subscribe('journal', items(GISTS_AT_ONCE + 2))
 
     const pass = service.wakeStories()
-    await expect.poll(() => openRouter.asked.length).toBe(2)
+    await expect.poll(() => openRouter.asked.length).toBe(GISTS_AT_ONCE)
     await saveKey(OTHER_KEY)
     held.resolve()
     await pass
     expect(storedGists(service)).toHaveLength(2)
 
     await service.wakeStories()
-    expect(storedGists(service)).toHaveLength(4)
+    expect(storedGists(service)).toHaveLength(GISTS_AT_ONCE + 2)
   })
 })
 
@@ -390,13 +391,13 @@ describe('stopping the service', () => {
   it('cancels the requests in flight, records nothing for them, and starts no more', async () => {
     const { service, openRouter, subscribe } = await startStories()
     openRouter.answers({ ...gistAnswer('Argues.'), heldUntil: never })
-    await subscribe('journal', items(4))
+    await subscribe('journal', items(GISTS_AT_ONCE + 2))
     const pass = service.wakeStories()
-    await expect.poll(() => openRouter.asked.length).toBe(2)
+    await expect.poll(() => openRouter.asked.length).toBe(GISTS_AT_ONCE)
 
     await stopsPromptly(service.stop, pass)
 
-    expect(openRouter.asked).toHaveLength(2)
+    expect(openRouter.asked).toHaveLength(GISTS_AT_ONCE)
     expect(service.logs.map(({ message }) => message)).not.toContain('server.stop_forced')
     await service.restart()
     expect(storedGists(service)).toEqual([])

@@ -2,6 +2,8 @@ import { eq, inArray } from 'drizzle-orm'
 import { z } from 'zod'
 import type { AccountFailure } from '../../shared/api.js'
 import type { Clock } from '../clock.js'
+import type { Logger } from '../logger.js'
+import { elapsedMs } from '../monotonic.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
 import { feedItems, feeds, gists, subscriptions } from '../persistence/schema.js'
 import type { Retrieval } from '../upstream/retrieval.js'
@@ -16,6 +18,8 @@ const RETRY_AFTER_MS = 60 * 60 * 1_000
 const LONGEST_GIST_CHARACTERS = 300
 
 const MAX_TOKENS = 1_000
+
+const FLEX_DEADLINE_MS = 30_000
 
 const SOURCE_LABELS = {
   'feed-content': "the Feed's own content",
@@ -40,12 +44,15 @@ export type GistAttempt =
 
 const UNRECORDED = { kind: 'unrecorded', answered: false } as const satisfies GistAttempt
 
+type GistAnswer = ModelAnswer<z.infer<typeof gistAnswerSchema>>
+
 export interface GistsOptions {
   readonly db: DrizzleDatabase
   readonly clock: Clock
   readonly retrieval: Retrieval
   readonly modelAccess: Pick<ModelAccessService, 'held'>
   readonly materials: GistMaterials
+  readonly logger: Logger
 }
 
 export class Gists {
@@ -54,6 +61,7 @@ export class Gists {
   readonly #retrieval: Retrieval
   readonly #modelAccess: Pick<ModelAccessService, 'held'>
   readonly #materials: GistMaterials
+  readonly #logger: Logger
 
   constructor(options: GistsOptions) {
     this.#db = options.db
@@ -61,6 +69,7 @@ export class Gists {
     this.#retrieval = options.retrieval
     this.#modelAccess = options.modelAccess
     this.#materials = options.materials
+    this.#logger = options.logger.child({ component: 'stories' })
   }
 
   dueFeedItemIds(): number[] {
@@ -91,27 +100,43 @@ export class Gists {
       return { kind: this.#record(feedItemId, attemptedAt, { outcome: 'none' }), answered: false }
     }
 
-    const access = this.#modelAccess.held()
-    if (!access) return UNRECORDED
-    const answer = await askModel(this.#retrieval, {
-      key: access.key,
-      model: access.model,
-      effort: access.gistEffort,
-      system: GIST_PROMPT,
-      user: `Title: ${title}\nFeed: ${item.feedTitle}\nMaterial (${SOURCE_LABELS[material.source]}):\n${material.text}`,
-      maxTokens: MAX_TOKENS,
-      serviceTier: 'flex',
-      answerName: 'gist',
-      answerJsonSchema: GIST_JSON_SCHEMA,
-      answerSchema: gistAnswerSchema,
-      signal,
-    })
+    const user = `Title: ${title}\nFeed: ${item.feedTitle}\nMaterial (${SOURCE_LABELS[material.source]}):\n${material.text}`
+    const flexAnswer = await this.#ask(feedItemId, user, 'flex', signal)
+    const answer = flexAnswer.kind === 'no-answer' ? await this.#ask(feedItemId, user, 'standard', signal) : flexAnswer
     if (answer.kind === 'withdrawn') return UNRECORDED
     if (answer.kind === 'account-failure') return answer
     return {
       kind: this.#record(feedItemId, attemptedAt, recordOf(answer)),
       answered: answer.kind !== 'no-answer',
     }
+  }
+
+  async #ask(feedItemId: number, user: string, tier: 'flex' | 'standard', signal: AbortSignal): Promise<GistAnswer> {
+    const access = this.#modelAccess.held()
+    if (!access) return { kind: 'withdrawn' }
+    const startedAt = performance.now()
+    const answer = await askModel(this.#retrieval, {
+      key: access.key,
+      model: access.model,
+      effort: access.gistEffort,
+      system: GIST_PROMPT,
+      user,
+      maxTokens: MAX_TOKENS,
+      ...(tier === 'flex' ? { serviceTier: tier, deadlineMs: FLEX_DEADLINE_MS } : {}),
+      answerName: 'gist',
+      answerJsonSchema: GIST_JSON_SCHEMA,
+      answerSchema: gistAnswerSchema,
+      signal,
+    })
+    this.#logger.info('stories.gist_asked', {
+      feedItemId,
+      tier,
+      outcome: answer.kind,
+      ...(answer.kind === 'no-answer' ? { cause: answer.cause, status: answer.status } : {}),
+      ...(answer.kind === 'account-failure' ? { failure: answer.failure } : {}),
+      durationMs: elapsedMs(startedAt),
+    })
+    return answer
   }
 
   #subscribedFeedItem(feedItemId: number) {

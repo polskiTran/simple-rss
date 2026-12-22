@@ -46,13 +46,15 @@ The keep-alive agents set no `maxSockets`: a Node agent queues requests over its
 
 Each profile carries two deadlines. `timeoutMs` starts before the retrieval queues for capacity and covers queueing, resolution, connection, sending any body, and every redirect hop up to the final response's headers. `bodyTimeoutMs` starts at those headers and covers the body to its last decoded byte. One timer for both would make a Feed that is slow to send a large body report itself as a Feed that never answered.
 
-Every operation but `model` has ten seconds to answer. The body then has sixty seconds for `feed` and `discovery`, thirty for `reader`, `gist` and `image`, and ten for `model-check`. `model` has 120 seconds for each, because a model can take over a minute to answer and OpenRouter can send its headers before the model has finished.
+Every operation but `model` has ten seconds to answer. The body then has sixty seconds for `feed` and `discovery`, thirty for `reader`, `gist` and `image`, and ten for `model-check`. `model` has 120 seconds for each, because a model can take over a minute to answer and OpenRouter can send its headers before the model has finished. A caller may give up sooner by cancelling, as a Gist's flex request does (ADR 0041).
 
 The deadlines fail as `timeout` and `body_timeout`, which the User is told apart and which Feed Availability stores as one `timeout` category. The body deadline is armed on the body stream itself, so it fires whether or not anyone is reading: a caller that never reads or cancels a body cannot hold its capacity slot past the deadline. A deadline that passes mid-body errors the stream rather than closing it, so a truncated body never passes for a whole one.
 
 ## Capacity
 
-Resource limits apply to the process as a whole, not merely to one publisher: DNS work, queued and active retrievals, decoded bytes, and open or idle sockets are bounded globally, with smaller operation budgets preventing one kind of work from starving another. Nine retrievals run at once across all operations. Background work holds at most three of those slots, two for `model` requests that can each take minutes and one for a `gist` page, which leaves six for Feeds, the Reader, and images.
+Resource limits apply to the process as a whole, not merely to one publisher: DNS work, queued and active retrievals, decoded bytes, and open or idle sockets are bounded globally, with smaller operation budgets preventing one kind of work from starving another. Fifteen retrievals run at once across all operations. Background work holds at most nine of those slots, eight for `model` requests that can each take minutes and one for a `gist` page, which leaves six for Feeds, the Reader, and images. The shared limit is computed from the two background limits, and the Stories loop runs as many workers as the `model` limit allows. A worker over that limit would be refused as `busy`, which records nothing, and a sort could then run without most Gists.
+
+Eight comes from timing a first pass over the same 241 entries, Gists and sort together, before flex requests had a deadline of their own. It took 1,009 seconds with two `model` requests at once, 293 and 299 with eight, and 199 and 229 with sixteen. Sixteen was rejected: it doubles the open requests to save about 80 seconds on a pass that is only this long the first time or after a pause. One `gist` page at a time is enough, because 133 pages took 50 seconds in all.
 
 ## Answers
 

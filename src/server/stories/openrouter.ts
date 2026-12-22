@@ -2,7 +2,7 @@ import { z } from 'zod'
 import type { AccountFailure } from '../../shared/api.js'
 import type { JsonValue } from '../../shared/json.js'
 import { REASONING_EFFORTS, type ReasoningEffort } from '../persistence/schema.js'
-import { neverReachedPublisher, type Retrieval } from '../upstream/retrieval.js'
+import { neverReachedPublisher, type Retrieval, type RetrievalFailureCode } from '../upstream/retrieval.js'
 
 const API = 'https://openrouter.ai/api/v1'
 
@@ -114,25 +114,34 @@ export interface ModelQuestion<T> {
   readonly user: string
   readonly maxTokens: number
   readonly serviceTier?: 'flex'
+  readonly deadlineMs?: number
   readonly answerName: string
   readonly answerJsonSchema: JsonValue
   readonly answerSchema: z.ZodType<T, z.ZodTypeDef, unknown>
   readonly signal: AbortSignal
 }
 
+export interface Unanswered {
+  readonly kind: 'no-answer'
+  readonly cause: RetrievalFailureCode | 'error_answer' | 'unreadable_answer'
+  readonly status: number | undefined
+}
+
 export type ModelAnswer<T> =
   | { readonly kind: 'answered'; readonly value: T }
   | { readonly kind: 'unusable' }
-  | { readonly kind: 'no-answer' }
+  | Unanswered
   | { readonly kind: 'account-failure'; readonly failure: AccountFailure }
   | { readonly kind: 'withdrawn' }
 
 export async function askModel<T>(retrieval: Retrieval, question: ModelQuestion<T>): Promise<ModelAnswer<T>> {
+  const deadline = new AbortController()
+  const timer = question.deadlineMs === undefined ? undefined : setTimeout(() => deadline.abort(), question.deadlineMs)
   const answer = await retrieval.retrieveBytes({
     operation: 'model',
     url: `${API}/chat/completions`,
     key: question.key,
-    signal: question.signal,
+    signal: AbortSignal.any([question.signal, deadline.signal]),
     body: {
       model: question.model,
       messages: [
@@ -149,24 +158,26 @@ export async function askModel<T>(retrieval: Retrieval, question: ModelQuestion<
       provider: { require_parameters: true, data_collection: 'deny' },
     },
   })
-  if (!answer.ok) return neverReachedPublisher(answer) ? { kind: 'withdrawn' } : unanswered(answer.status)
+  clearTimeout(timer)
+  if (!answer.ok && deadline.signal.aborted && !question.signal.aborted) return unanswered('timeout', undefined)
+  if (!answer.ok) return neverReachedPublisher(answer) ? { kind: 'withdrawn' } : unanswered(answer.code, answer.status)
 
   const body = parsedJson(new TextDecoder().decode(answer.bytes))
   const failure = errorAnswerSchema.safeParse(body)
-  if (failure.success) return unanswered(failure.data.error.code)
+  if (failure.success) return unanswered('error_answer', failure.data.error.code)
   const completion = completionSchema.safeParse(body)
-  if (!completion.success) return unanswered(undefined)
+  if (!completion.success) return unanswered('unreadable_answer', undefined)
 
   const [choice] = completion.data.choices
-  if (choice.finish_reason === 'error' || choice.error) return unanswered(choice.error?.code)
+  if (choice.finish_reason === 'error' || choice.error) return unanswered('error_answer', choice.error?.code)
   if (CUT_SHORT.has(choice.finish_reason) || !choice.message) return { kind: 'unusable' }
   const value = question.answerSchema.safeParse(parsedJson(choice.message.content))
   return value.success ? { kind: 'answered', value: value.data } : { kind: 'unusable' }
 }
 
-function unanswered(code: number | undefined): ModelAnswer<never> {
-  const failure = ACCOUNT_FAILURE_CODES.get(code)
-  return failure === undefined ? { kind: 'no-answer' } : { kind: 'account-failure', failure }
+function unanswered(cause: Unanswered['cause'], status: number | undefined): ModelAnswer<never> {
+  const failure = ACCOUNT_FAILURE_CODES.get(status)
+  return failure === undefined ? { kind: 'no-answer', cause, status } : { kind: 'account-failure', failure }
 }
 
 const chargeSchema = z.object({

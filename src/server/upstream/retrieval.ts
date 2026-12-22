@@ -15,8 +15,6 @@ import { createNetworkHttpClient } from './network-client.js'
 
 const MAX_REDIRECTS = 5
 
-const DEFAULT_CAPACITY: RetrievalCapacity = { maxConcurrent: 9, maxQueued: 32 }
-
 const OPENROUTER_ORIGIN = 'https://openrouter.ai'
 
 export type RetrievalOperation = RetrievalRequest['operation']
@@ -90,7 +88,7 @@ export const RETRIEVAL_PROFILES = {
     ...OPENROUTER_LIMITS,
     timeoutMs: 120_000,
     bodyTimeoutMs: 120_000,
-    capacity: { maxConcurrent: 2, maxQueued: 2 },
+    capacity: { maxConcurrent: 8, maxQueued: 2 },
   },
   'model-check': {
     ...OPENROUTER_LIMITS,
@@ -99,6 +97,16 @@ export const RETRIEVAL_PROFILES = {
     capacity: { maxConcurrent: 1, maxQueued: 1 },
   },
 } satisfies Readonly<Record<RetrievalOperation, RetrievalProfile>>
+
+const KEPT_FROM_BACKGROUND_WORK = 6
+
+const DEFAULT_CAPACITY: RetrievalCapacity = {
+  maxConcurrent:
+    KEPT_FROM_BACKGROUND_WORK +
+    RETRIEVAL_PROFILES.model.capacity.maxConcurrent +
+    RETRIEVAL_PROFILES.gist.capacity.maxConcurrent,
+  maxQueued: 32,
+}
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
