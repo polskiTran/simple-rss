@@ -4,6 +4,7 @@ import {
   LIBRARY_PAGE_SIZE,
   librarySchema,
   MAX_FEED_TITLE_LENGTH,
+  modelAccessSchema,
   SEARCH_SUBSCRIPTION_LIMIT,
   searchResultsSchema,
 } from '../../src/shared/api.js'
@@ -46,6 +47,15 @@ describe('the dev worst-case mock', () => {
       expect('results' in answered ? answered.results : answered.subscriptions).not.toHaveLength(0)
     },
   )
+
+  it.each([
+    ['empty', 'unconfigured'],
+    ['worst', 'configured'],
+  ])('answers the OpenRouter key and model for %s as %s', async (dataset, kind) => {
+    const access = modelAccessSchema.parse(await mocked(dataset, '/api/settings/model-access'))
+
+    expect(access.kind).toBe(kind)
+  })
 
   it('fills the Jump-to Group from its own Feeds, up to the shared limit', async () => {
     const answered = searchResultsSchema.parse(await mocked('huge', '/api/search?q=hi'))

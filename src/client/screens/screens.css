@@ -884,15 +884,6 @@
   row-gap: var(--x-quarter);
 }
 
-.x-feed-confirm {
-  margin-top: var(--x-half);
-  margin-inline: calc(-1 * var(--x-bleed));
-  padding: var(--x-half) var(--x-bleed);
-  background: var(--x-tone);
-  display: grid;
-  row-gap: var(--x-half);
-}
-
 .x .x-search-query {
   display: inline;
 }

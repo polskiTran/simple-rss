@@ -16,6 +16,17 @@ export const installationSettings = sqliteTable('installation_settings', {
   updatedAt: text('updated_at').notNull(),
 })
 
+export const REASONING_EFFORTS = ['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'] as const
+export type ReasoningEffort = (typeof REASONING_EFFORTS)[number]
+
+export const modelAccess = sqliteTable('model_access', {
+  id: integer('id').primaryKey(),
+  key: text('key').notNull(),
+  model: text('model').notNull(),
+  gistEffort: text('gist_effort', { enum: REASONING_EFFORTS }),
+  sortingEffort: text('sorting_effort', { enum: REASONING_EFFORTS }),
+})
+
 export const userAuth = sqliteTable('user_auth', {
   id: integer('id').primaryKey(),
   passwordHash: text('password_hash').notNull(),

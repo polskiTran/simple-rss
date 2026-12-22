@@ -20,6 +20,7 @@ import { ReaderItems } from './reader/reader-items.js'
 import { ReaderService } from './reader/reader-service.js'
 import { RetentionService, type RetentionLimits } from './retention/retention-service.js'
 import { SearchService } from './search/search-service.js'
+import { ModelAccessService } from './stories/model-access.js'
 import { FeedPoll } from './subscriptions/feed-poll.js'
 import { FeedPreview } from './subscriptions/feed-preview.js'
 import { FeedRefresh } from './subscriptions/feed-refresh.js'
@@ -155,6 +156,7 @@ function compose(
       db,
       authentication,
       settings,
+      modelAccess: new ModelAccessService({ db, retrieval }),
       subscriptions,
       poll,
       preview,

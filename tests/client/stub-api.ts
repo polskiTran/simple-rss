@@ -13,6 +13,7 @@ import type {
   InstallationPreferences,
   librarySchema,
   LibraryMembership,
+  ModelAccess,
   OpmlImportReport,
   PollingSchedule,
   ReaderArticle,
@@ -34,6 +35,9 @@ interface Answers {
   'GET /api/meta': ServiceMeta
   'GET /api/settings': InstallationPreferences
   'PUT /api/settings/timezone': InstallationPreferences
+  'GET /api/settings/model-access': ModelAccess
+  'PUT /api/settings/model-access': ModelAccess
+  'DELETE /api/settings/model-access': ModelAccess
   'GET /api/feeds': z.input<typeof subscriptionListSchema>
   'POST /api/subscriptions/preview': z.input<typeof feedPreviewResponseSchema>
   'POST /api/subscriptions': z.input<typeof createSubscriptionResponseSchema>
@@ -86,6 +90,7 @@ export class StubbedApi {
     this.on('GET /api/digest/days', { body: { today: '2026-08-08', days: [], subscriptions: 1 } })
     this.on('GET /api/library', { body: library({ total: 0, items: [] }) })
     this.on('GET /api/settings', { body: { timezone: 'UTC' } })
+    this.on('GET /api/settings/model-access', { body: { kind: 'unconfigured' } })
   }
 
   on<R extends RouteKey>(route: R, reply: Route<Answers[R]>): this {

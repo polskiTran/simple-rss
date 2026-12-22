@@ -16,6 +16,7 @@ import type { InstallationSettingsStore } from './persistence/installation-setti
 import type { ReaderItems } from './reader/reader-items.js'
 import type { ReaderService } from './reader/reader-service.js'
 import type { SearchService } from './search/search-service.js'
+import type { ModelAccessService } from './stories/model-access.js'
 import type { FeedPoll } from './subscriptions/feed-poll.js'
 import type { FeedPreview } from './subscriptions/feed-preview.js'
 import type { FeedRefresh } from './subscriptions/feed-refresh.js'
@@ -39,6 +40,7 @@ export interface Services {
   readonly db: DrizzleDatabase
   readonly authentication: Authentication
   readonly settings: InstallationSettingsStore
+  readonly modelAccess: ModelAccessService
   readonly subscriptions: SubscriptionService
   readonly poll: FeedPoll
   readonly preview: FeedPreview
@@ -99,7 +101,10 @@ export function createApp(deps: AppDependencies): Hono {
       }),
     )
 
-    app.route('/api', settingsRoutes({ settings: services.settings, clock: deps.clock }))
+    app.route(
+      '/api',
+      settingsRoutes({ settings: services.settings, modelAccess: services.modelAccess, clock: deps.clock }),
+    )
 
     app.route('/api', exportRoutes({ db: services.db, settings: services.settings, clock: deps.clock }))
 

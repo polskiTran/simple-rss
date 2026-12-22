@@ -467,6 +467,19 @@ export const migrations: readonly Migration[] = [
         WHERE summary_repeats_feed_content IS NULL;
     `,
   },
+  {
+    version: 23,
+    name: 'model-access',
+    sql: `
+      CREATE TABLE model_access (
+        id             INTEGER PRIMARY KEY CHECK (id = 1),
+        key            TEXT NOT NULL,
+        model          TEXT NOT NULL,
+        gist_effort    TEXT,
+        sorting_effort TEXT
+      );
+    `,
+  },
 ]
 
 const MIGRATION_TABLE = `

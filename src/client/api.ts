@@ -12,6 +12,7 @@ import {
   installationPreferencesSchema,
   libraryMembershipSchema,
   librarySchema,
+  modelAccessSchema,
   opmlImportReportSchema,
   pollingScheduleSchema,
   readingSourcePreferenceSchema,
@@ -40,6 +41,7 @@ import {
   type Library,
   type LibraryOrder,
   type LibraryMembership,
+  type ModelAccess,
   type OpmlImportReport,
   type PasswordChangeRequest,
   type PollingIntervalMinutes,
@@ -49,6 +51,7 @@ import {
   type ReaderArticle,
   type ReaderItem,
   type RefreshFeedResponse,
+  type SaveModelAccessRequest,
   type SearchResults,
   type SearchScope,
   type SearchSort,
@@ -319,6 +322,25 @@ export function updateInstallationTimezone(timezone: string): Promise<Installati
     { timezone } satisfies UpdateTimezoneRequest,
     installationPreferencesSchema,
   )
+}
+
+const MODEL_ACCESS_PATH = '/api/settings/model-access'
+
+export function fetchModelAccess(signal?: AbortSignal): Promise<ModelAccess> {
+  return getJson(MODEL_ACCESS_PATH, modelAccessSchema, { signal })
+}
+
+export function saveModelAccess(model: string, key?: string): Promise<ModelAccess> {
+  return sendJson(
+    'PUT',
+    MODEL_ACCESS_PATH,
+    { model, ...(key === undefined ? {} : { key }) } satisfies SaveModelAccessRequest,
+    modelAccessSchema,
+  )
+}
+
+export function removeModelAccess(): Promise<ModelAccess> {
+  return sendJson('DELETE', MODEL_ACCESS_PATH, undefined, modelAccessSchema)
 }
 
 export function fetchServiceMeta(signal?: AbortSignal): Promise<ServiceMeta> {

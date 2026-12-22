@@ -1,5 +1,13 @@
 import type { Page } from '@playwright/test'
-import { claim, expect, expectNoHorizontalOverflow, goTo, test, type Installation } from './installation.js'
+import {
+  claim,
+  expect,
+  expectNoHorizontalOverflow,
+  goTo,
+  OPENROUTER_KEY,
+  test,
+  type Installation,
+} from './installation.js'
 
 async function expectTimezoneInsideThePage(page: Page, installation: Installation): Promise<void> {
   await claim(page, installation.url)
@@ -30,6 +38,37 @@ test.describe('Settings on the narrowest phone', () => {
 
   test('a long timezone stays inside the page', async ({ page, installation }) => {
     await expectTimezoneInsideThePage(page, installation)
+  })
+})
+
+test.describe('the OpenRouter key and model', () => {
+  test('keeps a refusal clear of its field, then saves a masked key that a reload shows only the end of', async ({
+    page,
+    installation,
+  }) => {
+    await claim(page, installation.url)
+    await goTo(page, 'Settings')
+    await page.getByRole('button', { name: 'Add a key' }).click()
+    const key = page.getByLabel('Key', { exact: true })
+    await expect(key).toBeFocused()
+
+    await key.fill('sk-or-v1-revoked')
+    await expect(key).toHaveCSS('-webkit-text-security', 'disc')
+    await page.getByRole('button', { name: 'Check and save' }).click()
+    const reason = page.getByText('OpenRouter refused the key.')
+    await expect(reason).toBeVisible()
+    await expect(key).toHaveValue('sk-or-v1-revoked')
+    const field = await key.boundingBox()
+    const line = await reason.boundingBox()
+    if (!field || !line) throw new Error('the refused key or its reason is not drawn')
+    expect(line.y).toBeGreaterThanOrEqual(field.y + field.height)
+
+    await key.fill(OPENROUTER_KEY)
+    await page.getByRole('button', { name: 'Check and save' }).click()
+    await expect(page.getByText('Key ending 4f2a, google/gemini-helium')).toBeVisible()
+    await page.reload()
+    await expect(page.getByText('Key ending 4f2a, google/gemini-helium')).toBeVisible()
+    expect(await page.content()).not.toContain(OPENROUTER_KEY)
   })
 })
 

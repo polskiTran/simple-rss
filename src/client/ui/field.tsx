@@ -1,4 +1,4 @@
-import { type ComponentProps, type Ref, useId, useState } from 'react'
+import { type ComponentProps, type ReactNode, type Ref, useId, useState } from 'react'
 import { Action } from './action.js'
 import { LedgerRow } from './ledger.js'
 
@@ -42,55 +42,58 @@ export function SelectField({
 
 type FormLayout = 'ledger' | 'column'
 
-export function PasswordField({
-  label,
-  value,
-  autoComplete,
-  focused,
-  reason,
-  layout = 'ledger',
-  ref,
-  onChange,
-}: {
+interface FormFieldProps {
   readonly label: string
   readonly value: string
-  readonly autoComplete: string
-  readonly focused: boolean
+  readonly focused?: boolean
+  readonly hint?: string | undefined
   readonly reason: string | undefined
   readonly layout?: FormLayout
   readonly ref: Ref<HTMLInputElement>
   onChange(value: string): void
-}) {
+}
+
+function FormField({
+  label,
+  focused = false,
+  hint,
+  reason,
+  layout = 'ledger',
+  onChange,
+  trailing,
+  ...input
+}: FormFieldProps &
+  Pick<ComponentProps<typeof TextField>, 'type' | 'className' | 'autoComplete' | 'autoCapitalize'> & {
+    readonly trailing?: ReactNode
+  }) {
   const id = useId()
-  const [revealed, setRevealed] = useState(false)
-  const input = (
+  const hintId = hint ? `${id}-hint` : undefined
+  const reasonId = reason ? `${id}-reason` : undefined
+  const field = (
     <TextField
-      ref={ref}
+      {...input}
       id={id}
-      type={revealed ? 'text' : 'password'}
-      value={value}
-      autoComplete={autoComplete}
       spellCheck={false}
       autoFocus={focused}
       aria-invalid={reason ? true : undefined}
-      aria-describedby={reason ? `${id}-reason` : undefined}
+      aria-describedby={[reasonId, hintId].filter(Boolean).join(' ') || undefined}
       onChange={(event) => onChange(event.target.value)}
     />
   )
-  const reveal = (
-    <Action tone="grey" onClick={() => setRevealed((shown) => !shown)}>
-      <span className="x-reveal">
-        <span aria-hidden={revealed || undefined}>Show</span>
-        <span aria-hidden={!revealed || undefined}>Hide</span>
-      </span>
-      <span className="visually-hidden"> {label.toLowerCase()}</span>
-    </Action>
+  const notes = (
+    <>
+      {reason ? (
+        <p className="x-gate-reason" id={reasonId}>
+          {reason}
+        </p>
+      ) : null}
+      {hint ? (
+        <p className="x-gate-reason x-grey" id={hintId}>
+          {hint}
+        </p>
+      ) : null}
+    </>
   )
-  const why = reason ? (
-    <p className="x-gate-reason" id={`${id}-reason`}>
-      {reason}
-    </p>
-  ) : null
   if (layout === 'column') {
     return (
       <>
@@ -98,22 +101,79 @@ export function PasswordField({
           <label className="x-grey" htmlFor={id}>
             {label}
           </label>
-          {input}
-          {reveal}
+          {field}
+          {trailing}
         </div>
-        {why}
+        {notes}
       </>
     )
   }
   return (
     <LedgerRow label={<label htmlFor={id}>{label}</label>}>
       <span className="x-gate-control">
-        {input}
-        {reveal}
+        {field}
+        {trailing}
       </span>
-      {why}
+      {notes}
     </LedgerRow>
   )
+}
+
+function Reveal({
+  label,
+  revealed,
+  onToggle,
+}: {
+  readonly label: string
+  readonly revealed: boolean
+  onToggle(): void
+}) {
+  return (
+    <Action tone="grey" onClick={onToggle}>
+      <span className="x-reveal">
+        <span aria-hidden={revealed || undefined}>Show</span>
+        <span aria-hidden={!revealed || undefined}>Hide</span>
+      </span>
+      <span className="visually-hidden"> {label.toLowerCase()}</span>
+    </Action>
+  )
+}
+
+export function PasswordField(props: FormFieldProps & { readonly autoComplete: string }) {
+  const [revealed, setRevealed] = useState(false)
+  return (
+    <FormField
+      {...props}
+      type={revealed ? 'text' : 'password'}
+      trailing={<Reveal label={props.label} revealed={revealed} onToggle={() => setRevealed((shown) => !shown)} />}
+    />
+  )
+}
+
+const IGNORED_BY_PASSWORD_MANAGERS = {
+  'data-1p-ignore': 'true',
+  'data-bwignore': 'true',
+  'data-lpignore': 'true',
+  'data-form-type': 'other',
+}
+
+export function KeyField(props: FormFieldProps) {
+  const [revealed, setRevealed] = useState(false)
+  return (
+    <FormField
+      {...props}
+      {...IGNORED_BY_PASSWORD_MANAGERS}
+      type="text"
+      {...(revealed ? {} : { className: 'x-masked' })}
+      autoComplete="off"
+      autoCapitalize="none"
+      trailing={<Reveal label={props.label} revealed={revealed} onToggle={() => setRevealed((shown) => !shown)} />}
+    />
+  )
+}
+
+export function CodeField(props: FormFieldProps) {
+  return <FormField {...props} type="text" autoComplete="off" autoCapitalize="none" />
 }
 
 export function SubmitRow({

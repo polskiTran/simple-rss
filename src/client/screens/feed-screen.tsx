@@ -1,4 +1,4 @@
-import { useEffect, useId, useRef, useState, useTransition } from 'react'
+import { useEffect, useId, useState, useTransition } from 'react'
 import {
   CADENCE_STRIP_DAYS,
   type DateKey,
@@ -34,6 +34,7 @@ import {
   BackLink,
   CadenceGrid,
   cellChoice,
+  Confirmation,
   ExternalLink,
   InlineStatus,
   ItemRow,
@@ -81,10 +82,6 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [unsubscribing, startUnsubscribing] = useTransition()
-  const confirm = useRef<HTMLButtonElement>(null)
-  useEffect(() => {
-    if (confirming) confirm.current?.focus()
-  }, [confirming])
 
   useEffect(() => {
     if (wanted === undefined || pages.older === 'loading' || pages.older === 'failed') return
@@ -292,19 +289,14 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
 
         <div className="x-feed-group">
           {confirming ? (
-            <LedgerRow label="">
-              <div className="x-feed-confirm">
-                <p className="x-grey">Its Feed Items leave the Digest. Saved ones stay in the Library.</p>
-                <ActionRow>
-                  <Action ref={confirm} busy={unsubscribing} onClick={unsubscribe}>
-                    {unsubscribing ? 'Unsubscribing' : `Unsubscribe from ${detail.title}`}
-                  </Action>
-                  <Action tone="grey" disabled={unsubscribing} onClick={() => setConfirming(false)}>
-                    Cancel
-                  </Action>
-                </ActionRow>
-              </div>
-            </LedgerRow>
+            <Confirmation
+              consequence="Its Feed Items leave the Digest. Saved ones stay in the Library."
+              busy={unsubscribing}
+              onConfirm={unsubscribe}
+              onCancel={() => setConfirming(false)}
+            >
+              {unsubscribing ? 'Unsubscribing' : `Unsubscribe from ${detail.title}`}
+            </Confirmation>
           ) : null}
           <Notice aria-live="polite">{notice}</Notice>
         </div>

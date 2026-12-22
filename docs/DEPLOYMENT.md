@@ -305,8 +305,8 @@ Settings offers two downloads, both for the signed-in User only:
   and Polling Intervals, Feed metadata, retained Feed Items, Library
   membership, the installation timezone, and the export and schema versions.
   It never contains the password verifier, sessions, the setup secret,
-  retrieval caches, or any other operational state, so the file is safe to
-  keep anywhere the User keeps documents.
+  the OpenRouter key and model, retrieval caches, or any other operational
+  state, so the file is safe to keep anywhere the User keeps documents.
 
 Exports are portability, not disaster recovery — the JSON file preserves
 reading state, but restoring an installation wholesale is what backups are for.
@@ -330,6 +330,9 @@ complete, so a file at the destination is always a finished backup; the
 command refuses to overwrite an existing file and reports failures on stdout
 with a non-zero exit code. Copy the snapshot off the volume (e.g. download it
 through the platform shell) if it should survive the volume itself.
+
+A backup contains the OpenRouter key, if one is set, in plain text. Keep it
+where you would keep the key.
 
 ## Restoring
 

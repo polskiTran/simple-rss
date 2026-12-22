@@ -206,6 +206,10 @@
   }
 }
 
+.x-masked {
+  -webkit-text-security: disc;
+}
+
 .x-reveal {
   display: inline-grid;
 
@@ -218,9 +222,13 @@
   }
 }
 
-.x-gate-reason {
+.x .x-gate-reason {
   margin-top: var(--x-three-quarters);
   text-wrap: pretty;
+
+  & + & {
+    margin-top: 0;
+  }
 }
 
 .x-column-field {
@@ -258,6 +266,15 @@
   justify-items: start;
   row-gap: var(--x-half);
   margin-top: var(--x-unit);
+}
+
+.x-confirm {
+  margin-top: var(--x-half);
+  margin-inline: calc(-1 * var(--x-bleed));
+  padding: var(--x-half) var(--x-bleed);
+  background: var(--x-tone);
+  display: grid;
+  row-gap: var(--x-half);
 }
 
 .x-notice {

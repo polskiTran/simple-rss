@@ -73,6 +73,13 @@ export const apiErrorCodeSchema = z.enum([
   'image_unavailable',
   'image_busy',
   'image_rate_limited',
+  'invalid_model_key',
+  'invalid_model_id',
+  'model_key_required',
+  'model_key_refused',
+  'model_not_found',
+  'model_unsuitable',
+  'openrouter_no_answer',
 ])
 export type ApiErrorCode = z.infer<typeof apiErrorCodeSchema>
 
@@ -139,6 +146,36 @@ export const updateTimezoneRequestSchema = z.object({
   timezone: timezoneNameSchema,
 })
 export type UpdateTimezoneRequest = z.infer<typeof updateTimezoneRequestSchema>
+
+export const DEFAULT_MODEL = 'google/gemini-helium'
+
+const MAX_MODEL_KEY_LENGTH = 512
+
+export const modelKeySchema = z
+  .string()
+  .trim()
+  .max(MAX_MODEL_KEY_LENGTH)
+  .regex(/^[\x21-\x7e]+$/)
+
+const MAX_MODEL_ID_LENGTH = 200
+
+export const modelIdSchema = z
+  .string()
+  .trim()
+  .max(MAX_MODEL_ID_LENGTH)
+  .regex(/^~?[a-z\d][\w.-]*\/[a-z\d][\w.-]*(?::[a-z\d][\w.-]*)?$/i)
+
+export const modelAccessSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('unconfigured') }),
+  z.object({ kind: z.literal('configured'), keyEnding: z.string(), model: z.string() }),
+])
+export type ModelAccess = z.infer<typeof modelAccessSchema>
+
+export const saveModelAccessRequestSchema = z.object({
+  key: z.string().optional(),
+  model: z.string(),
+})
+export type SaveModelAccessRequest = z.infer<typeof saveModelAccessRequestSchema>
 
 export const signInRequestSchema = z.object({
   password: presentedPasswordSchema,

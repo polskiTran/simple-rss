@@ -1,16 +1,29 @@
 import { type FormEvent, useId, useRef, useState, useTransition } from 'react'
-import type { AuthStatus } from '../../shared/api.js'
-import { ApiError, changePassword, fetchInstallationPreferences, signOut, updateInstallationTimezone } from '../api.js'
+import { type AuthStatus, DEFAULT_MODEL, type ModelAccess } from '../../shared/api.js'
+import {
+  ApiError,
+  changePassword,
+  fetchInstallationPreferences,
+  fetchModelAccess,
+  removeModelAccess,
+  saveModelAccess,
+  signOut,
+  updateInstallationTimezone,
+} from '../api.js'
 import { APPEARANCE_OPTIONS, type Appearance, chooseAppearance, storedAppearance } from '../appearance.js'
 import { useScreenTitle } from '../arrival.js'
 import { VersionNote } from '../components/version-note.js'
+import { type ModelAccessField, modelAccessFailure } from '../model-access-failure.js'
 import { afterEdit, describeFailure, type Feedback, noteOf, reasonOn, reasonToHold } from '../password-failure.js'
 import { timezoneFailure, timezoneOptions } from '../timezone.js'
 import {
   Action,
   ActionLink,
   ActionRow,
+  CodeField,
+  Confirmation,
   InlineStatus,
+  KeyField,
   Ledger,
   LedgerRow,
   LoadFailure,
@@ -63,6 +76,7 @@ export function SettingsScreen({ onAccessChanged }: { onAccessChanged(status: Au
           />
         </LedgerRow>
         <Timezone />
+        <Stories />
         <LedgerRow label="Export">
           <ActionRow>
             <ActionLink href="/api/subscriptions/export" download="subscriptions.opml">
@@ -138,6 +152,152 @@ function Timezone() {
       />
       <InlineStatus message={failure} />
     </LedgerRow>
+  )
+}
+
+function Stories() {
+  const [access, { set, retry }] = useResource('model-access', fetchModelAccess)
+  const [open, setOpen] = useState<'form' | 'removal'>()
+  const [removing, startRemoving] = useTransition()
+  const [failure, setFailure] = useState('')
+  const opener = useRef<HTMLButtonElement>(null)
+  const remover = useRef<HTMLButtonElement>(null)
+
+  if (access.kind !== 'loaded') {
+    return (
+      <LedgerRow label="Stories">
+        {access.kind === 'loading' ? (
+          <Skeleton shape="text" lines={2} label="Loading the OpenRouter key and model" />
+        ) : (
+          <LoadFailure subject="The OpenRouter key and model" kind={access.kind} onRetry={retry} />
+        )}
+      </LedgerRow>
+    )
+  }
+
+  const held = access.value
+  const toggle = (part: 'form' | 'removal') => {
+    setFailure('')
+    setOpen((shown) => (shown === part ? undefined : part))
+  }
+  const settle = (updated: ModelAccess) => {
+    set(() => updated)
+    setOpen(undefined)
+    opener.current?.focus()
+  }
+  const keep = () => {
+    setOpen(undefined)
+    remover.current?.focus()
+  }
+  const remove = () => {
+    if (removing) return
+    startRemoving(async () => {
+      try {
+        settle(await removeModelAccess())
+      } catch {
+        setFailure('The key couldn’t be removed. Try again in a moment.')
+        keep()
+      }
+    })
+  }
+
+  return (
+    <>
+      <LedgerRow label="Stories">
+        <p className="x-grey">
+          {held.kind === 'configured'
+            ? `Key ending ${held.keyEnding}, ${held.model}`
+            : 'Needs an OpenRouter key and a model.'}
+        </p>
+        <ActionRow>
+          <Action ref={opener} aria-expanded={open === 'form'} disabled={removing} onClick={() => toggle('form')}>
+            {held.kind === 'configured' ? 'Replace' : 'Add a key'}
+          </Action>
+          {held.kind === 'configured' ? (
+            <Action
+              ref={remover}
+              aria-expanded={open === 'removal'}
+              disabled={removing}
+              onClick={() => toggle('removal')}
+            >
+              Remove
+            </Action>
+          ) : null}
+        </ActionRow>
+        <InlineStatus message={failure} />
+      </LedgerRow>
+      {open === 'form' ? <ModelAccessForm held={held} onSaved={settle} /> : null}
+      {open === 'removal' && held.kind === 'configured' ? (
+        <Confirmation
+          consequence="This deletes the key here, not at OpenRouter. OpenRouter shows a key only once, so you may need a new one to use Stories again."
+          busy={removing}
+          onConfirm={remove}
+          onCancel={keep}
+        >
+          {removing ? 'Removing' : `Remove the key ending ${held.keyEnding}`}
+        </Confirmation>
+      ) : null}
+    </>
+  )
+}
+
+function ModelAccessForm({ held, onSaved }: { readonly held: ModelAccess; onSaved(access: ModelAccess): void }) {
+  const [key, setKey] = useState('')
+  const [model, setModel] = useState(held.kind === 'configured' ? held.model : DEFAULT_MODEL)
+  const [feedback, setFeedback] = useState<Feedback<ModelAccessField>>()
+  const [saving, startSaving] = useTransition()
+  const privacy = useId()
+  const inputs = { key: useRef<HTMLInputElement>(null), model: useRef<HTMLInputElement>(null) }
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (saving) return
+    setFeedback(undefined)
+    startSaving(async () => {
+      try {
+        onSaved(await saveModelAccess(model, key.trim() === '' ? undefined : key))
+      } catch (cause) {
+        const failure = modelAccessFailure(cause)
+        setFeedback(failure)
+        if ('field' in failure) inputs[failure.field].current?.focus()
+      }
+    })
+  }
+
+  return (
+    <form aria-label="OpenRouter key and model" aria-describedby={privacy} noValidate onSubmit={submit}>
+      <LedgerRow label="">
+        <p className="x-grey" id={privacy}>
+          Once a key is set, the title and opening text of each new Feed Item go to OpenRouter and the model you name.
+          Set a credit limit on the key at OpenRouter.
+        </p>
+      </LedgerRow>
+      <KeyField
+        ref={inputs.key}
+        label="Key"
+        value={key}
+        focused
+        hint={held.kind === 'configured' ? `Leave the key empty to keep the one ending ${held.keyEnding}.` : undefined}
+        reason={reasonOn(feedback, 'key')}
+        onChange={(value) => {
+          setKey(value)
+          setFeedback(afterEdit)
+        }}
+      />
+      <CodeField
+        ref={inputs.model}
+        label="Model"
+        value={model}
+        reason={reasonOn(feedback, 'model')}
+        onChange={(value) => {
+          setModel(value)
+          setFeedback(afterEdit)
+        }}
+      />
+      <SubmitRow busy={saving} note={noteOf(feedback)}>
+        {saving ? 'Checking' : 'Check and save'}
+      </SubmitRow>
+    </form>
   )
 }
 

@@ -4,13 +4,17 @@ import { mkdtemp, rm } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
 import { expect, test as base, type Locator, type Page } from '@playwright/test'
+import { DEFAULT_MODEL } from '../../src/shared/api.js'
 import { createLogger } from '../../src/server/logger.js'
 import { bootService, type BootedService } from '../support/boot-service.js'
+import { FakeOpenRouter } from '../support/fake-openrouter.js'
 import { UpstreamFixtures } from '../support/upstream-fixtures.js'
 
 import { SETUP_SECRET, USER_PASSWORD } from '../support/boot-service.js'
 
 export { SETUP_SECRET, USER_PASSWORD }
+
+export const OPENROUTER_KEY = 'sk-or-v1-browser-key-4f2a'
 
 export interface Installation {
   readonly url: string
@@ -210,6 +214,7 @@ export const test = base.extend<{ installation: Installation; foreign: ForeignSi
             ).join('\n')}
           </channel></rss>`,
       })
+    new FakeOpenRouter(upstream).issue(OPENROUTER_KEY).offer(DEFAULT_MODEL)
     let service: BootedService | undefined
 
     try {

@@ -95,6 +95,7 @@ The single package should still expose clear modules rather than mixing concerns
 - **Reader:** safe page retrieval, Defuddle conversion, sanitization, and retry
 - **Media:** Feed and Reader image proxying
 - **Search:** FTS indexing and queries
+- **Stories:** the OpenRouter key and model, checked before they are saved
 - **Persistence:** connection usership, transactions, migrations, and backups
 - **Operations:** scheduler, health checks, logs, cleanup, and exports
 
@@ -109,6 +110,7 @@ The initial relational model contains:
 | Record | Responsibility |
 |---|---|
 | `installation_settings` | Singleton timezone and installation preferences |
+| `model_access` | One row holding the OpenRouter key in plain text, the model ID, and the reasoning efforts for Gists and for sorting. No row means no key is set |
 | `user_auth` | Singleton setup state and Argon2id password verifier |
 | `sessions` | Hashed opaque session tokens and expiry state |
 | `feeds` | External Feed identity, URL, metadata, and retrieval validators |
@@ -293,8 +295,18 @@ The client an attempt counts against is the **rightmost** `X-Forwarded-For` entr
 - Each hop resolved once and its socket pinned to the addresses validation approved, so a name cannot resolve differently for the check and for the socket
 - `PUBLIC_ORIGIN` refused as a destination, so the reader cannot be steered into its own API
 - An OpenRouter key sent only to `https://openrouter.ai`, with redirects refused
+- The stored OpenRouter key returned by no route: Settings reads only its last four characters and the model
 - Body, timeout, concurrency, and content-type limits
 - No secrets, sessions, Feed summaries, Reader content, request bodies, or full query strings in logs
+
+### What is sent to OpenRouter
+
+The service contacts OpenRouter only when the User saves a key or a model in Settings. Each save sends two requests, both carrying the key as a bearer token and neither carrying a body:
+
+- `GET /api/v1/key`, which says whether the key is accepted
+- `GET /api/v1/model/<model ID>`, which says whether the model exists and can return structured answers, and which reasoning efforts it offers
+
+Nothing is stored unless both pass, and a malformed key or model ID is refused before either is sent. A save without a key checks the stored one again. No Feed Item, Feed or Subscription is sent. The checks are in `src/server/stories/openrouter.ts`.
 
 ## API and client behavior
 
@@ -315,7 +327,7 @@ OPML is the interoperability format for Subscriptions. A versioned JSON export i
 - Installation preferences
 - Export version
 
-Exports exclude password verifiers, setup secrets, sessions, rate-limit state, caches, FTS tables, and migration internals.
+Exports exclude the OpenRouter key and model, password verifiers, setup secrets, sessions, rate-limit state, caches, FTS tables, and migration internals.
 
 ### Backups
 
@@ -325,6 +337,8 @@ V1 relies on:
 - A documented application-consistent SQLite backup command
 - OPML and complete JSON export
 - Explicit backup-before-upgrade guidance
+
+A volume backup or a SQLite backup is a copy of the whole database, so it contains the OpenRouter key in plain text.
 
 S3/R2 credentials and automated off-platform replication are not installation requirements. Optional off-platform backup automation may be added later. Restore procedures must be documented and tested before the first stable release.
 

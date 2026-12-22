@@ -18,7 +18,7 @@ export interface RecordedRequest {
 }
 
 export class UpstreamFixtures {
-  readonly #responses = new Map<string, FixtureResponse | (() => FixtureResponse)>()
+  readonly #responses = new Map<string, FixtureResponse | ((request: RecordedRequest) => FixtureResponse)>()
   readonly #requests: RecordedRequest[] = []
   readonly #aborted: string[] = []
 
@@ -27,7 +27,7 @@ export class UpstreamFixtures {
     return this
   }
 
-  stubDynamic(url: string, respond: () => FixtureResponse): this {
+  stubDynamic(url: string, respond: (request: RecordedRequest) => FixtureResponse): this {
     this.#responses.set(url, respond)
     return this
   }
@@ -54,12 +54,13 @@ export class UpstreamFixtures {
   get client(): HttpClient {
     return async (request, { addresses, onTimings }) => {
       const askedAt = performance.now()
-      this.#requests.push({
+      const recorded: RecordedRequest = {
         method: request.method,
         url: request.url,
         headers: Object.fromEntries(request.headers.entries()),
         addresses,
-      })
+      }
+      this.#requests.push(recorded)
 
       const stubbed = this.#responses.get(request.url)
       if (!stubbed) {
@@ -69,7 +70,12 @@ export class UpstreamFixtures {
         )
       }
 
-      const { status = 200, headers = {}, body = '', delayMs } = typeof stubbed === 'function' ? stubbed() : stubbed
+      const {
+        status = 200,
+        headers = {},
+        body = '',
+        delayMs,
+      } = typeof stubbed === 'function' ? stubbed(recorded) : stubbed
       const signal = request.signal
       signal?.addEventListener('abort', () => this.#aborted.push(request.url), { once: true })
 

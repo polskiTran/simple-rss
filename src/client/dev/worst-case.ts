@@ -10,6 +10,7 @@ import {
   type Library,
   type LibraryItem,
   type MarkedText,
+  type ModelAccess,
   type ReaderArticle,
   type ReaderItem,
   MAX_FEED_TITLE_LENGTH,
@@ -552,6 +553,13 @@ function answer(dataset: Exclude<Dataset, 'demo'>, method: string, path: string,
   if (path === '/api/auth/status') return { claimed: true, authenticated: true }
   if (path === '/api/meta') return { name: 'simple-rss', version: '0.0.0-worst-case' }
   if (path === '/api/settings') return { timezone: 'America/Argentina/ComodRivadavia' }
+  if (path === '/api/settings/model-access' && method === 'GET') {
+    return (
+      dataset === 'empty'
+        ? { kind: 'unconfigured' }
+        : { kind: 'configured', keyEnding: '4f2a', model: 'cognitivecomputations/dolphin-mistral-24b-venice-edition' }
+    ) satisfies ModelAccess
+  }
   if (path === '/api/feeds') return { subscriptions: feedsOf(dataset) } satisfies SubscriptionList
   if (path === '/api/digest') {
     const digest = digestOf(dataset)
