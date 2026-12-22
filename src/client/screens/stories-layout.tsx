@@ -1,22 +1,26 @@
-import { type ReactNode, use, useEffect, useEffectEvent } from 'react'
+import { type ReactNode, use, useEffect, useEffectEvent, useMemo } from 'react'
 import { z } from 'zod'
 import type { DateKey, Stories, Story as StoryOf, StoryEntry } from '../../shared/api.js'
 import { fetchStories } from '../api.js'
 import { counted, entryTime, sortedWhen } from '../day-names.js'
 import { sectionPath, useKept } from '../routing.js'
 import {
+  ActionCell,
   ActionLink,
-  Contents,
+  type CellChoice,
   FeedLink,
   ItemRow,
   Ledger,
   LedgerRow,
+  Legend,
   LoadFailure,
   ModelText,
   Skeleton,
   Story,
   SubscriptionsContext,
   Topic,
+  TopicList,
+  usePhone,
   useRhythmOf,
 } from '../ui/index.js'
 import { useResource } from '../use-resource.js'
@@ -32,18 +36,61 @@ export interface StoriesActions {
   onShowSettings(): void
 }
 
-export function StoriesLayout({
-  held,
-  noFeeds,
-  actions,
-}: {
+interface StoriesLayoutProps {
   readonly held: HeldStories | undefined
   readonly noFeeds: ReactNode
   readonly actions: StoriesActions
-}) {
-  const { list, rhythms } = use(SubscriptionsContext)
+}
+
+export function StoriesLayout({
+  revision,
+  layout,
+  held,
+  ...props
+}: StoriesLayoutProps & { readonly revision: string | undefined; readonly layout: CellChoice }) {
+  const { rhythms } = use(SubscriptionsContext)
   const [visit, keepVisit] = useKept('stories', z.number())
-  if (!held || held.visit !== visit) {
+  const open = held?.visit === visit ? held : undefined
+  const sections = useMemo(() => (open && rhythms ? sectionsOf(open.stories) : []), [open, rhythms])
+  return (
+    <>
+      <ActionCell
+        name="Digest"
+        revision={revision}
+        time={
+          sections.length > 0
+            ? {
+                label: 'Topics',
+                summary: 'Last 36 hours',
+                node: (
+                  <TopicList
+                    topics={sections.map(({ id, name, byModel, entries }) => ({
+                      id,
+                      name,
+                      byModel,
+                      count: entries.length,
+                    }))}
+                  />
+                ),
+              }
+            : undefined
+        }
+        view={[layout]}
+      />
+      <StoriesPage held={open} keepVisit={keepVisit} sections={sections} {...props} />
+    </>
+  )
+}
+
+function StoriesPage({
+  held,
+  keepVisit,
+  sections,
+  noFeeds,
+  actions,
+}: StoriesLayoutProps & { readonly sections: readonly TopicSection[]; keepVisit(visit: number): void }) {
+  const { list, rhythms } = use(SubscriptionsContext)
+  if (!held) {
     return (
       <StoriesLoading
         onLoaded={(stories) => {
@@ -79,6 +126,7 @@ export function StoriesLayout({
   return (
     <Arrangement
       stories={stories}
+      sections={sections}
       entries={entries}
       failure={failure}
       onOpenItem={(entry) => actions.onOpenItem(entry.feedItemId, { ...entry, today: stories.today }, held.visit)}
@@ -154,7 +202,7 @@ function SortingFailure({
     case 'no-answer':
       return 'OpenRouter didn’t answer the last sorting. It tries again in an hour.'
     case 'unusable-answer':
-      return 'The last sorting couldn’t be read. Stories tries again in 6 hours.'
+      return 'The last sorting couldn’t be read. Stories try again in 6 hours.'
   }
 }
 
@@ -163,62 +211,88 @@ interface EntryActions {
   onOpenFeed(feedId: number): void
 }
 
-const NOT_YET_SORTED = { id: 'not-yet-sorted', name: 'Not yet sorted' } as const
+interface TopicSection {
+  readonly id: string
+  readonly name: string
+  readonly byModel: boolean
+  readonly stories: readonly StoryOf[]
+  readonly entries: readonly StoryEntry[]
+}
+
+function sectionsOf(stories: Stories): readonly TopicSection[] {
+  if (stories.kind === 'unconfigured') return []
+  const { notYetSorted, topics } = stories
+  const unsorted: TopicSection = {
+    id: 'not-yet-sorted',
+    name: 'Not yet sorted',
+    byModel: false,
+    stories: notYetSorted.map((entry) => ({
+      storyId: entry.feedItemId,
+      sentence: null,
+      publishers: [],
+      entries: [entry],
+    })),
+    entries: notYetSorted,
+  }
+  return [
+    ...(notYetSorted.length > 0 ? [unsorted] : []),
+    ...topics.map(({ topicId, name, stories }) => ({
+      id: `topic-${topicId}`,
+      name,
+      byModel: true,
+      stories,
+      entries: stories.flatMap((story) => story.entries),
+    })),
+  ]
+}
 
 function Arrangement({
-  stories: { notYetSorted, topics, model, sortedAt, today },
+  stories: { model, sortedAt, today },
+  sections,
   entries,
   failure,
   ...actions
 }: EntryActions & {
   readonly stories: Arranged
+  readonly sections: readonly TopicSection[]
   readonly entries: readonly StoryEntry[]
   readonly failure: ReactNode
 }) {
-  const sections = [
-    ...(notYetSorted.length > 0
-      ? [
-          {
-            ...NOT_YET_SORTED,
-            byModel: false,
-            entries: notYetSorted,
-            body: notYetSorted.map((entry) => (
-              <Story key={entry.feedItemId} lead={<Entry entry={entry} today={today} {...actions} />} />
-            )),
-          },
-        ]
-      : []),
-    ...topics.map(({ topicId, name, stories }) => ({
-      id: `topic-${topicId}`,
-      name,
-      byModel: true,
-      entries: stories.flatMap((story) => story.entries),
-      body: stories.map((story) => <TopicStory key={story.storyId} story={story} today={today} {...actions} />),
-    })),
-  ]
+  const phone = usePhone()
+  const sorted = sortedAt ? `, sorted ${sortedWhen(sortedAt.date, sortedAt.displayTime, today)}` : ''
   return (
-    <div className="x-grid x-stories x-lands">
+    <div className="x-lands">
       <h1 className="visually-hidden">Digest</h1>
-      <div className="x-stories-note">
-        {failure ? <p className="x-stories-failure">{failure}</p> : null}
-        <p className="x-grey">
-          {coverageOf(entries)}
-          {sortedAt ? `, sorted ${sortedWhen(sortedAt.date, sortedAt.displayTime, today)}` : ''}.{' '}
-          <ModelText>Italic</ModelText> lines are written by <bdi>{unprefixed(model)}</bdi>; titles are the publishers’
-          own.
-        </p>
-      </div>
-      <Contents
-        title="Last 36 hours"
-        entries={sections.map(({ id, name, byModel, entries }) => ({ id, name, byModel, count: entries.length }))}
+      {failure ? (
+        <Ledger>
+          <LedgerRow label="" mobile="side">
+            <p>{failure}</p>
+          </LedgerRow>
+        </Ledger>
+      ) : null}
+      <p className={phone ? 'x-stories-note x-grey' : 'visually-hidden'}>
+        {coverageOf(entries)}
+        {sorted}. <ModelText>Italic</ModelText> lines are written by <bdi>{unprefixed(model)}</bdi>; titles are the
+        publishers’ own.
+      </p>
+      {sections.map(({ id, name, byModel, stories, entries }) => (
+        <Topic key={id} id={id} name={name} byModel={byModel} coverage={coverageOf(entries)}>
+          {stories.map((story) => (
+            <TopicStory key={story.storyId} story={story} today={today} {...actions} />
+          ))}
+        </Topic>
+      ))}
+      <Legend
+        label="Topic"
+        title={
+          <>
+            Title, <ModelText>{`with a line by ${unprefixed(model)}`}</ModelText>
+            {sorted}
+          </>
+        }
+        feed="Feed"
+        time="Time"
       />
-      <div className="x-stories-topics">
-        {sections.map(({ id, name, byModel, entries, body }) => (
-          <Topic key={id} id={id} name={name} byModel={byModel} coverage={coverageOf(entries)}>
-            {body}
-          </Topic>
-        ))}
-      </div>
     </div>
   )
 }
@@ -248,10 +322,14 @@ function TopicStory({
 function Entry({
   entry,
   today,
-  withGist = true,
+  withGist,
   onOpenItem,
   onOpenFeed,
-}: EntryActions & { readonly entry: StoryEntry; readonly today: DateKey; readonly withGist?: boolean }) {
+}: EntryActions & {
+  readonly entry: StoryEntry
+  readonly today: DateKey
+  readonly withGist: boolean
+}) {
   const rhythmOf = useRhythmOf()
   return (
     <ItemRow

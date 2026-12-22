@@ -5,12 +5,12 @@ const WIDTHS = [
   {
     name: 'desktop',
     viewport: { width: 1280, height: 800 },
-    kept: ['.x-stories-note', '.x-contents > p', '.x-contents li:nth-child(6)', '.x-topic-head', '.x-story'],
+    kept: ['.x-topic-head', '.x-story'],
   },
   {
     name: 'phone',
     viewport: { width: 390, height: 844 },
-    kept: ['.x-stories-note', '.x-contents > p', '.x-contents li:nth-child(6)'],
+    kept: ['.x-stories-note', '.x-topic-head', '.x-story'],
   },
 ] as const
 
@@ -92,12 +92,12 @@ for (const { name, viewport, kept } of WIDTHS) {
       await openStories(page, installation)
       const release = await held(page, /\/api\/stories$/)
       await page.reload()
-      await expect(page.locator('.x-stories.x-skeleton')).toBeAttached()
+      await expect(page.locator('.x-skeleton .x-story').first()).toBeAttached()
       await page.evaluate(() => document.fonts.ready)
       const drawn = await Promise.all(kept.map((selector) => topOf(page, selector)))
-      await expect(page.locator('.x-skeleton .x-story').first()).toBeVisible({ visible: name === 'desktop' })
+      await expect(page.locator('.x-skeleton .x-story').first()).toBeVisible()
       release()
-      await expect(page.locator('.x-stories:not(.x-skeleton)')).toBeVisible()
+      await expect(page.locator('.x-lands .x-story').first()).toBeVisible()
 
       expect(await Promise.all(kept.map((selector) => topOf(page, selector)))).toEqual(drawn)
     })

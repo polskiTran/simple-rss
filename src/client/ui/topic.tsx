@@ -16,14 +16,14 @@ export function Topic({
 }) {
   const heading = `${id}-name`
   return (
-    <section className="x-topic" id={id} aria-labelledby={heading}>
-      <div className="x-topic-head">
+    <section className="x-day x-grid x-topic" id={id} aria-labelledby={heading}>
+      <div className="x-day-label x-topic-head">
         <h2 id={heading} className={byModel ? 'x-topic-name' : 'x-grey'}>
           {byModel ? <ModelText>{name}</ModelText> : name}
         </h2>
         <span className="x-grey">{coverage}</span>
       </div>
-      {children}
+      <div className="x-rows x-topic-stories">{children}</div>
     </section>
   )
 }

@@ -142,7 +142,17 @@ export function ActionCellHost() {
   return cell ? <Bloom cell={cell} /> : null
 }
 
-const ARM_NAMES = { actions: 'Actions', time: 'Time', view: 'View' } as const satisfies Record<Arm, string>
+function armName(arm: Arm, cell: Cell): string {
+  switch (arm) {
+    case 'actions':
+      return 'Actions'
+    case 'time':
+      return cell.time?.label ?? 'Time'
+    case 'view':
+      return 'View'
+  }
+}
+
 const REDUCED = '(prefers-reduced-motion: reduce)'
 const DARK = '(prefers-color-scheme: dark)'
 
@@ -372,6 +382,9 @@ function Bloom({ cell }: { readonly cell: Cell }) {
               inert={!open}
               aria-hidden={open ? undefined : true}
               aria-label={label}
+              initialFocus={(openedBy) =>
+                openedBy === 'touch' || (host?.querySelector<HTMLElement>('.x-topic-list [aria-current]') ?? true)
+              }
               finalFocus={() => {
                 const focused = document.activeElement
                 const leftInCell = focused === null || focused === document.body || host?.contains(focused) === true
@@ -383,7 +396,7 @@ function Bloom({ cell }: { readonly cell: Cell }) {
                   key={arm}
                   ref={armRefs[arm]}
                   className="x-cell-arm"
-                  aria-label={`${cell.name}, ${ARM_NAMES[arm]}`}
+                  aria-label={`${cell.name}, ${armName(arm, cell)}`}
                   style={{ left: opened.boxes[arm].x, top: opened.boxes[arm].y }}
                 >
                   {cell.note && arm === present[0] ? (

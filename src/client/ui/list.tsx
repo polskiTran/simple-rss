@@ -99,7 +99,7 @@ export function ItemRow({
         ) : (
           <>
             {feed}
-            <span className="x-grey">, also in {listed(alsoIn)}</span>
+            <span className="x-grey x-also-in">, also in {listed(alsoIn)}</span>
           </>
         )
       }
@@ -187,7 +187,7 @@ export function Legend({
   lane,
 }: {
   readonly label: string
-  readonly title: string
+  readonly title: ReactNode
   readonly feed?: string | undefined
   readonly time: string
   readonly lane?: string | undefined

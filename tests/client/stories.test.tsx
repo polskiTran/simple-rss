@@ -179,18 +179,64 @@ describe('the arrangement', () => {
     )
   })
 
-  it('lists its contents with the count under each name', async () => {
+  it('lists its Topics in the action cell, each with its count', async () => {
     serving()
     open()
     await arrangement()
+    expect(screen.queryByRole('navigation', { name: 'Topics' })).toBeNull()
 
-    const contents = within(screen.getByRole('navigation', { name: 'Contents' }))
-    expect(contents.getByText('Last 36 hours')).toBeDefined()
-    expect(contents.getAllByRole('button').map((name) => name.textContent)).toEqual([
+    const cell = within(await openCell(userEvent.setup(), 'Digest'))
+    expect(cell.getByRole('region', { name: 'Digest, Topics' }).textContent).toContain('Last 36 hours')
+    const topics = within(cell.getByRole('navigation', { name: 'Topics' }))
+    expect(topics.getAllByRole('button').map((name) => name.textContent)).toEqual([
       'Not yet sorted1',
       'Rivers6',
       'Ships2',
     ])
+  })
+
+  it('closes the cell and moves to the Topic chosen in it', async () => {
+    const intoView = vi.fn<Element['scrollIntoView']>()
+    vi.stubGlobal('scrollBy', vi.fn())
+    Element.prototype.scrollIntoView = intoView
+    serving()
+    open()
+    await arrangement()
+    const user = userEvent.setup()
+
+    const cell = await openCell(user, 'Digest')
+    await user.click(within(cell).getByRole('button', { name: /^Ships/ }))
+
+    const chosen = screen.getByRole('region', { name: 'Ships' })
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Digest options' })).toBeNull())
+    expect(intoView.mock.contexts).toContain(chosen)
+    expect(document.activeElement).toBe(chosen)
+  })
+
+  it('says in its legend which lines a model wrote, and when they were sorted', async () => {
+    serving()
+    open()
+    await arrangement()
+
+    expect(main().querySelector('.x-legend')?.textContent).toBe(
+      'TopicTitle, with a line by gemini-helium, sorted at 16:50FeedTime',
+    )
+  })
+
+  it('names the day on every row of a Story from before today', async () => {
+    const at = (feedItemId: number, title: string, date: string, displayTime: string) =>
+      storyEntry({ feedItemId, title, date: day(date), displayTime })
+    const entries = [
+      at(1, 'One', '2026-08-07', '18:56'),
+      at(2, 'Two', '2026-08-07', '20:10'),
+      at(3, 'Three', '2026-08-08', '00:20'),
+    ]
+    serving(arranged({ topics: [{ topicId: 1, name: 'Rivers', stories: [story(1, 2, entries, 'Both report.')] }] }))
+    open()
+    await arrangement()
+
+    const times = ['One', 'Two', 'Three'].map((title) => rowOf(title).querySelector('.x-time')?.textContent)
+    expect(times).toEqual(['Yesterday 18:56', 'Yesterday 20:10', '00:20'])
   })
 
   it('gives a Story of several publishers one sentence and no Gists', async () => {
@@ -287,7 +333,7 @@ describe('what Stories says of itself', () => {
       'Settings',
     ],
     ['no-answer', 'OpenRouter didn’t answer the last sorting. It tries again in an hour.', undefined],
-    ['unusable-answer', 'The last sorting couldn’t be read. Stories tries again in 6 hours.', undefined],
+    ['unusable-answer', 'The last sorting couldn’t be read. Stories try again in 6 hours.', undefined],
   ] as const)('says one line of %s above the arrangement, which stays', async (failure, words, link) => {
     serving({ ...STORIES, failure })
     open()
@@ -371,7 +417,7 @@ describe('the Layout', () => {
     expect(asked(api, '/api/stories')).toBe(0)
   })
 
-  it('asks for neither the Digest nor its calendar in Stories, and offers the Layout alone', async () => {
+  it('asks for neither the Digest nor its calendar in Stories, and offers no choice but the Layout', async () => {
     const api = serving()
     open()
     await arrangement()

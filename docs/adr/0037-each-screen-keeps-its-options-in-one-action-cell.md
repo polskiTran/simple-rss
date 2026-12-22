@@ -12,4 +12,4 @@ The cell breaks three system rules on purpose.
 
 The popup is a Base UI `Dialog` (ADR 0008) that stays mounted while closed, `inert` and `aria-hidden`, because the arms are measured before they open and fade out after.
 
-What this accepts: options are one press further away, and a screen reader user meets them as a labelled dialog after the screen's content rather than as rows before it. A Feed's count and the Library's count show only inside the cell.
+What this accepts: options are one press further away, and a screen reader user meets them as a labelled dialog after the screen's content rather than as rows before it. A Feed's count, the Library's count and the list of Topics in Stories show only inside the cell. A list of Topics beside Stories was rejected: it took the column where every other screen says which group a row is in, so the Topic's name had to move in among the rows.

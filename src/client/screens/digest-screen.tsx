@@ -70,10 +70,13 @@ export function DigestScreen({ held, storiesActions, ...paged }: DigestScreenPro
   const layout = useStoredChoice(DIGEST_LAYOUT)
   if (layout !== 'stories') return <PagedDigest layout={layout} {...paged} />
   return (
-    <>
-      <ActionCell name="Digest" revision={paged.start.from} view={[layoutChoice(layout)]} />
-      <StoriesLayout held={held} noFeeds={<NoFeeds onShowFeeds={paged.onShowFeeds} />} actions={storiesActions} />
-    </>
+    <StoriesLayout
+      revision={paged.start.from}
+      layout={layoutChoice(layout)}
+      held={held}
+      noFeeds={<NoFeeds onShowFeeds={paged.onShowFeeds} />}
+      actions={storiesActions}
+    />
   )
 }
 

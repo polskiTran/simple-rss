@@ -196,6 +196,9 @@ function probe() {
     overflow: document.documentElement.scrollWidth - edge,
     pastEdge: [...new Set(pastEdge)].slice(0, 6),
     brokenWords: [...new Set(brokenWords)].slice(0, 6),
+    cutOff: [...document.querySelectorAll('.x-f:has(> .x-also-in)')]
+      .filter((feeds) => feeds.scrollWidth > feeds.clientWidth)
+      .map((feeds) => feeds.textContent),
     bar,
   }
 }
@@ -238,6 +241,7 @@ function findingsOf(metrics, targetName, screen) {
   const at = `${targetName}/${screen}`
   if (metrics.overflow > 0) found.push(`${at}: scrolls sideways by ${metrics.overflow}px`)
   for (const element of metrics.pastEdge) found.push(`${at}: past the screen edge: ${element}`)
+  for (const feeds of metrics.cutOff) found.push(`${at}: Feeds cut off: ${feeds}`)
   for (const word of metrics.brokenWords) found.push(`${at}: word broken across lines: ${word}`)
   for (const error of metrics.errors) found.push(`${at}: page error: ${error}`)
   for (const call of metrics.unanswered) found.push(`${at}: no answer for ${call}`)
@@ -326,6 +330,7 @@ async function sweep(args) {
         Promise.all(
           document
             .getAnimations()
+            .filter((animation) => animation.timeline instanceof DocumentTimeline)
             .filter((animation) => animation.effect?.getTiming().iterations !== Number.POSITIVE_INFINITY)
             .map((animation) => animation.finished),
         ),

@@ -8,7 +8,7 @@ Every entry in the window is on the page exactly once, and every order follows a
 
 ## An open page holds still
 
-A page of Stories shows one answer until the User leaves for good. A sort that lands meanwhile does not move it, and coming back from an article or a Feed finds the same arrangement in the same place (ADR 0028). Swapping in the new arrangement on return was rejected, because the User would lose the row they had just left. What this accepts: a page left open for hours is hours old, and its note says when it was sorted.
+A page of Stories shows one answer until the User leaves for good. A sort that lands meanwhile does not move it, and coming back from an article or a Feed finds the same arrangement in the same place (ADR 0028). Swapping in the new arrangement on return was rejected, because the User would lose the row they had just left. What this accepts: a page left open for hours is hours old, and its legend, or its note on a phone, says when it was sorted.
 
 ## Every sort is a full one
 

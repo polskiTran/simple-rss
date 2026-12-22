@@ -19,7 +19,6 @@ const LABELS = ['7em', '5em', '8.5em']
 const TITLES = ['82%', '56%', '71%', '38%', '90%', '64%', '47%', '76%', '58%', '69%', '42%', '80%']
 const FEEDS = ['8em', '6.5em', '9.5em', '7em', '5.5em']
 const NOTE_WORDS = ['4em', '3.5em', '4.5em', '4em', '4.5em', '3.5em', '4em', '4.5em', '3.5em', '4em', '3.5em', '4.5em']
-const TOPICS = ['8.5em', '7em', '9em', '6em', '7.5em', '10em', '8em', '6.5em', '9.5em']
 const PROSE = ['97%', '100%', '93%', '99%', '95%', '91%', '98%', '94%']
 const PROSE_ENDS = ['58%', '45%', '66%', '52%', '40%']
 const LABEL_WIDTHS = {
@@ -75,9 +74,9 @@ export function Skeleton(props: SkeletonProps) {
       )
     case 'stories':
       return (
-        <div className="x-grid x-stories x-skeleton" aria-busy="true">
+        <div className="x-skeleton" aria-busy="true">
           <span className="visually-hidden">{props.label}</span>
-          <div className="x-stories-note">
+          <div className="x-stories-note" aria-hidden="true">
             {NOTE_WORDS.map((width, index) => (
               // biome-ignore lint/suspicious/noArrayIndexKey: bars in one fixed row, some of one width
               <Fragment key={index}>
@@ -85,27 +84,16 @@ export function Skeleton(props: SkeletonProps) {
               </Fragment>
             ))}
           </div>
-          <div className="x-contents">
-            <p>
-              <Bone width="6em" />
-            </p>
-            <ol>
-              {TOPICS.map((width) => (
-                <li key={width}>
-                  <span className="x-skeleton-line">
-                    <Bone width={width} />
-                  </span>
-                </li>
-              ))}
-            </ol>
-          </div>
-          <div className="x-stories-topics">
-            <div className="x-topic">
-              <div className="x-topic-head">
-                <span>
-                  <Bone width="15em" />
-                </span>
-              </div>
+          <div className="x-day x-grid x-topic">
+            <div className="x-day-label x-topic-head">
+              <span>
+                <Bone width="5.5em" />
+              </span>
+              <span>
+                <Bone width="10em" />
+              </span>
+            </div>
+            <div className="x-rows x-topic-stories">
               {TITLES.map((width, index) => (
                 <div className="x-story" key={width}>
                   <div className="x-row">

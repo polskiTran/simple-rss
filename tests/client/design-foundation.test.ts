@@ -250,7 +250,6 @@ describe('focus and reduced motion', () => {
       '.x-cell-star',
       '.x-calendar',
       '.x-cadence',
-      '.x-contents',
     ]) {
       expect(focusRules, selector).toContain(selector)
     }
@@ -425,7 +424,6 @@ describe('primitive boundary', () => {
       'x-cadence',
       'x-calendar',
       'x-choices',
-      'x-contents',
       'x-day-label',
       'x-feed',
       'x-field',
@@ -450,6 +448,7 @@ describe('primitive boundary', () => {
       'x-story',
       'x-title',
       'x-topic',
+      'x-topic-list',
       'x-words',
     ])
     const root = resolve(process.cwd(), 'src/client/screens')

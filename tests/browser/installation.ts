@@ -396,7 +396,7 @@ export async function openStories(
   )
   await installation.sortStories(arrangement, STORIES_SENTENCE)
   await page.goto(installation.url)
-  await expect(page.getByRole('navigation', { name: 'Contents' })).toBeVisible()
+  await expect(page.locator('.x-topic .x-title').first()).toBeVisible()
 }
 
 export async function expectNoHorizontalOverflow(page: Page): Promise<void> {

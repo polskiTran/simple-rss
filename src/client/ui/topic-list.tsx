@@ -1,8 +1,8 @@
-import { Button } from '@base-ui/react/button'
+import { Dialog } from '@base-ui/react/dialog'
 import { useLayoutEffect, useRef, useState } from 'react'
 import { ModelText } from './model-text.js'
 
-export interface ContentsEntry {
+export interface ListedTopic {
   readonly id: string
   readonly name: string
   readonly byModel: boolean
@@ -11,30 +11,30 @@ export interface ContentsEntry {
 
 const READING_LINE = 120
 
-export function Contents({ title, entries }: { readonly title: string; readonly entries: readonly ContentsEntry[] }) {
-  const list = useRef<HTMLElement>(null)
-  const { current, choose } = useSectionInView(entries.map(({ id }) => id))
+export function TopicList({ topics }: { readonly topics: readonly ListedTopic[] }) {
+  const list = useRef<HTMLOListElement>(null)
+  const { current, choose } = useSectionInView(topics.map(({ id }) => id))
 
   useLayoutEffect(() => {
     const box = list.current
-    const marked = box?.querySelector('[aria-current]')
-    if (!box || !marked || box.scrollHeight <= box.clientHeight) return
-    const frame = box.getBoundingClientRect()
-    const { top, bottom } = marked.getBoundingClientRect()
-    if (current !== undefined && top < frame.top) box.scrollTop -= frame.top - top
-    else if (bottom > frame.bottom) box.scrollTop += bottom - frame.bottom
+    const marked = box?.querySelector<HTMLElement>('[aria-current]')?.closest('li')
+    if (!box || !marked || current === undefined || box.scrollHeight <= box.clientHeight) return
+    box.scrollTop = marked.offsetTop - (box.clientHeight - marked.offsetHeight) / 2
   }, [current])
 
   return (
-    <nav ref={list} className="x-contents" aria-label="Contents">
-      <p>{title}</p>
-      <ol>
-        {entries.map(({ id, name, byModel, count }) => (
+    <nav aria-label="Topics">
+      <ol ref={list} className="x-topic-list">
+        {topics.map(({ id, name, byModel, count }) => (
           <li key={id}>
-            <Button aria-current={id === current ? 'location' : undefined} onClick={() => choose(id)}>
+            <Dialog.Close
+              className="x-cell-opt"
+              aria-current={id === current ? 'location' : undefined}
+              onClick={() => choose(id)}
+            >
               <span>{byModel ? <ModelText>{name}</ModelText> : name}</span>
-              <span className="x-num">{count.toLocaleString('en-GB')}</span>
-            </Button>
+              <span className="x-grey x-num">{count.toLocaleString('en-GB')}</span>
+            </Dialog.Close>
           </li>
         ))}
       </ol>
