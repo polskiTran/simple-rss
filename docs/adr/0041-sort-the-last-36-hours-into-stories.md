@@ -10,7 +10,7 @@ Every entry in the window is on the page exactly once, and every order follows a
 
 A sort sends every entry in the window, with the Topic each one is in now, and the answer replaces the whole arrangement (`stories/sorting.ts` `Sorting`). The alternative was to return only what changes. It cost about a fifth less, $0.041 against $0.050 for 133 entries, and was as steady, but it was steady because it never moved anything: given four planted mistakes and told to correct them, it fixed none. A full sort that is shown the current Topics fixed all four in the one run that tested it, and in another none of 78 old entries changed Topic when 55 more arrived.
 
-The model is shown the current Topics but not the current Stories. Without the Topics, about 24 of 133 entries changed Topic between two sorts. The Stories came out the same without being shown.
+The model is shown the current Topics but not the current Stories. Without the Topics, about 24 of 133 entries changed Topic between two sorts. Two sorts that never saw the current Stories still formed the same five that hold several entries.
 
 ## The server checks the answer
 
