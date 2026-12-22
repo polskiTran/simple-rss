@@ -23,6 +23,7 @@ import {
   searchResultsSchema,
   subscriptionListSchema,
   serviceMetaSchema,
+  storiesSchema,
   type ApiFailure,
   type AuthStatus,
   type ClaimRequest,
@@ -58,6 +59,7 @@ import {
   type SignInRequest,
   type SubscriptionList,
   type ServiceMeta,
+  type Stories,
   type UpdateFeedDetailsRequest,
   type UpdatePollingIntervalRequest,
   type UpdateTimezoneRequest,
@@ -274,6 +276,10 @@ export function fetchDigest(start: DigestStart, signal?: AbortSignal): Promise<D
 
 export function fetchDigestCalendar(signal?: AbortSignal): Promise<DigestCalendar> {
   return getJson('/api/digest/days', digestCalendarSchema, { signal })
+}
+
+export function fetchStories(signal?: AbortSignal): Promise<Stories> {
+  return getJson('/api/stories', storiesSchema, { signal })
 }
 
 export function fetchSearchResults(

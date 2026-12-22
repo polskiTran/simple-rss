@@ -1,6 +1,6 @@
 # Digest
 
-The Digest is its days; Layout, Firehose and the Day live in its action cell. In Index each day is a sticky label beside flat rows of title, Feed and time. Under Fold, a Firehose Feed with two or more Feed Items that day folds into one row. Under Lane, every Firehose Feed Item moves to the Lane, a single one included. Columns and Wall set the same Feed Items as cards.
+The Digest is its days; Layout, Firehose and the Day live in its action cell. In Index each day is a sticky label beside flat rows of title, Feed and time. Under Fold, a Firehose Feed with two or more Feed Items that day folds into one row. Under Lane, every Firehose Feed Item moves to the Lane, a single one included. Columns sets the same Feed Items as cards. Stories, the third Layout, has [its own file](./stories.md).
 
 ## Sub-features
 
@@ -8,7 +8,7 @@ The Digest is its days; Layout, Firehose and the Day live in its action cell. In
 - `digest-day` labels each day Today, Yesterday or `Thursday 22 October`, with the year when it is not this year, sticky while its rows scroll. The action cell's Time arm holds a 5-week calendar: days without Feed Items are disabled and today is marked. Picking another day closes the cell; picking the day shown leaves it open.
 - `digest-fold` folds a Firehose Feed into `N Feed Items`, the latest title in grey, the Feed and the span of times. Unfolded, the head says Fold and keeps its line and place; only the rows below move.
 - `digest-lane` moves the day's Firehose Feed Items into the last three columns under Firehose: Lane.
-- `digest-cards` sets Columns and Wall as cards, a fold as a card that scrolls inside itself.
+- `digest-cards` sets Columns as cards, a fold as a card that scrolls inside itself.
 - `digest-older` pages whole days with Show older days, up to fifty Feed Items a page, with Retry older days when a page fails.
 - `digest-empty` says No Feeds yet with Add a Feed, Nothing yet before the first Feed Item lands, or Nothing on or before this day; a failed load offers Retry.
 - `digest-legend` labels the Index columns at the foot of the screen: Day, Title, Feed and Time, plus Firehose when the Lane shows.
@@ -27,12 +27,11 @@ Preconditions:
 
 - **Render.** Run `verify sweep --tag digest --screens digest`. No findings at any target.
 - **Cell.** Run `verify sweep --tag digest-cell --screens digest --targets d1180,p320 --cell open`. No findings; the calendar, Layout and Firehose arms fit.
-- **Fold in place.** Run `spec tests/browser/digest.spec.ts -g "a Firehose Feed’s day"`. All pass, including each card layout frame by frame.
+- **Fold in place.** Run `spec tests/browser/digest.spec.ts -g "a Firehose Feed’s day"`. All pass, including the Columns card frame by frame.
 - **Day and calendar.** Run `spec tests/browser/digest.spec.ts -g "heads today’s Feed Items|starts from a day in the address"`. Both pass.
 - **Older days and coming back.** Run `spec tests/browser/digest.spec.ts -g "Show older days goes on|comes back"`. All pass.
 - **Phone.** Run `spec tests/browser/digest.spec.ts -g "the Digest on a phone|an unbroken title"`. All pass.
 - **Failure and legend.** Run `spec tests/browser/digest.spec.ts -g "names a network loss|never lets Tab hide"`. Both pass.
-- **Wall.** Run `spec tests/browser/action-cell.spec.ts -g "lays the Digest out as the Wall"`. It passes.
 - **Proof.** Look at `digest/d1180/digest.png` and `digest/p320/digest.png`, and keep the spec log.
 
 ## Gotchas

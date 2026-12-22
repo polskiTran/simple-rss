@@ -23,6 +23,7 @@ export const ROUTE_LABELS = {
 export interface Origin {
   readonly path: string
   readonly from: Origin | undefined
+  readonly storiesVisit?: number | undefined
 }
 
 type ScreenLocation =
@@ -171,6 +172,7 @@ const MAX_TRAIL = 6
 const historyOriginSchema = z.object({
   path: z.string().refine((path) => locationOf(path, undefined) !== undefined),
   from: z.unknown().optional(),
+  storiesVisit: z.number().optional().catch(undefined),
 })
 
 const historyStateSchema = z.object({
@@ -227,6 +229,7 @@ function trailOf(value: unknown, depth = 0): Origin | undefined {
   return {
     path: parsed.data.path,
     from: trailOf(parsed.data.from, depth + 1),
+    storiesVisit: parsed.data.storiesVisit,
   }
 }
 
@@ -273,7 +276,7 @@ export function useNavigation(): Navigation {
     const here = historyState()
     if (how === 'push') {
       window.history.replaceState({ ...here, scrollY: window.scrollY }, '')
-      window.history.pushState({ origin, beneath: currentPath() }, '', path)
+      window.history.pushState({ origin, beneath: originOf(currentLocation()).path }, '', path)
       setArrival({ scrollY: 0 })
     } else {
       const kept = path === currentPath() ? here.kept : undefined

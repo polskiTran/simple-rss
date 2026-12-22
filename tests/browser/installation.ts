@@ -7,7 +7,7 @@ import { expect, test as base, type Locator, type Page } from '@playwright/test'
 import { DEFAULT_MODEL } from '../../src/shared/api.js'
 import { createLogger } from '../../src/server/logger.js'
 import { bootService, type BootedService } from '../support/boot-service.js'
-import { FakeOpenRouter } from '../support/fake-openrouter.js'
+import { arranging, FakeOpenRouter } from '../support/fake-openrouter.js'
 import { UpstreamFixtures } from '../support/upstream-fixtures.js'
 
 import { SETUP_SECRET, USER_PASSWORD } from '../support/boot-service.js'
@@ -25,6 +25,8 @@ export interface Installation {
   readonly imageOnlyFeedUrl: string
   readonly ledgerFeedUrl: string
   readonly addressFeedUrl: string
+  readonly storiesFeedUrls: readonly string[]
+  sortStories(...arrangement: Parameters<typeof arranging>): Promise<void>
 }
 
 export const LEDGER_LONG_TITLE =
@@ -93,6 +95,18 @@ const ARTICLE_HTML = `<!doctype html>
       </article></main>
     </body>
   </html>`
+
+const STORIES_FEEDS = ['Valley', 'Harbour'] as const
+
+const recentFeed = (name: (typeof STORIES_FEEDS)[number], now: number) => ({
+  headers: { 'content-type': 'application/rss+xml' },
+  body: `<?xml version="1.0"?><rss version="2.0"><channel><title>${name} Herald</title>${Array.from(
+    { length: 12 },
+    (_, at) => `<item><guid>${name}-${at + 1}</guid><title>${name} note ${at + 1}</title>
+      <description>What the ${name} Herald saw at the water today.</description>
+      <pubDate>${new Date(now - (at + 1) * 60_000).toUTCString()}</pubDate></item>`,
+  ).join('')}</channel></rss>`,
+})
 
 export interface ForeignSite {
   readonly url: string
@@ -214,7 +228,12 @@ export const test = base.extend<{ installation: Installation; foreign: ForeignSi
             ).join('\n')}
           </channel></rss>`,
       })
-    new FakeOpenRouter(upstream).issue(OPENROUTER_KEY).offer(DEFAULT_MODEL)
+    const storiesFeedUrls = STORIES_FEEDS.map((name) => {
+      const url = `https://${name.toLowerCase()}.example/feed.xml`
+      upstream.stub(url, recentFeed(name, Date.now()))
+      return url
+    })
+    const openRouter = new FakeOpenRouter(upstream).issue(OPENROUTER_KEY).offer(DEFAULT_MODEL)
     let service: BootedService | undefined
 
     try {
@@ -234,6 +253,12 @@ export const test = base.extend<{ installation: Installation; foreign: ForeignSi
         imageOnlyFeedUrl,
         ledgerFeedUrl,
         addressFeedUrl,
+        storiesFeedUrls,
+        sortStories: async (...arrangement) => {
+          openRouter.sorts(arranging(...arrangement))
+          const outcome = await service?.services?.storiesLoop.sortNow()
+          if (outcome !== 'sorted') throw new Error(`the sorting ended as ${outcome}`)
+        },
       })
     } finally {
       await service?.stop()
@@ -336,6 +361,42 @@ export async function addFeed(page: Page, url: string): Promise<void> {
   await cell.getByRole('textbox', { name: 'Add a Feed' }).fill(url)
   await page.getByRole('button', { name: /^Subscribe to / }).click()
   await page.waitForURL(/\/feeds\/\d+$/)
+}
+
+const both = (at: number) => [`Valley note ${at}`, `Harbour note ${at}`]
+
+const STORIES_ARRANGEMENT = {
+  Rivers: [both(1), both(2), ['Valley note 3', 'Valley note 4'], ['Harbour note 3']],
+  Ships: [both(5), ['Harbour note 4', 'Harbour note 6'], ['Valley note 6']],
+  Bridges: [both(7), both(8)],
+  Weather: [both(9), ['Valley note 10']],
+  Markets: [['Harbour note 10'], ['Valley note 11'], ['Harbour note 11']],
+}
+
+export const STORIES_SENTENCE = 'Both papers report the same day at the water.'
+
+export async function openStories(
+  page: Page,
+  installation: Installation,
+  arrangement: Parameters<Installation['sortStories']>[0] = STORIES_ARRANGEMENT,
+): Promise<void> {
+  await claim(page, installation.url)
+  await page.evaluate(
+    async ([key, model, ...feeds]) => {
+      const send = async (method: string, path: string, body: unknown) => {
+        const headers = { 'content-type': 'application/json' }
+        const answer = await fetch(path, { method, headers, body: JSON.stringify(body) })
+        if (!answer.ok) throw new Error(`${path}: ${await answer.text()}`)
+      }
+      await send('PUT', '/api/settings/model-access', { key, model })
+      for (const url of feeds) await send('POST', '/api/subscriptions', { url })
+      localStorage.setItem('digest-layout', 'stories')
+    },
+    [OPENROUTER_KEY, DEFAULT_MODEL, ...installation.storiesFeedUrls],
+  )
+  await installation.sortStories(arrangement, STORIES_SENTENCE)
+  await page.goto(installation.url)
+  await expect(page.getByRole('navigation', { name: 'Contents' })).toBeVisible()
 }
 
 export async function expectNoHorizontalOverflow(page: Page): Promise<void> {

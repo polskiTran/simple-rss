@@ -41,14 +41,18 @@ import {
   DIGEST_LAYOUT,
   type DigestLayout,
   LAYOUT_LABELS,
+  type PagedLayout,
   Pictures,
   type RowActions,
   useFold,
 } from './digest-layouts.js'
 import { FIREHOSE_TREATMENT, type FirehoseTreatment, splitDay, timeSpan } from './firehose.js'
+import type { HeldStories } from './held-stories.js'
 import type { ReaderGlimpse } from './reader-screen.js'
+import { type StoriesActions, StoriesLayout } from './stories-layout.js'
 
-interface DigestScreenProps {
+interface PagedDigestProps {
+  readonly layout: PagedLayout
   readonly start: DigestStart
   onStart(start: DigestStart): void
   onOpenItem(feedItemId: number, glimpse: ReaderGlimpse | undefined): void
@@ -56,8 +60,44 @@ interface DigestScreenProps {
   onShowFeeds(): void
 }
 
-export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFeeds }: DigestScreenProps) {
+interface DigestScreenProps extends Omit<PagedDigestProps, 'layout'> {
+  readonly held: HeldStories | undefined
+  readonly storiesActions: StoriesActions
+}
+
+export function DigestScreen({ held, storiesActions, ...paged }: DigestScreenProps) {
   useScreenTitle('Digest')
+  const layout = useStoredChoice(DIGEST_LAYOUT)
+  if (layout !== 'stories') return <PagedDigest layout={layout} {...paged} />
+  return (
+    <>
+      <ActionCell name="Digest" revision={paged.start.from} view={[layoutChoice(layout)]} />
+      <StoriesLayout held={held} noFeeds={<NoFeeds onShowFeeds={paged.onShowFeeds} />} actions={storiesActions} />
+    </>
+  )
+}
+
+function layoutChoice(layout: DigestLayout) {
+  return cellChoice(
+    'Layout',
+    DIGEST_LAYOUT.options.map((option) => ({ value: option, label: LAYOUT_LABELS[option] })),
+    layout,
+    DIGEST_LAYOUT.choose,
+  )
+}
+
+function NoFeeds({ onShowFeeds }: { onShowFeeds(): void }) {
+  return (
+    <>
+      No Feeds yet.{' '}
+      <ActionLink href={sectionPath('feeds')} onNavigate={onShowFeeds}>
+        Add a Feed
+      </ActionLink>
+    </>
+  )
+}
+
+function PagedDigest({ layout, start, onStart, onOpenItem, onOpenFeed, onShowFeeds }: PagedDigestProps) {
   const [calendar] = useResource('calendar', fetchDigestCalendar)
   const [through, keepThrough] = useKept('through', dateKeySchema)
   const [state, { retry, set, loadMore, older }] = usePagedResource(
@@ -71,7 +111,6 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
   }, [oldestShown, keepThrough])
 
   const treatment = useStoredChoice(FIREHOSE_TREATMENT)
-  const layout = useStoredChoice(DIGEST_LAYOUT)
   const { rhythms } = use(SubscriptionsContext)
   const rhythmOf = useRhythmOf()
   const isFirehose = (feedId: number) => rhythmOf(feedId) === 'firehose'
@@ -105,12 +144,7 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
   const empty = ready && digest.groups.every((group) => group.items.length === 0)
   const notice =
     days?.subscriptions === 0 ? (
-      <>
-        No Feeds yet.{' '}
-        <ActionLink href={sectionPath('feeds')} onNavigate={onShowFeeds}>
-          Add a Feed
-        </ActionLink>
-      </>
+      <NoFeeds onShowFeeds={onShowFeeds} />
     ) : empty ? (
       start.from === undefined ? (
         <>
@@ -130,7 +164,7 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
   const cell = (
     <ActionCell
       name="Digest"
-      revision={shownDay}
+      revision={start.from}
       time={{
         label: 'Day',
         summary: shownDay && today ? dayTitle(shownDay, today) : '',
@@ -148,12 +182,7 @@ export function DigestScreen({ start, onStart, onOpenItem, onOpenFeed, onShowFee
           ),
       }}
       view={[
-        cellChoice(
-          'Layout',
-          DIGEST_LAYOUT.options.map((option) => ({ value: option, label: LAYOUT_LABELS[option] })),
-          layout,
-          DIGEST_LAYOUT.choose,
-        ),
+        layoutChoice(layout),
         cellChoice(
           'Firehose',
           [
@@ -229,7 +258,7 @@ function Day({
   readonly group: DigestGroup
   readonly today: DateKey
   readonly treatment: FirehoseTreatment
-  readonly layout: DigestLayout
+  readonly layout: PagedLayout
   readonly isFirehose: (feedId: number) => boolean
   readonly actions: RowActions
 }) {
@@ -267,9 +296,7 @@ function Day({
       label={dayTitle(group.date, today)}
       lane={treatment === 'lane'}
       aside={laneAside}
-      customBody={
-        layout !== 'index' ? <Pictures layout={layout} date={group.date} rows={rows} actions={actions} /> : undefined
-      }
+      customBody={layout === 'columns' ? <Pictures date={group.date} rows={rows} actions={actions} /> : undefined}
     >
       {rows.map((row) =>
         row.kind === 'item' ? (

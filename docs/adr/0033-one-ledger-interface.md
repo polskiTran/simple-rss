@@ -5,3 +5,5 @@ The client has one interface, and one way to build a screen. `app.tsx` `App` ren
 The rejected alternative was the interface before this one, where each screen styled its own controls. Every new control invented another way to look pressable, and the design held only as long as review caught it.
 
 The system is greyscale, with colour only in data. There are two exceptions. The action cell is the one coloured, rounded surface (ADR 0037). Links inside an article are blue (`--x-link`), because in long text an ink underline alone was too easy to miss. Pink was rejected for links because it already means Saved.
+
+Italic outside an article means that a model wrote the words: a Gist, the sentence of a Story, or the name of a Topic. `ui/model-text.tsx` `ModelText` is the only primitive that sets it, and it takes plain text. Titles are the publisher's own and stay upright. A badge or a second colour beside each line was rejected, because a page of Stories holds a hundred of them. A Gist also has the word Gist before it for a screen reader, which does not announce italic.

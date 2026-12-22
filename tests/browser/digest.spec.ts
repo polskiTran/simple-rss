@@ -296,40 +296,38 @@ test.describe('a Firehose Feed’s day', () => {
     await expect(entry).toHaveCSS('text-decoration-line', 'underline')
   })
 
-  for (const layout of ['columns', 'wall']) {
-    test(`unfolds and folds a ${layout} card in place, frame by frame`, async ({ page, installation }) => {
-      await page.addInitScript((chosen) => localStorage.setItem('digest-layout', chosen), layout)
-      await asFirehose(page)
-      await openDigest(page, installation)
-      const toggle = page.getByRole('button', { name: /40 Feed Items from Field Notes/ })
-      const card = page.locator('.x-card', { has: toggle })
-      const toggleAt = (progress: number) =>
-        card.evaluate(async (box, at) => {
-          box.querySelector('button')?.click()
-          const playing = document.getAnimations()
-          for (const animation of playing) {
-            animation.pause()
-            animation.currentTime = Number(animation.effect?.getTiming().duration) * at
-          }
-          const { left, top, height } = box.getBoundingClientRect()
-          for (const animation of playing) animation.play()
-          await Promise.all(playing.map((animation) => animation.finished))
-          return { left, top, height }
-        }, progress)
-      const folded = await card.evaluate((box) => {
+  test('unfolds and folds a columns card in place, frame by frame', async ({ page, installation }) => {
+    await page.addInitScript(() => localStorage.setItem('digest-layout', 'columns'))
+    await asFirehose(page)
+    await openDigest(page, installation)
+    const toggle = page.getByRole('button', { name: /40 Feed Items from Field Notes/ })
+    const card = page.locator('.x-card', { has: toggle })
+    const toggleAt = (progress: number) =>
+      card.evaluate(async (box, at) => {
+        box.querySelector('button')?.click()
+        const playing = document.getAnimations()
+        for (const animation of playing) {
+          animation.pause()
+          animation.currentTime = Number(animation.effect?.getTiming().duration) * at
+        }
         const { left, top, height } = box.getBoundingClientRect()
+        for (const animation of playing) animation.play()
+        await Promise.all(playing.map((animation) => animation.finished))
         return { left, top, height }
-      })
-
-      const unfolding = await toggleAt(0.5)
-      await expect(page.getByRole('button', { name: 'Fold 40 Feed Items from Field Notes' })).toBeVisible()
-      const folding = await toggleAt(0.999)
-      await expect(title(page, 'Ledger entry 40')).toHaveCount(0)
-
-      expect({ left: unfolding.left, top: unfolding.top }).toEqual({ left: folded.left, top: folded.top })
-      expect(folding.height).toBeCloseTo(folded.height, 0)
+      }, progress)
+    const folded = await card.evaluate((box) => {
+      const { left, top, height } = box.getBoundingClientRect()
+      return { left, top, height }
     })
-  }
+
+    const unfolding = await toggleAt(0.5)
+    await expect(page.getByRole('button', { name: 'Fold 40 Feed Items from Field Notes' })).toBeVisible()
+    const folding = await toggleAt(0.999)
+    await expect(title(page, 'Ledger entry 40')).toHaveCount(0)
+
+    expect({ left: unfolding.left, top: unfolding.top }).toEqual({ left: folded.left, top: folded.top })
+    expect(folding.height).toBeCloseTo(folded.height, 0)
+  })
 })
 
 test.describe('the Digest on a phone', () => {

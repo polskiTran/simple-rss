@@ -2,7 +2,12 @@ import { Toggle } from '@base-ui/react/toggle'
 import { createContext, use, useOptimistic, useTransition } from 'react'
 import { saveToLibrary, unsaveFromLibrary } from '../api.js'
 
-export const ReportSaveFailure = createContext<(message: string | undefined) => void>(() => {})
+interface SaveReports {
+  onSaved(feedItemId: number, saved: boolean): void
+  onFailure(message: string | undefined): void
+}
+
+export const SaveReports = createContext<SaveReports>({ onSaved() {}, onFailure() {} })
 
 export function useSaveToggle({
   feedItemId,
@@ -13,22 +18,25 @@ export function useSaveToggle({
   readonly feedItemId: number
   readonly title: string
   readonly saved: boolean
-  onSaved(saved: boolean): void
+  onSaved?(saved: boolean): void
 }) {
   const [pending, startToggle] = useTransition()
   const [shown, show] = useOptimistic(saved)
-  const report = use(ReportSaveFailure)
+  const reports = use(SaveReports)
 
   function toggle() {
     if (pending) return
-    report(undefined)
+    reports.onFailure(undefined)
     startToggle(async () => {
       show(!saved)
       try {
         const membership = saved ? await unsaveFromLibrary(feedItemId) : await saveToLibrary(feedItemId)
-        onSaved(membership.saved)
+        onSaved?.(membership.saved)
+        reports.onSaved(feedItemId, membership.saved)
       } catch {
-        report(saved ? `“${title}” is still saved. Try once more.` : `“${title}” couldn’t be saved. Try once more.`)
+        reports.onFailure(
+          saved ? `“${title}” is still saved. Try once more.` : `“${title}” couldn’t be saved. Try once more.`,
+        )
       }
     })
   }

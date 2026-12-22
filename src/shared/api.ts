@@ -492,7 +492,7 @@ export const storiesSchema = z.discriminatedUnion('kind', [
     kind: z.literal('arranged'),
     today: dateKeySchema,
     model: z.string(),
-    sortedAt: z.string().nullable(),
+    sortedAt: z.object({ instant: z.string(), date: dateKeySchema, displayTime: z.string() }).nullable(),
     failure: z.enum([...ACCOUNT_FAILURES, ...SORT_FAILURES]).nullable(),
     notYetSorted: z.array(storyEntrySchema),
     topics: z.array(topicSchema),

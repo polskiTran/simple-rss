@@ -22,6 +22,7 @@ import type {
   RefreshFeedResponse,
   searchResultsSchema,
   ServiceMeta,
+  Stories,
   subscriptionListSchema,
 } from '../../src/shared/api.js'
 import { digest, library } from './fixtures.js'
@@ -53,6 +54,7 @@ interface Answers {
   'GET /api/digest': z.input<typeof digestSchema>
   [route: `GET /api/digest?${string}`]: z.input<typeof digestSchema>
   'GET /api/digest/days': z.input<typeof digestCalendarSchema>
+  'GET /api/stories': Stories
   'GET /api/library': z.input<typeof librarySchema>
   [route: `GET /api/library?${string}`]: z.input<typeof librarySchema>
   [route: `PUT /api/library/${number}`]: LibraryMembership

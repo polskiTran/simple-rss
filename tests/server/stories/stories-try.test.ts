@@ -2,9 +2,9 @@ import { existsSync, readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import { runCli } from '../../../src/server/cli.js'
 import { createLogger, type LogRecord } from '../../../src/server/logger.js'
-import { completion, openRouterError } from '../../support/fake-openrouter.js'
+import { arranging, completion, openRouterError } from '../../support/fake-openrouter.js'
 import { databasePathOf, type TestService } from '../../support/service-harness.js'
-import { arranging, MODEL_ACCESS_PATH, startStories, STORIES_KEY, titled } from '../../support/stories.js'
+import { MODEL_ACCESS_PATH, startStories, STORIES_KEY, titled } from '../../support/stories.js'
 import type { FixtureResponse } from '../../support/upstream-fixtures.js'
 
 async function tryIt(service: TestService) {

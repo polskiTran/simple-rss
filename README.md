@@ -14,9 +14,20 @@ Simple RSS is an opinionated RSS reader for intentional reading. It is designed 
 
 - **no read/unread state**: I dont want to see un read badge as it gets out of hand pretty quick
 - **Digest**: Feed Items are grouped by date and ordered chronologically without ranking.
+- **Stories**: Optional. The same Digest, but the last 36 hours are grouped by what they are about. Nothing is ranked or hidden.
 - **Saved**: Home to your saved feed items.
 - **Reader**: Read your feed item right here (powered by [defuddle](https://github.com/kepano/defuddle))
 - **One user, one installation.**
+
+## Stories
+
+Stories is a Layout of the Digest. A model you choose sorts the last 36 hours into Topics, puts posts about the same thing next to each other, and writes one line under a title saying what the post is about. Everything a model wrote is in italic. Titles are always the publisher's own.
+
+It is off until you add an [OpenRouter](https://openrouter.ai) key and a model in Settings. The rest of the reader works the same without it.
+
+Once it is on, the title, opening text and Feed of each new Feed Item are sent to OpenRouter and to the company that runs the model. Your subscriptions list and your saves are not.
+
+You pay OpenRouter for it. I measured it with `gemini-helium`: sorting 133 entries costs about $0.05, and with some 90 Feed Items a day it comes to about $13 a month in all. It pauses when you haven't opened Stories for 7 days.
 
 ## Architecture
 

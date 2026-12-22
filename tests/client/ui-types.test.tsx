@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ActionCell, ActionLink, LedgerRow, Section, TextField } from '../../src/client/ui/index.js'
+import { ActionCell, ActionLink, LedgerRow, ModelText, Section, Story, TextField } from '../../src/client/ui/index.js'
 
 function verifyUnrepresentableStates() {
   return [
@@ -29,6 +29,12 @@ function verifyUnrepresentableStates() {
     <Section key="both-label" id="s" label="Feed" rhythm="daily" labelExtra={<span>extra</span>} />,
     // @ts-expect-error TextField accepts text-like input types only
     <TextField key="checkbox" type="checkbox" />,
+    // @ts-expect-error Story opens with an entry or with a sentence, never both
+    <Story key="both-heads" lead="An entry" sentence="A sentence." coverage="2 publishers" nested="Rows" />,
+    // @ts-expect-error Story without an opening entry says how many publishers it covers
+    <Story key="uncounted" sentence="A sentence." nested="Rows" />,
+    // @ts-expect-error ModelText takes the words of a model as plain text, never elements
+    <ModelText key="markup">{<b>bold</b>}</ModelText>,
   ]
 }
 

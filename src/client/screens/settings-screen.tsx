@@ -40,7 +40,13 @@ const APPEARANCE_LABELS = { system: 'System', light: 'Light', dark: 'Dark' } as 
   string
 >
 
-export function SettingsScreen({ onAccessChanged }: { onAccessChanged(status: AuthStatus): void }) {
+export function SettingsScreen({
+  onAccessChanged,
+  onReadingChanged,
+}: {
+  onAccessChanged(status: AuthStatus): void
+  onReadingChanged(): void
+}) {
   useScreenTitle('Settings')
   const [appearance, setAppearance] = useState(storedAppearance)
   const [changing, setChanging] = useState(false)
@@ -75,8 +81,8 @@ export function SettingsScreen({ onAccessChanged }: { onAccessChanged(status: Au
             }}
           />
         </LedgerRow>
-        <Timezone />
-        <Stories />
+        <Timezone onChanged={onReadingChanged} />
+        <Stories onChanged={onReadingChanged} />
         <LedgerRow label="Export">
           <ActionRow>
             <ActionLink href="/api/subscriptions/export" download="subscriptions.opml">
@@ -107,7 +113,7 @@ export function SettingsScreen({ onAccessChanged }: { onAccessChanged(status: Au
   )
 }
 
-function Timezone() {
+function Timezone({ onChanged }: { onChanged(): void }) {
   const id = useId()
   const [preferences, { set, retry }] = useResource('preferences', fetchInstallationPreferences)
   const [saving, startSaving] = useTransition()
@@ -134,6 +140,7 @@ function Timezone() {
       try {
         const updated = await updateInstallationTimezone(chosen)
         set(() => updated)
+        onChanged()
       } catch (error) {
         set((current) => ({ ...current, timezone: held }))
         setFailure(timezoneFailure(error))
@@ -155,7 +162,7 @@ function Timezone() {
   )
 }
 
-function Stories() {
+function Stories({ onChanged }: { onChanged(): void }) {
   const [access, { set, retry }] = useResource('model-access', fetchModelAccess)
   const [open, setOpen] = useState<'form' | 'removal'>()
   const [removing, startRemoving] = useTransition()
@@ -182,6 +189,7 @@ function Stories() {
   }
   const settle = (updated: ModelAccess) => {
     set(() => updated)
+    onChanged()
     setOpen(undefined)
     opener.current?.focus()
   }

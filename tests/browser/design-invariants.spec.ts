@@ -3,9 +3,11 @@ import {
   addFeed,
   claim,
   expect,
+  expectNoBoxPastTheSideEdge,
   expectOnScreen,
   goTo,
   openCell,
+  openStories,
   saveFromReader,
   test,
   type Installation,
@@ -95,6 +97,24 @@ test.describe('design invariants on desktop', () => {
     expect(transitionDuration).toBe('0s')
   })
 })
+
+for (const width of [1280, 820, 375, 320]) {
+  test.describe(`design invariants of Stories at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } })
+
+    test('keeps the longest unbroken words of a model inside the page', async ({ page, installation }) => {
+      const unbroken = 'Antidisestablish'.repeat(5)
+      await openStories(page, installation, {
+        [unbroken]: [['Valley note 1', 'Harbour note 1'], ['Valley note 2']],
+        Rivers: [['Valley note 3', 'Valley note 4']],
+      })
+      await expect(page.getByRole('heading', { level: 2, name: unbroken })).toBeVisible()
+
+      await assertNoStraySurfacesOrOverflow(page)
+      await expectNoBoxPastTheSideEdge(page)
+    })
+  })
+}
 
 test.describe('design invariants on mobile 375px', () => {
   test.use({ viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true })

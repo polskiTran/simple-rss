@@ -250,6 +250,7 @@ describe('focus and reduced motion', () => {
       '.x-cell-star',
       '.x-calendar',
       '.x-cadence',
+      '.x-contents',
     ]) {
       expect(focusRules, selector).toContain(selector)
     }
@@ -350,6 +351,23 @@ describe('type', () => {
     for (const use of heavy) expect(enclosing(code, use.index).join(' ')).toMatch(/article-body/)
   })
 
+  it('sets italic only for words a model wrote and inside articles, so italic means one thing', async () => {
+    const code = css.replace(/\/\*[\s\S]*?\*\//g, '').replace(/@import[^;]*;/g, '')
+    const uses = [...code.matchAll(/:[^;{}]*\b(?:italic|oblique)\b/g)].map(({ index }) =>
+      enclosing(code, index).join(' '),
+    )
+    expect(uses).toContain('.x-model-text')
+    for (const use of uses) expect(use).toMatch(/^\.x-model-text$|article-body/)
+
+    const root = resolve(process.cwd(), 'src/client')
+    const sources = (await readdir(root, { recursive: true })).filter((file) => file.endsWith('.tsx'))
+    for (const file of sources) {
+      const source = await readFile(resolve(root, file), 'utf8')
+      expect(source, file).not.toMatch(/<(?:em|cite|dfn|address|var)(?=[\s/>])/)
+      if (file !== 'ui/model-text.tsx') expect(source, file).not.toContain('x-model-text')
+    }
+  })
+
   it('keeps monospace inside articles', () => {
     const code = css.replace(/\/\*[\s\S]*?\*\//g, '')
     const uses = [...code.matchAll(/font-family:[^;]*monospace/g)]
@@ -407,6 +425,7 @@ describe('primitive boundary', () => {
       'x-cadence',
       'x-calendar',
       'x-choices',
+      'x-contents',
       'x-day-label',
       'x-feed',
       'x-field',
@@ -414,10 +433,12 @@ describe('primitive boundary', () => {
       'x-fold-toggle',
       'x-gate-control',
       'x-gate-reason',
+      'x-gist',
       'x-ledger',
       'x-ledger-row',
       'x-legend',
       'x-link',
+      'x-model-text',
       'x-notice',
       'x-older',
       'x-opt',
@@ -426,7 +447,9 @@ describe('primitive boundary', () => {
       'x-save',
       'x-save-failure',
       'x-select',
+      'x-story',
       'x-title',
+      'x-topic',
       'x-words',
     ])
     const root = resolve(process.cwd(), 'src/client/screens')

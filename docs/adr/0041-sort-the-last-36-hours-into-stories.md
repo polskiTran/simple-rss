@@ -6,6 +6,10 @@ Stories shows the entries of the last 36 hours, grouped by a model into Topics a
 
 Every entry in the window is on the page exactly once, and every order follows a fixed rule. Entries not yet sorted come first, newest first. Topics keep the order they were created in, Stories are newest first by their newest entry, and the entries of a Story are oldest first. A Story that several publishers cover gets one sentence saying how its Feed Items relate, and is not moved up for it. Ranking by importance or by number of publishers was rejected: a score the User cannot check would decide what they see.
 
+## An open page holds still
+
+A page of Stories shows one answer until the User leaves for good. A sort that lands meanwhile does not move it, and coming back from an article or a Feed finds the same arrangement in the same place (ADR 0028). Swapping in the new arrangement on return was rejected, because the User would lose the row they had just left. What this accepts: a page left open for hours is hours old, and its note says when it was sorted.
+
 ## Every sort is a full one
 
 A sort sends every entry in the window, with the Topic each one is in now, and the answer replaces the whole arrangement (`stories/sorting.ts` `Sorting`). The alternative was to return only what changes. It cost about a fifth less, $0.041 against $0.050 for 133 entries, and was as steady, but it was steady because it never moved anything: given four planted mistakes and told to correct them, it fixed none. A full sort that is shown the current Topics fixed all four in the one run that tested it, and in another none of 78 old entries changed Topic when 55 more arrived.

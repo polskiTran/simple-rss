@@ -1,4 +1,4 @@
-import { type CSSProperties, type ReactNode, useLayoutEffect, useRef, useState } from 'react'
+import { type ReactNode, useLayoutEffect, useRef, useState } from 'react'
 import { flushSync } from 'react-dom'
 import { z } from 'zod'
 import type { DateKey, DigestItem } from '../../shared/api.js'
@@ -9,9 +9,10 @@ import { storedChoice } from '../stored-choice.js'
 import { FeedLink, FoldToggle, SaveAction, TitleLink, useRhythmOf } from '../ui/index.js'
 import { type DayRow, foldKey, timeSpan } from './firehose.js'
 
-export const DIGEST_LAYOUT = storedChoice('digest-layout', ['index', 'columns', 'wall'])
+export const DIGEST_LAYOUT = storedChoice('digest-layout', ['index', 'columns', 'stories'])
 export type DigestLayout = (typeof DIGEST_LAYOUT.options)[number]
-export const LAYOUT_LABELS = { index: 'Index', columns: 'Columns', wall: 'Wall' } as const satisfies Record<
+export type PagedLayout = Exclude<DigestLayout, 'stories'>
+export const LAYOUT_LABELS = { index: 'Index', columns: 'Columns', stories: 'Stories' } as const satisfies Record<
   DigestLayout,
   string
 >
@@ -49,55 +50,26 @@ export interface RowActions {
   onSaved(feedItemId: number, saved: boolean): void
 }
 
-const HANGS = [
-  [
-    [1, 6],
-    [7, 10],
-    [11, 13],
-  ],
-  [
-    [2, 5],
-    [6, 12],
-  ],
-  [
-    [1, 4],
-    [5, 8],
-    [9, 13],
-  ],
-  [
-    [3, 8],
-    [10, 13],
-  ],
-] as const
-
-function wallSpans(count: number, start: number): readonly (readonly [number, number])[] {
-  const spans: (readonly [number, number])[] = []
-  for (let row = start; spans.length < count; row++) spans.push(...(HANGS[row % HANGS.length] ?? []))
-  return spans.slice(0, count)
-}
-
 export function Pictures({
-  layout,
   date,
   rows,
   actions,
 }: {
-  readonly layout: Exclude<DigestLayout, 'index'>
   readonly date: DateKey
   readonly rows: readonly DayRow[]
   readonly actions: RowActions
 }) {
-  const spans = layout === 'wall' ? wallSpans(rows.length, Number(date.slice(8))) : []
-  const cards = rows.map((row, index) => {
-    const span = spans[index]
-    const style = span ? { '--from': span[0], '--to': span[1] } : undefined
-    return row.kind === 'item' ? (
-      <Card key={row.item.feedItemId} item={row.item} style={style} actions={actions} />
-    ) : (
-      <FoldCard key={`fold ${row.feedId}`} date={date} items={row.items} style={style} actions={actions} />
-    )
-  })
-  return layout === 'wall' ? <div className="x-wall">{cards}</div> : <Stacks cards={cards} />
+  return (
+    <Stacks
+      cards={rows.map((row) =>
+        row.kind === 'item' ? (
+          <Card key={row.item.feedItemId} item={row.item} actions={actions} />
+        ) : (
+          <FoldCard key={`fold ${row.feedId}`} date={date} items={row.items} actions={actions} />
+        ),
+      )}
+    />
+  )
 }
 
 function Stacks({ cards }: { readonly cards: readonly ReactNode[] }) {
@@ -131,17 +103,9 @@ function stackCount(columns: HTMLElement): number {
   return Number.isFinite(fitting) && Number.isFinite(most) ? Math.max(1, Math.min(most, fitting)) : 1
 }
 
-function Card({
-  item,
-  style,
-  actions,
-}: {
-  readonly item: DigestItem
-  readonly style: CSSProperties | undefined
-  readonly actions: RowActions
-}) {
+function Card({ item, actions }: { readonly item: DigestItem; readonly actions: RowActions }) {
   return (
-    <article className="x-card" style={style}>
+    <article className="x-card">
       <Picture src={item.imageUrl} />
       <TitleLink item={item} onOpen={actions.onOpenItem} />
       <Meta item={item} actions={actions}>
@@ -160,19 +124,17 @@ function Card({
 function FoldCard({
   date,
   items,
-  style,
   actions,
 }: {
   readonly date: DateKey
   readonly items: readonly DigestItem[]
-  readonly style: CSSProperties | undefined
   readonly actions: RowActions
 }) {
   const [latest] = items
   const { open, box, kept, toggle } = useFold<HTMLElement, HTMLLIElement>(date, latest?.feedId)
   if (!latest) return null
   return (
-    <article ref={box} className="x-card x-fold-card" style={style} data-open={open ? '' : undefined}>
+    <article ref={box} className="x-card x-fold-card" data-open={open ? '' : undefined}>
       <FoldToggle
         open={open}
         count={counted(items.length, 'Feed Item')}

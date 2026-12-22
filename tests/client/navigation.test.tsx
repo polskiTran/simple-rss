@@ -257,6 +257,21 @@ describe('the way back out of an opened screen', () => {
     expect(window.history.length).toBe(entries)
   })
 
+  it('goes back to the entry it was opened from when the app was opened at its bare address', async () => {
+    reading('/')
+    render(<App />)
+    const user = userEvent.setup()
+    await user.click(await screen.findByRole('link', { name: 'First light' }))
+    await openedArticle()
+    const entries = window.history.length
+
+    await user.click(wayBack())
+
+    expect(await screen.findByRole('heading', { level: 2, name: 'Today' })).toBeDefined()
+    expect(window.location.pathname).toBe('/')
+    expect(window.history.length).toBe(entries)
+  })
+
   it('walks to the origin of an article opened by address, which the browser’s Back then leaves', async () => {
     reading('/reader/3')
     render(<App />)

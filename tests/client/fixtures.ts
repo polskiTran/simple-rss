@@ -14,6 +14,8 @@ import {
   type ReaderArticle,
   type ReaderItem,
   type SearchResult,
+  type Stories,
+  type StoryEntry,
   type SubscriptionSummary,
 } from '../../src/shared/api.js'
 
@@ -140,6 +142,27 @@ export const digest = (overrides: Partial<Digest> = {}): Digest => ({
   today: TODAY,
   groups: [digestGroup()],
   nextFrom: null,
+  ...overrides,
+})
+
+export const storyEntry = (overrides: Partial<StoryEntry> = {}): StoryEntry => ({
+  ...digestItem(),
+  date: TODAY,
+  gist: null,
+  alsoIn: [],
+  ...overrides,
+})
+
+export type Arranged = Extract<Stories, { kind: 'arranged' }>
+
+export const arranged = (overrides: Partial<Arranged> = {}): Arranged => ({
+  kind: 'arranged',
+  today: TODAY,
+  model: 'google/gemini-helium',
+  sortedAt: { instant: '2026-08-08T16:50:00.000Z', date: TODAY, displayTime: '16:50' },
+  failure: null,
+  notYetSorted: [],
+  topics: [],
   ...overrides,
 })
 

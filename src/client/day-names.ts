@@ -60,6 +60,17 @@ export function dayAndTime(dateKey: DateKey, time: string | null, today: DateKey
   return time === null ? relative : `${relative}, ${time}`
 }
 
+export function entryTime(dateKey: DateKey, time: string | null, today: DateKey): string | null {
+  if (dateKey === today) return time
+  const day = relativeDay(dateKey, today) ?? weekday(dateKey).slice(0, 3)
+  return time === null ? day : `${day} ${time}`
+}
+
+export function sortedWhen(dateKey: DateKey, time: string, today: DateKey): string {
+  if (dateKey === today) return `at ${time}`
+  return dateKey === dayBefore(today) ? `yesterday at ${time}` : `on ${dayOfYear(dateKey, today)} at ${time}`
+}
+
 export function dayBefore(dateKey: DateKey): DateKey {
   return utcDayKey(Date.parse(`${dateKey}T12:00:00Z`) - 86_400_000)
 }

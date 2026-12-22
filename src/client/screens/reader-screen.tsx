@@ -1,18 +1,18 @@
 import { lazy, type ReactNode, Suspense, useEffect, useEffectEvent, useRef, useState } from 'react'
 import {
-  type Digest,
   type DigestStart,
   type FeedContent,
   type ReaderArticle,
   type ReaderDeadlineStage,
   type ReaderItem,
   type ReadingSource,
+  type Stories,
   utcDayKey,
 } from '../../shared/api.js'
 import { agentCopy } from '../agent-copy.js'
 import { fetchDigest, fetchReaderItem } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
-import { dayTitle } from '../day-names.js'
+import { dayTitle, entryTime } from '../day-names.js'
 import { holdsKeys } from '../editable.js'
 import { articleFailure, fetchArticleThroughDeadlines, STAGE_NOTES } from '../reader-article.js'
 import { READING_SOURCE_LABELS, READING_SOURCE_OPTIONS, resolvedReadingSource } from '../reading-source.js'
@@ -35,6 +35,7 @@ import {
 } from '../ui/index.js'
 import { useResource, valueInView } from '../use-resource.js'
 import { queueAround } from './firehose.js'
+import { entriesOf } from './held-stories.js'
 
 let articleMarkdown: typeof import('../components/article-markdown.js') | undefined
 
@@ -97,7 +98,6 @@ const TEXT_SIZE_LABELS = { small: 'Small', medium: 'Medium', large: 'Large' } as
 
 const TEXT_SIZES = ['small', 'medium', 'large'] as const satisfies readonly (typeof TEXT_SIZE.options)[number][]
 
-const QUEUE_LENGTH = 8
 const COPY_RESET_MS = 2_000
 
 export type ReaderGlimpse = Pick<
@@ -118,13 +118,22 @@ type Entering = 'whole' | 'body'
 interface ReaderScreenProps {
   readonly feedItemId: number
   readonly glimpse?: ReaderGlimpse | undefined
+  readonly storiesOrder?: Stories | undefined
   readonly origin: Origin
   onBack(origin: Origin): void
   onStep(feedItemId: number): void
   onOpenFeed(feedId: number): void
 }
 
-export function ReaderScreen({ feedItemId, glimpse, origin, onBack, onStep, onOpenFeed }: ReaderScreenProps) {
+export function ReaderScreen({
+  feedItemId,
+  glimpse,
+  storiesOrder,
+  origin,
+  onBack,
+  onStep,
+  onOpenFeed,
+}: ReaderScreenProps) {
   useEffect(() => {
     void loadArticleMarkdown()
   }, [])
@@ -179,35 +188,60 @@ export function ReaderScreen({ feedItemId, glimpse, origin, onBack, onStep, onOp
     )
   }
 
-  return (
-    <ReaderInDigest
-      item={item}
-      glimpsed={glimpsed !== undefined}
-      stepping={state.kind === 'loading' || item.feedItemId !== feedItemId}
-      origin={origin}
-      onBack={onBack}
-      onStep={onStep}
-      onOpenFeed={onOpenFeed}
-      onSaved={(saved) => set((current) => ({ ...current, saved }))}
-    />
-  )
+  const reader = {
+    item,
+    glimpsed: glimpsed !== undefined,
+    stepping: state.kind === 'loading' || item.feedItemId !== feedItemId,
+    origin,
+    onBack,
+    onStep,
+    onOpenFeed,
+    onSaved: (saved: boolean) => set((current) => ({ ...current, saved })),
+  }
+  return storiesOrder ? <ReaderInStories order={storiesOrder} {...reader} /> : <ReaderInDigest {...reader} />
 }
 
-interface ReaderInDigestProps extends Omit<ReaderScreenProps, 'feedItemId' | 'glimpse'> {
+interface PlacedReaderProps extends Omit<ReaderScreenProps, 'feedItemId' | 'glimpse' | 'storiesOrder'> {
   readonly item: ReaderItem
   readonly stepping: boolean
   onSaved(saved: boolean): void
 }
 
-function ReaderInDigest({ item, glimpsed, ...reader }: ReaderInDigestProps & { readonly glimpsed: boolean }) {
+interface Neighbours {
+  readonly previous: Pick<NextItem, 'feedItemId'> | undefined
+  readonly following: NextItem | undefined
+}
+
+function ReaderInDigest({ item, ...reader }: PlacedReaderProps & { readonly glimpsed: boolean }) {
   const [digestState] = useResource(`around ${item.date}`, (signal) => fetchDigest(daysAround(item), signal))
+  const rhythmOf = useRhythmOf()
+  const around = valueInView(digestState)
+  const queue = around
+    ? queueAround(around.groups, item.feedItemId, (feedId) => rhythmOf(feedId) === 'firehose', 1)
+    : undefined
+  const nextFromServer = item.nextInDigest ? { ...item.nextInDigest, feedId: undefined } : undefined
+  return <ReaderAmong item={item} previous={queue?.previous} following={queue?.next[0] ?? nextFromServer} {...reader} />
+}
+
+function ReaderInStories({
+  item,
+  order,
+  ...reader
+}: PlacedReaderProps & { readonly glimpsed: boolean; readonly order: Stories }) {
+  const entries = entriesOf(order)
+  const at = entries.findIndex((entry) => entry.feedItemId === item.feedItemId)
+  const next = at === -1 ? undefined : entries[at + 1]
+  const following = next && { ...next, displayTime: entryTime(next.date, next.displayTime, item.today) }
+  return <ReaderAmong item={item} previous={entries[at - 1]} following={following} {...reader} />
+}
+
+function ReaderAmong({ item, glimpsed, ...reader }: PlacedReaderProps & Neighbours & { readonly glimpsed: boolean }) {
   const [entry, setEntry] = useState<number | undefined>(item.feedItemId)
   if (entry !== undefined && entry !== item.feedItemId) setEntry(undefined)
   return (
     <OpenReader
       key={item.feedItemId}
       item={item}
-      around={valueInView(digestState)}
       entering={entry === item.feedItemId ? (glimpsed ? 'body' : 'whole') : undefined}
       {...reader}
     />
@@ -228,7 +262,8 @@ interface NextItem {
 
 function OpenReader({
   item,
-  around,
+  previous,
+  following,
   entering,
   stepping,
   origin,
@@ -236,7 +271,7 @@ function OpenReader({
   onStep,
   onOpenFeed,
   onSaved,
-}: ReaderInDigestProps & { readonly around: Digest | undefined; readonly entering: Entering | undefined }) {
+}: PlacedReaderProps & Neighbours & { readonly entering: Entering | undefined }) {
   const rhythmOf = useRhythmOf()
   const textSize = useStoredChoice(TEXT_SIZE)
   const [chosen, setChosen] = useState<ReadingSource>(item.readingSource)
@@ -254,13 +289,6 @@ function OpenReader({
       }
     },
   )
-  const queue = around
-    ? queueAround(around.groups, item.feedItemId, (feedId) => rhythmOf(feedId) === 'firehose', QUEUE_LENGTH)
-    : undefined
-  const nextFromServer: readonly NextItem[] = item.nextInDigest ? [{ ...item.nextInDigest, feedId: undefined }] : []
-  const next = queue && queue.next.length > 0 ? queue.next : nextFromServer
-  const [following] = next
-  const previous = queue?.previous
 
   const failed = sourceState.kind === 'unavailable' || sourceState.kind === 'unreachable'
   const loaded = sourceState.kind === 'loaded' && sourceState.value.source === source ? sourceState.value : undefined

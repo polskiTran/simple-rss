@@ -1,6 +1,6 @@
 import { eq, inArray } from 'drizzle-orm'
 import type { Stories, Story, StoryEntry, Topic } from '../../shared/api.js'
-import { dateKey, dayKeysIn } from '../calendar.js'
+import { dateKey, dayKeysIn, timeLabel } from '../calendar.js'
 import type { Clock } from '../clock.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
 import { digestItemOf, newestDigestRows } from '../persistence/digest-item.js'
@@ -58,7 +58,7 @@ export class StoriesService {
       kind: 'arranged',
       today: dateKey(now, timezone),
       model: access.model,
-      sortedAt: arrangedAt,
+      sortedAt: arrangedAt === null ? null : sortedAt(new Date(arrangedAt), timezone),
       failure: accountFailure ?? sortFailure,
       notYetSorted: newestFirst.filter(({ placement }) => placement === null).map(({ entry }) => entry),
       topics: topicsOf(newestFirst.filter(isPlaced)),
@@ -91,6 +91,10 @@ export class StoriesService {
       return [{ entry: { ...item, date: dayOf(leader.chronologyAt), gist, alsoIn }, publisher, placement }]
     })
   }
+}
+
+function sortedAt(at: Date, timezone: string) {
+  return { instant: at.toISOString(), date: dateKey(at, timezone), displayTime: timeLabel(at, timezone) }
 }
 
 function isPlaced(shown: ShownEntry): shown is PlacedEntry {

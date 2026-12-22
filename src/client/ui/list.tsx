@@ -5,6 +5,7 @@ import { rhythmOf } from '../../shared/rhythm.js'
 import type { OlderState } from '../use-resource.js'
 import { Action } from './action.js'
 import { FeedLink, TitleLink } from './links.js'
+import { ModelText } from './model-text.js'
 import { SaveButton, useSaveToggle } from './save.js'
 
 export interface ListedItem {
@@ -49,7 +50,9 @@ export function ItemRow({
   item,
   title,
   snippet,
+  gist,
   feed,
+  alsoIn = [],
   time = item.displayTime,
   unsaved = false,
   onOpen,
@@ -58,17 +61,19 @@ export function ItemRow({
   readonly item: ListedItem
   readonly title?: ReactNode
   readonly snippet?: ReactNode
+  readonly gist?: string | null
   readonly feed?: ReactNode
+  readonly alsoIn?: readonly string[]
   readonly time?: ReactNode
   readonly unsaved?: boolean
   onOpen(feedItemId: number): void
-  onSaved(feedItemId: number, saved: boolean): void
+  onSaved?(feedItemId: number, saved: boolean): void
 }) {
   const { shown, toggle } = useSaveToggle({
     feedItemId: item.feedItemId,
     title: item.title,
     saved: item.saved,
-    onSaved: (saved) => onSaved(item.feedItemId, saved),
+    onSaved: (saved) => onSaved?.(item.feedItemId, saved),
   })
   return (
     <Row
@@ -80,9 +85,24 @@ export function ItemRow({
             {title ?? item.title}
           </TitleLink>
           {snippet ? <span className="x-search-snippet">{snippet}</span> : null}
+          {gist ? (
+            <span className="x-gist">
+              <span className="visually-hidden">Gist: </span>
+              <ModelText>{gist}</ModelText>
+            </span>
+          ) : null}
         </>
       }
-      feed={feed}
+      feed={
+        alsoIn.length === 0 ? (
+          feed
+        ) : (
+          <>
+            {feed}
+            <span className="x-grey">, also in {listed(alsoIn)}</span>
+          </>
+        )
+      }
       end={
         <>
           <SaveButton title={item.title} shown={shown} onToggle={toggle} />
@@ -90,6 +110,15 @@ export function ItemRow({
         </>
       }
     />
+  )
+}
+
+const NAMES = new Intl.ListFormat('en-GB', { type: 'conjunction' })
+
+function listed(names: readonly string[]): ReactNode {
+  return NAMES.formatToParts(names).map(({ type, value }, index) =>
+    // biome-ignore lint/suspicious/noArrayIndexKey: the parts of one fixed list, where two Feeds can share a title
+    type === 'element' ? <bdi key={index}>{value}</bdi> : value,
   )
 }
 

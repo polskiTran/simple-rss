@@ -1,4 +1,5 @@
 import {
+  ACCOUNT_FAILURES,
   type DateKey,
   dateKeySchema,
   type DigestCalendar,
@@ -14,6 +15,10 @@ import {
   type ReaderArticle,
   type ReaderItem,
   MAX_FEED_TITLE_LENGTH,
+  SORT_FAILURES,
+  type Stories,
+  type Story,
+  type StoryEntry,
   SEARCH_RESULT_LIMIT,
   SEARCH_SUBSCRIPTION_LIMIT,
   type SearchResult,
@@ -25,11 +30,13 @@ import {
   UNTITLED_FEED_ITEM_TITLE,
   utcDayKey,
 } from '../../shared/api.js'
+import { TYPICAL_FEEDS, TYPICAL_TOPICS, TYPICAL_WAITING, type TypicalEntry } from './typical-day.js'
 
-const DATASETS = ['demo', 'worst', 'empty', 'one', 'huge'] as const
+const DATASETS = ['demo', 'typical', 'worst', 'empty', 'one', 'huge'] as const
 type Dataset = (typeof DATASETS)[number]
 const LABELS = {
   demo: 'Demo data',
+  typical: 'Typical day',
   worst: 'Worst case',
   empty: 'Empty',
   one: 'One',
@@ -41,6 +48,7 @@ const day = (key: string) => dateKeySchema.parse(key)
 
 const TODAY = day('2026-10-22')
 const YESTERDAY = day('2026-10-21')
+const TWO_DAYS_AGO = day('2026-10-20')
 const LAST_YEAR = day('2025-12-31')
 
 function isDataset(value: string | null): value is Dataset {
@@ -155,6 +163,12 @@ const WORST_FEEDS: readonly FeedSeed[] = [
   { title: 'Engineering', domain: 'eng.example.org', homePageUrl: 'https://eng.example.org/', cadence: busyCadence },
 ]
 
+function cadenceOf(activeDays: number, perDay: number): readonly number[] {
+  return Array.from({ length: 30 }, (_, index) =>
+    Math.floor(((index + 1) * activeDays) / 30) > Math.floor((index * activeDays) / 30) ? perDay : 0,
+  )
+}
+
 function subscription(seed: FeedSeed, index: number): SubscriptionSummary {
   return {
     feedId: index + 1,
@@ -180,6 +194,10 @@ function hugeFeeds(): FeedSeed[] {
 
 function feedsOf(dataset: Exclude<Dataset, 'demo'>): SubscriptionSummary[] {
   switch (dataset) {
+    case 'typical':
+      return TYPICAL_FEEDS.map(({ activeDays, perDay, ...seed }, index) =>
+        subscription({ ...seed, cadence: cadenceOf(activeDays, perDay) }, index),
+      )
     case 'worst':
       return WORST_FEEDS.map(subscription)
     case 'empty':
@@ -285,6 +303,17 @@ function digestOf(dataset: Exclude<Dataset, 'demo'>): Digest {
   nextItemId = 1
   const feeds = feedsOf(dataset)
   switch (dataset) {
+    case 'typical': {
+      const byDay = Map.groupBy(
+        entriesIn(storiesOf(dataset)).sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt)),
+        ({ date }) => date,
+      )
+      return {
+        today: TODAY,
+        groups: [...byDay].map(([date, entries]) => ({ date, items: entries })),
+        nextFrom: null,
+      }
+    }
     case 'worst':
       return {
         today: TODAY,
@@ -330,6 +359,236 @@ function digestOf(dataset: Exclude<Dataset, 'demo'>): Digest {
   }
 }
 
+const NOW = `${TODAY}T17:00:00Z`
+const FIRST_STORY_ENTRY_ID = 10_001
+
+function typicalEntry({ hoursAgo, ...entry }: TypicalEntry): EntrySeed {
+  const at = new Date(Date.parse(NOW) - hoursAgo * 3_600_000).toISOString()
+  return { ...entry, date: day(at.slice(0, 10)), time: at.slice(11, 16) }
+}
+
+interface EntrySeed extends ItemSeed {
+  readonly date?: DateKey
+  readonly gist?: string | null
+  readonly alsoIn?: readonly number[]
+}
+
+interface StorySeed {
+  readonly sentence?: string | undefined
+  readonly entries: readonly EntrySeed[]
+}
+
+interface StoriesSeed {
+  readonly waiting: readonly EntrySeed[]
+  readonly topics: readonly { readonly name: string; readonly stories: readonly StorySeed[] }[]
+}
+
+const LONGEST_GIST = `${LONG_SUMMARY.slice(0, 299)}.`
+const RTL_GIST = 'يشرح لماذا قد يكون البدء من الصفر أقل كلفة من إصلاح ما تراكم، ومتى لا يكون كذلك أبدًا.'
+
+const WORST_STORIES: StoriesSeed = {
+  waiting: [
+    { feed: 1, title: LONG_TITLE, time: '16:59', gist: LONGEST_GIST, saved: true, alsoIn: [2, 5, 7, 1] },
+    { feed: 2, title: WORST_TODAY[1]?.title ?? '', time: '16:10', gist: null },
+    { feed: 3, title: 'J', time: '16:00', gist: 'J.' },
+    { feed: 8, title: UNTITLED_FEED_ITEM_TITLE, time: '15:15' },
+  ],
+  topics: [
+    {
+      name: 'Konsekwencje nieoczywistych decyzji architektonicznych w systemach rozproszonych',
+      stories: [
+        {
+          sentence: LONGEST_GIST,
+          entries: WORST_FEEDS.map((_, index) => ({
+            feed: index + 1,
+            title: index === 3 ? LONG_TITLE : `Coverage number ${index + 1}`,
+            time: `0${index % 10}:00`,
+            date: YESTERDAY,
+            gist: 'Never shown under a sentence.',
+            saved: index % 5 === 1,
+            alsoIn: index === 5 ? [3, 7] : [],
+          })),
+        },
+        {
+          entries: [
+            { feed: 3, title: 'Two publishers and no sentence', time: '10:00', gist: 'Never shown.' },
+            { feed: 4, title: '分布式系统中的一致性问题：从理论到实践的完整指南（第三部分）', time: '11:00' },
+          ],
+        },
+        {
+          entries: [
+            {
+              feed: 9,
+              title: '<b>Release</b> &amp; notes — **v2.0** is out',
+              time: '20:00',
+              date: TWO_DAYS_AGO,
+              gist: '<img src=x onerror=alert(1)> **Bold** claims & [a link](https://example.com).',
+              saved: true,
+            },
+            { feed: 9, title: LONG_TITLE, time: '09:00', gist: LONGEST_GIST },
+            { feed: 9, title: 'Release notes, continued', time: '09:30' },
+          ],
+        },
+      ],
+    },
+    {
+      name: 'لماذا نعيد تصميم كل شيء',
+      stories: [
+        {
+          entries: [
+            { feed: 5, title: 'لماذا نعيد تصميم كل شيء من الصفر؟', time: '12:30', gist: RTL_GIST, alsoIn: [3] },
+          ],
+        },
+        {
+          sentence: RTL_GIST,
+          entries: [
+            { feed: 5, title: 'الجزء الأول', time: '12:00' },
+            { feed: 6, title: 'Part two', time: '13:00' },
+          ],
+        },
+      ],
+    },
+    {
+      name: '<i>Markup</i> & **stars**',
+      stories: [{ entries: [{ feed: 6, title: POST_TITLE, time: '07:45', gist: null }] }],
+    },
+    {
+      name: 'Benachrichtigungseinstellungsverwaltungsoberflächenprogrammierschnittstellenfrag',
+      stories: [{ entries: [{ feed: 7, title: 'Ein Beitrag', time: '00:00' }] }],
+    },
+    ...Array.from({ length: 36 }, (_, index) => ({
+      name: `Subject ${index + 1}`,
+      stories: [{ entries: [{ feed: 11, title: 'Engineering update', time: '09:00', gist: 'Reports on the week.' }] }],
+    })),
+  ],
+}
+
+function storiesSeedOf(dataset: Exclude<Dataset, 'demo'>): StoriesSeed {
+  switch (dataset) {
+    case 'typical':
+      return {
+        waiting: TYPICAL_WAITING.map(typicalEntry),
+        topics: TYPICAL_TOPICS.map(({ name, stories }) => ({
+          name,
+          stories: stories.map(({ sentence, entries }) => ({ sentence, entries: entries.map(typicalEntry) })),
+        })),
+      }
+    case 'worst':
+      return WORST_STORIES
+    case 'empty':
+      return { waiting: [], topics: [] }
+    case 'one':
+      return {
+        waiting: [],
+        topics: [
+          { name: 'One', stories: [{ entries: [{ feed: 1, title: 'One', time: '09:00', gist: 'Counts to one.' }] }] },
+        ],
+      }
+    case 'huge':
+      return {
+        waiting: [],
+        topics: Array.from({ length: 10 }, (_, topic) => ({
+          name: `Subject ${topic + 1}`,
+          stories: Array.from({ length: 50 }, (_, index) => ({
+            entries: [
+              {
+                feed: topic * 50 + index + 1,
+                title: `Item ${topic * 50 + index + 1}`,
+                time: '12:00',
+                gist: 'Says one thing.',
+              },
+            ],
+          })),
+        })),
+      }
+  }
+}
+
+function storiesOf(dataset: Exclude<Dataset, 'demo'>): Arranged {
+  const feeds = feedsOf(dataset)
+  const seed = storiesSeedOf(dataset)
+  let nextEntryId = FIRST_STORY_ENTRY_ID
+  const entryOf = ({ date = TODAY, gist = null, alsoIn = [], ...item }: EntrySeed): StoryEntry => ({
+    ...digestItem(item, date, feeds),
+    feedItemId: nextEntryId++,
+    date,
+    gist,
+    alsoIn: alsoIn.map((feedId) => ({ feedId, feedTitle: feedTitle(feeds, feedId) })),
+  })
+  const publisherOf = (feedId: number) => feeds.find((feed) => feed.feedId === feedId)?.domain ?? 'example.com'
+  const storyOf = ({ sentence, entries }: StorySeed): Story => ({
+    storyId: nextEntryId,
+    sentence: sentence ?? null,
+    publishers: [...new Set(entries.map(({ feed }) => publisherOf(feed)))],
+    entries: entries.map(entryOf),
+  })
+  return {
+    kind: 'arranged',
+    today: TODAY,
+    model: dataset === 'worst' ? MODEL : 'google/gemini-helium',
+    sortedAt:
+      dataset === 'worst'
+        ? { instant: `${LAST_YEAR}T23:50:00Z`, date: LAST_YEAR, displayTime: '23:50' }
+        : { instant: `${TODAY}T16:50:00Z`, date: TODAY, displayTime: '16:50' },
+    failure: null,
+    notYetSorted: seed.waiting.map(entryOf),
+    topics: seed.topics.map(({ name, stories }, index) => ({
+      topicId: index + 1,
+      name,
+      stories: stories.map(storyOf),
+    })),
+  }
+}
+
+type Arranged = Extract<Stories, { kind: 'arranged' }>
+
+function entriesIn({ notYetSorted, topics }: Arranged): StoryEntry[] {
+  return [...notYetSorted, ...topics.flatMap(({ stories }) => stories.flatMap(({ entries }) => entries))]
+}
+
+const STORIES_STATES = [
+  ...ACCOUNT_FAILURES,
+  ...SORT_FAILURES,
+  'no-key',
+  'no-feeds',
+  'nothing',
+  'first-run',
+  'loading',
+  'unavailable',
+  'unreachable',
+] as const
+type StoriesState = (typeof STORIES_STATES)[number]
+
+function chosenStoriesState(): StoriesState | undefined {
+  const chosen = new URLSearchParams(window.location.search).get('stories')
+  return STORIES_STATES.find((state) => state === chosen)
+}
+
+function storiesIn(state: StoriesState | undefined, dataset: Exclude<Dataset, 'demo'>): Stories {
+  const arranged = storiesOf(dataset)
+  switch (state) {
+    case 'no-key':
+      return { kind: 'unconfigured' }
+    case 'no-feeds':
+    case 'nothing':
+      return { ...arranged, notYetSorted: [], topics: [] }
+    case 'first-run':
+      return {
+        ...arranged,
+        sortedAt: null,
+        notYetSorted: entriesIn(arranged).sort((a, b) => b.firstSeenAt.localeCompare(a.firstSeenAt)),
+        topics: [],
+      }
+    case undefined:
+    case 'loading':
+    case 'unavailable':
+    case 'unreachable':
+      return arranged
+    default:
+      return { ...arranged, failure: state }
+  }
+}
+
 function calendarOf(dataset: Exclude<Dataset, 'demo'>): DigestCalendar {
   const listed = new Map(digestOf(dataset).groups.map((group) => [group.date, group.items.length]))
   const days = Array.from({ length: 26 * 7 }, (_, index) => {
@@ -359,6 +618,20 @@ function libraryOf(dataset: Exclude<Dataset, 'demo'>): Library {
     savedDate,
   })
   switch (dataset) {
+    case 'typical': {
+      const saved = entriesIn(storiesOf(dataset)).filter((entry) => entry.saved)
+      return {
+        today: TODAY,
+        total: saved.length,
+        items: saved.map((entry) => ({
+          ...entry,
+          subscribed: true,
+          savedAt: entry.firstSeenAt,
+          savedDate: entry.date,
+        })),
+        nextCursor: null,
+      }
+    }
     case 'worst':
       return {
         today: TODAY,
@@ -453,7 +726,10 @@ const ARTICLE = [
 
 function readerItemOf(dataset: Exclude<Dataset, 'demo'>, feedItemId: number): ReaderItem | undefined {
   const { today, groups } = digestOf(dataset)
-  const listed = groups.flatMap((group) => group.items.map((item) => ({ item, date: group.date })))
+  const listed = [
+    ...groups.flatMap((group) => group.items.map((item) => ({ item, date: group.date }))),
+    ...(dataset === 'typical' ? [] : entriesIn(storiesOf(dataset)).map((entry) => ({ item: entry, date: entry.date }))),
+  ]
   const at = listed.findIndex(({ item }) => item.feedItemId === feedItemId)
   const found = listed[at]
   if (!found) return undefined
@@ -549,18 +825,27 @@ function searchOf(dataset: Exclude<Dataset, 'demo'>, query: URLSearchParams): Se
   }
 }
 
-function answer(dataset: Exclude<Dataset, 'demo'>, method: string, path: string, query: URLSearchParams) {
+const MODEL = 'cognitivecomputations/dolphin-mistral-24b-venice-edition'
+
+function answer(
+  dataset: Exclude<Dataset, 'demo'>,
+  storiesState: StoriesState | undefined,
+  method: string,
+  path: string,
+  query: URLSearchParams,
+) {
   if (path === '/api/auth/status') return { claimed: true, authenticated: true }
   if (path === '/api/meta') return { name: 'simple-rss', version: '0.0.0-worst-case' }
   if (path === '/api/settings') return { timezone: 'America/Argentina/ComodRivadavia' }
   if (path === '/api/settings/model-access' && method === 'GET') {
     return (
-      dataset === 'empty'
-        ? { kind: 'unconfigured' }
-        : { kind: 'configured', keyEnding: '4f2a', model: 'cognitivecomputations/dolphin-mistral-24b-venice-edition' }
+      dataset === 'empty' ? { kind: 'unconfigured' } : { kind: 'configured', keyEnding: '4f2a', model: MODEL }
     ) satisfies ModelAccess
   }
-  if (path === '/api/feeds') return { subscriptions: feedsOf(dataset) } satisfies SubscriptionList
+  if (path === '/api/feeds') {
+    return { subscriptions: storiesState === 'no-feeds' ? [] : feedsOf(dataset) } satisfies SubscriptionList
+  }
+  if (path === '/api/stories') return storiesIn(storiesState, dataset)
   if (path === '/api/digest') {
     const digest = digestOf(dataset)
     const parsedFrom = dateKeySchema.safeParse(query.get('from'))
@@ -609,6 +894,7 @@ function slowed() {
 
 export function install() {
   const dataset = chosenDataset()
+  const storiesState = chosenStoriesState()
   mountToggle(dataset)
 
   const realFetch = window.fetch.bind(window)
@@ -616,7 +902,12 @@ export function install() {
     const url = new URL(input instanceof Request ? input.url : String(input), window.location.href)
     const method = init?.method ?? (input instanceof Request ? input.method : 'GET')
     if (slowed() && url.pathname.startsWith('/api/')) await new Promise((resolve) => setTimeout(resolve, SLOW_MS))
-    const body = dataset === 'demo' ? undefined : answer(dataset, method, url.pathname, url.searchParams)
+    if (url.pathname === '/api/stories' && storiesState !== undefined) {
+      if (storiesState === 'loading') await new Promise(() => {})
+      if (storiesState === 'unavailable') return new Response(null, { status: 503 })
+      if (storiesState === 'unreachable') throw new TypeError('Failed to fetch')
+    }
+    const body = dataset === 'demo' ? undefined : answer(dataset, storiesState, method, url.pathname, url.searchParams)
     if (body === undefined) return realFetch(input, init)
     return new Response(JSON.stringify(body), { status: 200, headers: { 'content-type': 'application/json' } })
   }

@@ -8,17 +8,10 @@ import {
   itemsAsked,
   openRouterError,
   sortingAnswer,
-} from '../../support/fake-openrouter.js'
-import {
   arranging,
   currentKeyOf,
-  HOUR_MS,
-  MODEL_ACCESS_PATH,
-  shapeOf,
-  startStories,
-  STORIES_KEY,
-  titled,
-} from '../../support/stories.js'
+} from '../../support/fake-openrouter.js'
+import { HOUR_MS, MODEL_ACCESS_PATH, shapeOf, startStories, STORIES_KEY, titled } from '../../support/stories.js'
 import type { FixtureResponse } from '../../support/upstream-fixtures.js'
 
 const MINUTE_MS = 60_000
@@ -231,7 +224,7 @@ describe('an answer to sorting', () => {
 
     const after = await stories.open()
     expect(after.topics).toEqual(before.topics)
-    expect(after.sortedAt).toBe(before.sortedAt)
+    expect(after.sortedAt).toEqual(before.sortedAt)
     expect(after.failure).not.toBeNull()
   })
 
@@ -422,7 +415,7 @@ describe('when it sorts', () => {
     held.resolve()
     await pass
 
-    expect(Date.parse((await stories.open()).sortedAt!)).toBe(sentAt + 2 * MINUTE_MS)
+    expect(Date.parse((await stories.open()).sortedAt!.instant)).toBe(sentAt + 2 * MINUTE_MS)
     expect(await wakeAfter(stories, 58 * MINUTE_MS - 1)).toBe(1)
     expect(await wakeAfter(stories, 1)).toBe(2)
   })

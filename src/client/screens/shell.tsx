@@ -19,8 +19,8 @@ import {
   Action,
   ActionCellHost,
   Notice,
-  ReportSaveFailure,
   RoutedLink,
+  SaveReports,
   SubscriptionsContext,
   TextField,
 } from '../ui/index.js'
@@ -28,6 +28,7 @@ import { useResource, valueInView } from '../use-resource.js'
 import { DigestScreen } from './digest-screen.js'
 import { FeedScreen } from './feed-screen.js'
 import { FeedsScreen } from './feeds-screen.js'
+import { type HeldStories, withEntrySaved } from './held-stories.js'
 import { LibraryScreen } from './library-screen.js'
 import { type ReaderGlimpse, ReaderScreen, useArticleMarkdownOnIntent } from './reader-screen.js'
 import { SearchScreen } from './search-screen.js'
@@ -52,17 +53,27 @@ export function Shell({ navigation, onAccessChanged }: ShellProps) {
   const page = useRef<HTMLElement>(null)
   useArrival(navigation.arrival, page)
   const [saveFailure, setSaveFailure] = useState<string>()
+  const [heldStories, holdStories] = useState<HeldStories>()
+  const saveReports = useMemo(
+    () => ({
+      onFailure: setSaveFailure,
+      onSaved: (feedItemId: number, saved: boolean) =>
+        holdStories((held) => held && withEntrySaved(held, feedItemId, saved)),
+    }),
+    [],
+  )
 
   const [glimpse, setGlimpse] = useState<ReaderGlimpse>()
-  const screen = screenFor(navigation, glimpse, {
+  const screen = screenFor(navigation, glimpse, heldStories, {
     onSubscriptionsChanged: reloadSubscriptions,
     onAccessChanged,
     onGlimpse: setGlimpse,
+    onHoldStories: holdStories,
   })
 
   return (
     <SubscriptionsContext value={{ list, rhythms }}>
-      <ReportSaveFailure value={setSaveFailure}>
+      <SaveReports value={saveReports}>
         <div className="x x-page">
           <TopBar navigation={navigation} />
           <main ref={page}>
@@ -77,7 +88,7 @@ export function Shell({ navigation, onAccessChanged }: ShellProps) {
           </main>
           <ActionCellHost />
         </div>
-      </ReportSaveFailure>
+      </SaveReports>
     </SubscriptionsContext>
   )
 }
@@ -86,14 +97,25 @@ interface ShellActions {
   onSubscriptionsChanged(): void
   onAccessChanged(status: AuthStatus): void
   onGlimpse(glimpse: ReaderGlimpse | undefined): void
+  onHoldStories(held: HeldStories | undefined): void
 }
 
-function screenFor(navigation: Navigation, glimpse: ReaderGlimpse | undefined, actions: ShellActions): ReactNode {
+function screenFor(
+  navigation: Navigation,
+  glimpse: ReaderGlimpse | undefined,
+  heldStories: HeldStories | undefined,
+  actions: ShellActions,
+): ReactNode {
   const { location } = navigation
   const here = originOf(location)
-  const openReader = (feedItemId: number, glimpseOfRow: ReaderGlimpse | undefined) => {
+  const openReader = (feedItemId: number, glimpseOfRow: ReaderGlimpse | undefined, storiesVisit?: number) => {
     actions.onGlimpse(glimpseOfRow)
-    navigation.openReader(feedItemId, here)
+    navigation.openReader(feedItemId, { ...here, storiesVisit })
+  }
+  const dropStories = () => actions.onHoldStories(undefined)
+  const feedChanged = () => {
+    dropStories()
+    actions.onSubscriptionsChanged()
   }
   switch (location.screen) {
     case 'digest':
@@ -104,6 +126,13 @@ function screenFor(navigation: Navigation, glimpse: ReaderGlimpse | undefined, a
           onOpenItem={openReader}
           onOpenFeed={(feedId) => navigation.openFeed(feedId, here)}
           onShowFeeds={() => navigation.navigate('feeds')}
+          held={heldStories}
+          storiesActions={{
+            onHold: actions.onHoldStories,
+            onOpenItem: openReader,
+            onOpenFeed: (feedId) => navigation.openFeed(feedId, here),
+            onShowSettings: () => navigation.navigate('settings'),
+          }}
         />
       )
     case 'saved':
@@ -127,9 +156,9 @@ function screenFor(navigation: Navigation, glimpse: ReaderGlimpse | undefined, a
           origin={location.origin}
           onBack={navigation.returnTo}
           onOpenItem={openReader}
-          onRenamed={actions.onSubscriptionsChanged}
+          onRenamed={feedChanged}
           onUnsubscribed={() => {
-            actions.onSubscriptionsChanged()
+            feedChanged()
             navigation.navigate('feeds')
           }}
         />
@@ -140,13 +169,14 @@ function screenFor(navigation: Navigation, glimpse: ReaderGlimpse | undefined, a
           feedItemId={location.feedItemId}
           glimpse={glimpse}
           origin={location.origin}
+          storiesOrder={heldStories?.visit === location.origin.storiesVisit ? heldStories?.stories : undefined}
           onBack={navigation.returnTo}
           onStep={navigation.stepReader}
           onOpenFeed={(feedId) => navigation.openFeed(feedId, here)}
         />
       )
     case 'settings':
-      return <SettingsScreen onAccessChanged={actions.onAccessChanged} />
+      return <SettingsScreen onAccessChanged={actions.onAccessChanged} onReadingChanged={dropStories} />
     case 'search':
       return (
         <SearchScreen

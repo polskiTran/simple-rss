@@ -14,6 +14,7 @@ const PID_FILE = join(RUN, 'vite.pid')
 const LOG_FILE = join(RUN, 'vite.log')
 const ORIGIN = 'http://127.0.0.1:5199'
 const DEV_STORE_KEY = 'break-ui:data'
+const LAYOUT_KEY = 'digest-layout'
 const MIN_FREE_MB = 1024
 
 const playwright = createRequire(join(ROOT, 'package.json'))('@playwright/test')
@@ -31,6 +32,7 @@ const TARGETS = {
 
 const SCREENS = {
   digest: { path: '/', ready: '.x-day' },
+  stories: { path: '/', layout: 'stories', ready: '.x-topic' },
   feeds: { path: '/feeds', ready: '.x-day' },
   saved: { path: '/saved', ready: '.x-day' },
   feed: { path: '/feeds/1', ready: '.x-day', needsData: true },
@@ -39,7 +41,12 @@ const SCREENS = {
   reader: { path: '/', open: 'a[href^="/reader/"]', ready: '.x-reader-body p', needsData: true },
 }
 
-const SAME_BAR = ['digest', 'feeds', 'saved', 'feed', 'settings', 'search', 'reader']
+const SAME_BAR = ['digest', 'stories', 'feeds', 'saved', 'feed', 'settings', 'search', 'reader']
+
+function settledAt(data, screen, params) {
+  if (screen === 'stories' && params.includes('stories=loading')) return '.x-skeleton'
+  return data === 'empty' || (screen === 'stories' && params.length > 0) ? 'main h1' : undefined
+}
 
 function options(args) {
   const parsed = { params: [] }
@@ -158,7 +165,8 @@ function probe() {
     .map((element) => `${element.tagName.toLowerCase()}.${element.getAttribute('class') ?? ''}`)
 
   const brokenWords = []
-  const read = '.x-top, .x-ledger-row, .x-day-label, .x-t, .x-f, .x-card, .x-reader-title'
+  const read =
+    '.x-top, .x-ledger-row, .x-day-label, .x-t, .x-f, .x-card, .x-reader-title, .x-stories-note, .x-topic-head, .x-story-sentence, .x-story-coverage'
   for (const block of document.querySelectorAll(read)) {
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -297,15 +305,20 @@ async function sweep(args) {
     for (const screen of screens?.split(',') ?? Object.keys(SCREENS)) {
       errors.length = 0
       unanswered.length = 0
-      const { path, open, ready, needsData } = SCREENS[screen]
+      const { path, layout, open, ready, needsData } = SCREENS[screen]
       if (needsData && data === 'empty') continue
       const joined = query ? `${path}${path.includes('?') ? '&' : '?'}${query}` : path
       await page.goto(`${ORIGIN}${joined}`)
+      await page.evaluate(
+        ([key, chosen]) => (chosen ? localStorage.setItem(key, chosen) : localStorage.removeItem(key)),
+        [LAYOUT_KEY, layout],
+      )
+      if (layout) await page.reload()
       if (open) {
         const href = await page.locator(open).first().getAttribute('href')
         await page.goto(`${ORIGIN}${href}${query ? `${href.includes('?') ? '&' : '?'}${query}` : ''}`)
       }
-      await page.waitForSelector(data === 'empty' ? 'h1' : ready)
+      await page.waitForSelector(settledAt(data, screen, params) ?? ready)
       await page.addStyleTag({ content: '[aria-label="Dev data"] { display: none !important; }' })
       if (rtl === 'true') await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'))
       await page.evaluate(() => document.fonts.ready)

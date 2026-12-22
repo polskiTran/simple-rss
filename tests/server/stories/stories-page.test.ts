@@ -1,17 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_MODEL } from '../../../src/shared/api.js'
 import { Device } from '../../support/device.js'
-import { completion } from '../../support/fake-openrouter.js'
-import {
-  arranging,
-  feedUrl,
-  HOUR_MS,
-  itemUrl,
-  MODEL_ACCESS_PATH,
-  shapeOf,
-  startStories,
-  titled,
-} from '../../support/stories.js'
+import { arranging, completion } from '../../support/fake-openrouter.js'
+import { feedUrl, HOUR_MS, itemUrl, MODEL_ACCESS_PATH, shapeOf, startStories, titled } from '../../support/stories.js'
 
 type Started = Awaited<ReturnType<typeof startStories>>
 
@@ -77,12 +68,12 @@ describe('GET /api/stories', () => {
         Maths: [['One']],
       }),
     )
-    const at = service.clock.now().toISOString()
+    const instant = service.clock.now().toISOString()
 
     await service.wakeStories()
 
     const stories = await open()
-    expect(stories.sortedAt).toBe(at)
+    expect(stories.sortedAt).toEqual({ instant, date: '2026-08-08', displayTime: '09:00' })
     expect(shapeOf(stories)).toEqual({
       topics: [
         [

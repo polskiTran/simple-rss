@@ -1,9 +1,17 @@
 import type { Page } from '@playwright/test'
-import { addFeed, claim, expect, saveFromReader, test } from './installation.js'
+import { addFeed, claim, expect, openStories, saveFromReader, test } from './installation.js'
 
 const WIDTHS = [
-  { name: 'desktop', viewport: { width: 1280, height: 800 } },
-  { name: 'phone', viewport: { width: 390, height: 844 } },
+  {
+    name: 'desktop',
+    viewport: { width: 1280, height: 800 },
+    kept: ['.x-stories-note', '.x-contents > p', '.x-contents li:nth-child(6)', '.x-topic-head', '.x-story'],
+  },
+  {
+    name: 'phone',
+    viewport: { width: 390, height: 844 },
+    kept: ['.x-stories-note', '.x-contents > p', '.x-contents li:nth-child(6)'],
+  },
 ] as const
 
 async function held(page: Page, pattern: RegExp): Promise<() => void> {
@@ -37,7 +45,7 @@ test('draws the top bar and starts the screen’s reads before the access check 
   await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
 })
 
-for (const { name, viewport } of WIDTHS) {
+for (const { name, viewport, kept } of WIDTHS) {
   test.describe(`loading on ${name}`, () => {
     test.use({ viewport })
 
@@ -78,6 +86,20 @@ for (const { name, viewport } of WIDTHS) {
         expect(await topOf(page, screen.landed), `${screen.path} ${screen.api}`).toBe(drawn)
         await page.unrouteAll()
       }
+    })
+
+    test('lands Stories where its skeleton drew them', async ({ page, installation }) => {
+      await openStories(page, installation)
+      const release = await held(page, /\/api\/stories$/)
+      await page.reload()
+      await expect(page.locator('.x-stories.x-skeleton')).toBeAttached()
+      await page.evaluate(() => document.fonts.ready)
+      const drawn = await Promise.all(kept.map((selector) => topOf(page, selector)))
+      await expect(page.locator('.x-skeleton .x-story').first()).toBeVisible({ visible: name === 'desktop' })
+      release()
+      await expect(page.locator('.x-stories:not(.x-skeleton)')).toBeVisible()
+
+      expect(await Promise.all(kept.map((selector) => topOf(page, selector)))).toEqual(drawn)
     })
   })
 }

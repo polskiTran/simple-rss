@@ -33,6 +33,7 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 
 - [Top bar](./top-bar.md) covers the places, the search line and the bar holding still across screens.
 - [Digest](./digest.md) covers the days, Index rows, the Firehose fold and Lane, cards and phone rows.
+- [Stories](./stories.md) covers the Layout that groups the last 36 hours: its contents, Topics, Stories, Gists and states.
 - [Saving](./saving.md) covers Save beside the time, the pink wash, the Library and saving on a phone.
 - [Reader View](./reader.md) covers the wall label, the body, the Reading Source and Next.
 - [Search results](./search-results.md) covers Feed rows, groups, marks and scope.

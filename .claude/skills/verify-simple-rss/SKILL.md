@@ -48,9 +48,9 @@ node .claude/skills/verify-simple-rss/scripts/verify.mjs sweep --tag <name>
 | --- | --- | --- |
 | `--tag` | Evidence folder name | `run` |
 | `--targets` | `d1440`, `d1180`, `d1025` (dark), `t1024` (dark), `t820` (portrait tablets, touch), `p390`, `p320` (dark), `z200` (200% zoom) | all |
-| `--screens` | `digest`, `feeds`, `saved` (the Library), `feed`, `settings`, `search`, `reader` | all |
-| `--data` | `worst`, `one`, `empty`, `huge` | `worst` |
-| `--param` | A URL parameter added to every screen's address, repeatable | none |
+| `--screens` | `digest`, `stories` (the Digest in its Stories Layout), `feeds`, `saved` (the Library), `feed`, `settings`, `search`, `reader` | all |
+| `--data` | `worst`, `typical` (an ordinary day, for judging how a screen looks), `one`, `empty`, `huge` | `worst` |
+| `--param` | A URL parameter added to every screen's address, repeatable. `stories=<state>` opens a state of Stories, listed in [features/stories.md](features/stories.md) | none |
 | `--browser` | `chromium`, `webkit` | `chromium` |
 | `--rtl` | `true` mirrors the page | off |
 | `--cell` | `open` presses each screen's action cell star and captures the arms once they settle | closed |
@@ -87,7 +87,7 @@ pnpm exec playwright test tests/browser/search.spec.ts --workers=1 -g "marks the
 
 Parallel workers once failed 39 of 121 tests on this machine at setup, while the same tests passed serially. A failure in a parallel run proves nothing. The whole suite runs serially in about 12 minutes, past a foreground command's limit. While you iterate, run only the specs you touched with `-g`. Run the whole suite once, in the background, when the change is done.
 
-**Probes.** A one-off Playwright script lives under `.temp/verify/`, imports from `@playwright/test`, and passes `?data=worst`, `one`, `huge` or `empty` on every address. Without it the mock sends API calls to a real server, which this instance doesn't have.
+**Probes.** A one-off Playwright script lives under `.temp/verify/`, imports from `@playwright/test`, and passes `?data=worst`, `typical`, `one`, `huge` or `empty` on every address. Without it the mock sends API calls to a real server, which this instance doesn't have.
 
 **Loading states.** The sweep captures settled screens only, so a loading state or a layout shift needs a probe. `page.route()` cannot hold the mock's answers, because the mock replaces `window.fetch` in the page. Hold one with an `addInitScript` that defines `window.fetch` as a getter returning a wrapper, starting from `let inner = window.fetch`, and a setter that updates `inner`; the wrapper awaits a release before calling `inner`. Capture the frame before the placeholder fades in, the held placeholder, each read finishing in every order, and the settled screen, at p390 and d1440. Compare each placeholder block's box with the box that replaces it. Pin what you fix in `tests/browser/loading.spec.ts`, whose `held()` holds reads against the real service. This replaces `fix-layout-shift`'s `shifts.cjs` here.
 
@@ -97,11 +97,11 @@ Everything lands in `.temp/verify/`, which is gitignored and survives `down`. A 
 
 Before reporting UI work as done:
 
-- Sweep every target for the screens you touched, plus every screen that uses a component you changed. `FeedRow` alone appears on Feeds and Search, and `ItemRow` on the Digest, a Feed, the Library and Search.
+- Sweep every target for the screens you touched, plus every screen that uses a component you changed. `FeedRow` alone appears on Feeds and Search, and `ItemRow` on the Digest, Stories, a Feed, the Library and Search.
 - Look at the screenshots, loading states included, before you check any number. For each one, say what looks loaded, what looks still loading, and what looks wrong. A clean sweep says nothing about whether the result looks good, and a screenshot read only to confirm a measurement passes obvious defects.
 - Show a new layout test failing on the old code, not only passing on the new. Write the test before the fix and keep its failing log. If the fix is already in, build the old code in a `git worktree` of `HEAD`. Never stash or check out files in this tree: it is the developer's working copy, and their running `pnpm dev` would reload onto the old code.
 - Prove a state change with a spec: hover, focus, click then pointer away, keyboard, and geometry before and after a toggle. Screenshots of a resting page miss all of these.
-- Name what you did not check as `Not verified`. Real Feeds, real phones, Safari and the Columns and Wall layouts are not covered unless you ran them. `Not verified` is for what you could not check. A flaw you saw on a screen you changed is unfinished work: fix it or ask about it, but don't list it as a limit.
+- Name what you did not check as `Not verified`. Real Feeds, real phones, Safari and the Columns layout are not covered unless you ran them. `Not verified` is for what you could not check. A flaw you saw on a screen you changed is unfinished work: fix it or ask about it, but don't list it as a limit.
 
 ## Cleanup
 

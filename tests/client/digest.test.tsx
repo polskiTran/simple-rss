@@ -27,14 +27,14 @@ function openDigest(path = '/') {
 }
 
 describe('the Digest', () => {
-  it('lays itself out as the Wall chosen in its options, and keeps the choice', async () => {
+  it('lays itself out as the Columns chosen in its options, and keeps the choice', async () => {
     stubApi().on('GET /api/digest', { body: DIGEST })
     const first = openDigest()
     const user = userEvent.setup()
     await screen.findByRole('link', { name: 'First light' })
     expect(within(screen.getByRole('main')).queryAllByRole('article')).toHaveLength(0)
 
-    await user.click(within(await openCell(user, 'Digest')).getByRole('button', { name: 'Wall' }))
+    await user.click(within(await openCell(user, 'Digest')).getByRole('button', { name: 'Columns' }))
     await user.keyboard('{Escape}')
     expect(within(screen.getByRole('main')).getAllByRole('article').length).toBeGreaterThan(0)
 
@@ -42,6 +42,22 @@ describe('the Digest', () => {
     openDigest()
     await screen.findByRole('link', { name: 'First light' })
     expect(within(screen.getByRole('main')).getAllByRole('article').length).toBeGreaterThan(0)
+    localStorage.removeItem('digest-layout')
+  })
+
+  it('falls back to Index where a browser still keeps the removed Wall', async () => {
+    localStorage.setItem('digest-layout', 'wall')
+    stubApi().on('GET /api/digest', { body: DIGEST })
+    openDigest()
+
+    expect(await screen.findByRole('region', { name: 'Today' })).toBeDefined()
+    const layouts = within(screen.getByRole('group', { name: 'Layout', hidden: true }))
+    expect(layouts.getAllByRole('button', { hidden: true }).map((layout) => layout.textContent)).toEqual([
+      'Index',
+      'Columns',
+      'Stories',
+    ])
+    expect(layouts.getByRole('button', { name: 'Index', hidden: true }).getAttribute('aria-pressed')).toBe('true')
     localStorage.removeItem('digest-layout')
   })
 
