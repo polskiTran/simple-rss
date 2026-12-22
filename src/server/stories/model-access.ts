@@ -1,7 +1,7 @@
 import { and, eq } from 'drizzle-orm'
 import { modelIdSchema, modelKeySchema, type ModelAccess, type SaveModelAccessRequest } from '../../shared/api.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
-import { modelAccess } from '../persistence/schema.js'
+import { modelAccess, type ReasoningEffort } from '../persistence/schema.js'
 import type { Retrieval } from '../upstream/retrieval.js'
 import { checkKeyAndModel, type CheckFailure, type ReasoningEfforts } from './openrouter.js'
 
@@ -15,7 +15,13 @@ export type SaveOutcome =
   | { readonly ok: true; readonly access: ModelAccess }
   | { readonly ok: false; readonly reason: SaveRefusal }
 
-interface HeldModelAccess {
+export interface HeldModelAccess {
+  readonly key: string
+  readonly model: string
+  readonly gistEffort: ReasoningEffort | null
+}
+
+interface CheckedModelAccess {
   readonly key: string
   readonly model: string
   readonly efforts: ReasoningEfforts
@@ -31,7 +37,7 @@ export class ModelAccessService {
   }
 
   shown(): ModelAccess {
-    const held = this.#held()
+    const held = this.held()
     return held === undefined
       ? { kind: 'unconfigured' }
       : { kind: 'configured', keyEnding: held.key.slice(-SHOWN_KEY_CHARACTERS), model: held.model }
@@ -42,7 +48,7 @@ export class ModelAccessService {
     if (!model.success) return { ok: false, reason: 'invalid_model_id' }
 
     const replacesKey = request.key !== undefined
-    const candidate = replacesKey ? request.key : this.#held()?.key
+    const candidate = replacesKey ? request.key : this.held()?.key
     if (candidate === undefined) return { ok: false, reason: 'model_key_required' }
     const key = modelKeySchema.safeParse(candidate)
     if (!key.success) return { ok: false, reason: 'invalid_model_key' }
@@ -60,15 +66,15 @@ export class ModelAccessService {
     this.#db.delete(modelAccess).run()
   }
 
-  #held(): { readonly key: string; readonly model: string } | undefined {
+  held(): HeldModelAccess | undefined {
     return this.#db
-      .select({ key: modelAccess.key, model: modelAccess.model })
+      .select({ key: modelAccess.key, model: modelAccess.model, gistEffort: modelAccess.gistEffort })
       .from(modelAccess)
       .where(eq(modelAccess.id, SINGLETON_ID))
       .get()
   }
 
-  #store(access: HeldModelAccess): void {
+  #store(access: CheckedModelAccess): void {
     const columns = { key: access.key, ...modelColumns(access) }
     this.#db
       .insert(modelAccess)
@@ -77,12 +83,12 @@ export class ModelAccessService {
       .run()
   }
 
-  #changeModel(access: HeldModelAccess): boolean {
+  #changeModel(access: CheckedModelAccess): boolean {
     const stillHoldsKey = and(eq(modelAccess.id, SINGLETON_ID), eq(modelAccess.key, access.key))
     return this.#db.update(modelAccess).set(modelColumns(access)).where(stillHoldsKey).run().changes > 0
   }
 }
 
-function modelColumns({ model, efforts }: HeldModelAccess) {
+function modelColumns({ model, efforts }: CheckedModelAccess) {
   return { model, gistEffort: efforts.gist, sortingEffort: efforts.sorting }
 }

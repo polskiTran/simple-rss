@@ -208,14 +208,29 @@ function absoluteHttpUrl(candidate: string, baseUrl: string | undefined): URL | 
   }
 }
 
+const UNBROKEN_TEXT: ReadonlySet<Nodes['type']> = new Set([
+  'paragraph',
+  'heading',
+  'tableCell',
+  'emphasis',
+  'strong',
+  'delete',
+  'link',
+  'linkReference',
+])
+
 export function readerMarkdownText(markdown: string): string {
-  return textOf(fromMarkdown(markdown, PARSER_OPTIONS))
+  return fromMarkdown(markdown, PARSER_OPTIONS)
+    .children.map((block) => textOf(block).replace(/\s+/g, ' ').trim())
+    .filter((text) => text !== '')
+    .join('\n')
 }
 
 function textOf(node: Nodes): string {
   if (node.type === 'html') return ''
+  if (node.type === 'break') return ' '
   if ('value' in node) return node.value
-  if ('children' in node) return node.children.map(textOf).join(' ')
+  if ('children' in node) return node.children.map(textOf).join(UNBROKEN_TEXT.has(node.type) ? '' : ' ')
   return ''
 }
 

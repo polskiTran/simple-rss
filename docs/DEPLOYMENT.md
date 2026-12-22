@@ -305,7 +305,7 @@ Settings offers two downloads, both for the signed-in User only:
   and Polling Intervals, Feed metadata, retained Feed Items, Library
   membership, the installation timezone, and the export and schema versions.
   It never contains the password verifier, sessions, the setup secret,
-  the OpenRouter key and model, retrieval caches, or any other operational
+  the OpenRouter key and model, Gists, retrieval caches, or any other operational
   state, so the file is safe to keep anywhere the User keeps documents.
 
 Exports are portability, not disaster recovery — the JSON file preserves

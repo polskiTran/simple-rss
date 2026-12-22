@@ -8,12 +8,14 @@ export interface FixtureResponse {
   readonly headers?: Record<string, string>
   readonly body?: string | Uint8Array | ReadableStream<Uint8Array>
   readonly delayMs?: number
+  readonly heldUntil?: Promise<void>
 }
 
 export interface RecordedRequest {
   readonly method: string
   readonly url: string
   readonly headers: Record<string, string>
+  readonly body: string | undefined
   readonly addresses: readonly string[]
 }
 
@@ -58,6 +60,7 @@ export class UpstreamFixtures {
         method: request.method,
         url: request.url,
         headers: Object.fromEntries(request.headers.entries()),
+        body: request.body === null ? undefined : await request.text(),
         addresses,
       }
       this.#requests.push(recorded)
@@ -75,12 +78,14 @@ export class UpstreamFixtures {
         headers = {},
         body = '',
         delayMs,
+        heldUntil,
       } = typeof stubbed === 'function' ? stubbed(recorded) : stubbed
       const signal = request.signal
       signal?.addEventListener('abort', () => this.#aborted.push(request.url), { once: true })
 
       if (signal?.aborted) throw abortReason(signal)
       if (delayMs !== undefined) await this.#hold(delayMs, signal)
+      if (heldUntil) await released(heldUntil, signal)
 
       const carriesBody = status !== 204 && status !== 205 && status !== 304
       onTimings?.({ connectionReused: true, ttfbMs: performance.now() - askedAt })
@@ -103,6 +108,13 @@ export class UpstreamFixtures {
       signal?.addEventListener('abort', onAbort, { once: true })
     })
   }
+}
+
+function released(held: Promise<void>, signal: AbortSignal | null): Promise<void> {
+  return new Promise((resolve, reject) => {
+    signal?.addEventListener('abort', () => reject(abortReason(signal)), { once: true })
+    held.then(resolve, reject)
+  })
 }
 
 export function chunkedBody(chunks: readonly Uint8Array[]): ReadableStream<Uint8Array> {

@@ -48,6 +48,7 @@ const extractionTimingsSchema = z.object({
 })
 
 export const readerWorkerReplySchema = z.discriminatedUnion('kind', [
+  z.object({ id: z.number().int().positive(), kind: z.literal('started') }),
   z.object({
     id: z.number().int().positive(),
     kind: z.literal('extracted'),
@@ -59,6 +60,10 @@ export const readerWorkerReplySchema = z.discriminatedUnion('kind', [
 
 export type ReaderWorkerReply = z.infer<typeof readerWorkerReplySchema>
 
+export type ExtractionPurpose = 'reader' | 'gist'
+
+export const GIST_EXTRACTION_LIMIT_MS = 1_000
+
 export const readerWorkerDataSchema = z.object({
   imageSigningKey: z.instanceof(Uint8Array).refine((key) => key.byteLength >= IMAGE_URL_KEY_BYTES),
 })
@@ -66,11 +71,13 @@ export const readerWorkerDataSchema = z.object({
 interface ExtractionTask {
   readonly id: number
   readonly input: ReaderExtractionInput
+  readonly purpose: ExtractionPurpose
   readonly signal: AbortSignal
   readonly onAbort: () => void
   readonly resolve: (result: ReaderExtractionResult) => void
   readonly enqueuedAt: number
   workerQueueMs?: number
+  runLimit?: NodeJS.Timeout
 }
 
 type ReaderWorkerSlot =
@@ -103,7 +110,11 @@ export class ReaderExtractor {
     this.#slot = worker ? { kind: 'idle', worker } : { kind: 'absent' }
   }
 
-  extract(input: ReaderExtractionInput, signal: AbortSignal): Promise<ReaderExtractionResult> {
+  extract(
+    input: ReaderExtractionInput,
+    purpose: ExtractionPurpose,
+    signal: AbortSignal,
+  ): Promise<ReaderExtractionResult> {
     if (this.#closed || signal.aborted) return Promise.resolve({ kind: 'cancelled' })
 
     const id = this.#nextId
@@ -112,14 +123,15 @@ export class ReaderExtractor {
     const task: ExtractionTask = {
       id,
       input,
+      purpose,
       signal,
       onAbort: () => this.#cancel(id),
       resolve,
       enqueuedAt: performance.now(),
     }
     signal.addEventListener('abort', task.onAbort, { once: true })
-    this.#queue.push(task)
-    this.#logger.debug('reader.extraction_queued', { taskId: id })
+    this.#enqueue(task)
+    this.#logger.debug('reader.extraction_queued', { taskId: id, purpose })
     this.#pump()
     return promise
   }
@@ -141,6 +153,11 @@ export class ReaderExtractor {
       await this.#terminateWorker(slot.worker)
     }
     if (retirement) await retirement
+  }
+
+  #enqueue(task: ExtractionTask): void {
+    const firstGist = task.purpose === 'reader' ? this.#queue.findIndex(({ purpose }) => purpose === 'gist') : -1
+    this.#queue.splice(firstGist < 0 ? this.#queue.length : firstGist, 0, task)
   }
 
   #pump(): void {
@@ -211,6 +228,11 @@ export class ReaderExtractor {
       return
     }
 
+    if (value.kind === 'started') {
+      this.#limitRun(worker, slot.task)
+      return
+    }
+
     this.#slot = { kind: 'idle', worker }
     const timings: ReaderExtractionTimings =
       slot.task.workerQueueMs === undefined
@@ -223,6 +245,15 @@ export class ReaderExtractor {
         : { kind: 'unreadable', timings },
     )
     this.#pump()
+  }
+
+  #limitRun(worker: Worker, task: ExtractionTask): void {
+    if (task.purpose !== 'gist') return
+    task.runLimit = setTimeout(() => {
+      this.#logger.warn('reader.gist_extraction_overran', { taskId: task.id, limitMs: GIST_EXTRACTION_LIMIT_MS })
+      this.#replaceFailedWorker(worker)
+    }, GIST_EXTRACTION_LIMIT_MS)
+    task.runLimit.unref()
   }
 
   #replaceFailedWorker(worker: Worker, error?: Error): void {
@@ -286,6 +317,7 @@ export class ReaderExtractor {
   }
 
   #settle(task: ExtractionTask, result: ReaderExtractionResult): void {
+    clearTimeout(task.runLimit)
     task.signal.removeEventListener('abort', task.onAbort)
     task.resolve(result)
   }

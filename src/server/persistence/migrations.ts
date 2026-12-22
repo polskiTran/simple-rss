@@ -480,6 +480,19 @@ export const migrations: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 24,
+    name: 'gists',
+    sql: `
+      CREATE TABLE gists (
+        feed_item_id INTEGER PRIMARY KEY REFERENCES feed_items (id) ON DELETE CASCADE,
+        outcome      TEXT NOT NULL CHECK (outcome IN ('written', 'none', 'failed')),
+        text         TEXT,
+        attempted_at TEXT NOT NULL,
+        CHECK ((outcome = 'written') = (text IS NOT NULL))
+      );
+    `,
+  },
 ]
 
 const MIGRATION_TABLE = `

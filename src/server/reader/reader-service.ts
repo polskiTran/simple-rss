@@ -166,6 +166,7 @@ export class ReaderService {
     const answered = hostField(result.finalUrl)
     const parsed = await this.#extractor.extract(
       { bytes: result.bytes.buffer, charset: result.charset, url: result.finalUrl },
+      'reader',
       signal,
     )
     if (parsed.kind === 'cancelled') {

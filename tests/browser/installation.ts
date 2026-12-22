@@ -222,6 +222,7 @@ export const test = base.extend<{ installation: Installation; foreign: ForeignSi
         dataDir,
         env: { CLIENT_DIR: 'dist/client' },
         upstream,
+        stories: { nudges: false },
         logger: createLogger({ level: 'warn' }),
       })
       await use({

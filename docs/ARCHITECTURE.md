@@ -95,7 +95,7 @@ The single package should still expose clear modules rather than mixing concerns
 - **Reader:** safe page retrieval, Defuddle conversion, sanitization, and retry
 - **Media:** Feed and Reader image proxying
 - **Search:** FTS indexing and queries
-- **Stories:** the OpenRouter key and model, checked before they are saved
+- **Stories:** the OpenRouter key and model, checked before they are saved; which Feed Items of the last 36 hours are copies of one another; and the background loop that writes a Gist for each entry
 - **Persistence:** connection usership, transactions, migrations, and backups
 - **Operations:** scheduler, health checks, logs, cleanup, and exports
 
@@ -116,6 +116,7 @@ The initial relational model contains:
 | `feeds` | External Feed identity, URL, metadata, and retrieval validators |
 | `subscriptions` | Active relationship, Polling Interval, reading-source preference, due time, and availability state |
 | `feed_items` | Normalized metadata, durable Feed Content, and observation timestamps |
+| `gists` | For a Feed Item, the outcome of its last Gist attempt (`written`, `none` or `failed`), its time, and the text when one was written. Deleted with the Feed Item |
 | `library_items` | Saved membership and saved time |
 | FTS virtual tables | Rebuildable search indexes |
 | migration metadata | Applied schema versions |
@@ -228,7 +229,25 @@ Original-webpage HTML and extracted Markdown are never written to SQLite; only F
 
 One 4.5-second server budget bounds the answer to each Reader request — steps 2–6, from before capacity queueing through the Markdown policy — keeping the interactive path inside the User's five-second boundary. It does not bound the work. At expiry the request is answered with an uncached `504 article_deadline_exceeded` naming the stage still underway — `publisher` while waiting on the original page, `parsing` once its bytes arrived — while the extraction detaches and keeps running inside Retrieval's own limits. A finished detached extraction is stashed in memory for sixty seconds; no original-webpage extraction reaches SQLite. The client answers a deadline by quietly refetching — twice, two seconds apart, saying which stage it is waiting on — and typically renders the article by joining the still-running work or collecting the stash; the manual retry is the terminal fallback. A deadline answer never counts against the retry allowance; a detached retrieval that then fails terminally counts once. The client's longer request deadline is only a defensive ceiling above each response.
 
-The service owns the extraction queue and worker lifecycle. Callers for the same Feed Item share one task; the final caller leaving cancels active or queued work, unless a deadline answer has detached it, in which case it runs to completion for the stash. Cancellation or a worker crash fails only that Reader request. Shutdown stops the scheduler, drains in-flight requests so an extraction already running finishes inside its own budget, and only then terminates worker tasks and Reader retrievals. Work that outlives the grace period is cut off with the connection.
+The service owns the extraction queue and worker lifecycle. Callers for the same Feed Item share one task; the final caller leaving cancels active or queued work, unless a deadline answer has detached it, in which case it runs to completion for the stash. Cancellation or a worker crash fails only that Reader request. Gist extractions wait behind every Reader task and are ended after one second (ADR 0020). Shutdown stops the scheduler, cancels the Stories loop, drains in-flight requests so an extraction already running finishes inside its own budget, and only then terminates worker tasks and Reader retrievals. Work that outlives the grace period is cut off with the connection.
+
+## Gists
+
+With an OpenRouter key and model set, the service writes a Gist for each entry of the last 36 hours. No screen or route shows them yet.
+
+An entry is a Feed Item and its copies in other subscribed Feeds (`src/server/stories/entries.ts`). Copies share a link, or a title and the first 200 characters of Feed Content, and copying is transitive. A link that one Feed uses for Feed Items with different titles, such as its homepage, identifies nothing. The Feed Item seen first leads, and the Gist is about it. An entry lasts until its last copy is 36 hours old, and the server looks back 72 hours to find the first.
+
+The Gist is written from the leading Feed Item's Feed Content, or from its summary when there is none. When that is under 500 characters, the Original webpage is fetched and the longer text is used (ADR 0020). The Discussion is never fetched for a Gist, and no image is sent. A Feed Item whose material is shorter than its title gets no request and no Gist.
+
+| Outcome | When | Tried again |
+|---|---|---|
+| `written` | The model answered with a sentence | Never |
+| `none` | There was no material, or the model's answer was empty, over 300 characters, cut off, filtered or malformed | Never |
+| `failed` | OpenRouter did not answer: a network failure, a timeout, an HTTP error, or an error reported inside a 200 | An hour later, while the entry is in the window |
+
+Work this installation stopped itself records nothing, so the next wake takes it up.
+
+`src/server/stories/stories-loop.ts` wakes once a minute and attempts what is due, newest first, two at a time. It is separate from the poll scheduler, so a slow model never delays a poll. Saving a key or model starts a pass at once, and the key and model are read again before each request. A refused key, used-up credits or an unavailable model ends the pass, and nothing is sent for an hour or until a key or model is saved. That wait is held in memory, so a restart ends it too. Shutdown cancels the loop's requests, page fetches and extractions.
 
 ## Image proxy
 
@@ -297,16 +316,28 @@ The client an attempt counts against is the **rightmost** `X-Forwarded-For` entr
 - An OpenRouter key sent only to `https://openrouter.ai`, with redirects refused
 - The stored OpenRouter key returned by no route: Settings reads only its last four characters and the model
 - Body, timeout, concurrency, and content-type limits
-- No secrets, sessions, Feed summaries, Reader content, request bodies, or full query strings in logs
+- No secrets, sessions, Feed summaries, Reader content, Gists, request bodies, or full query strings in logs
 
 ### What is sent to OpenRouter
 
-The service contacts OpenRouter only when the User saves a key or a model in Settings. Each save sends two requests, both carrying the key as a bearer token and neither carrying a body:
+The service contacts OpenRouter only when the User saves a key or a model in Settings, and, once both are set, to write Gists.
+
+Each save sends two requests, both carrying the key as a bearer token and neither carrying a body:
 
 - `GET /api/v1/key`, which says whether the key is accepted
 - `GET /api/v1/model/<model ID>`, which says whether the model exists and can return structured answers, and which reasoning efforts it offers
 
-Nothing is stored unless both pass, and a malformed key or model ID is refused before either is sent. A save without a key checks the stored one again. No Feed Item, Feed or Subscription is sent. The checks are in `src/server/stories/openrouter.ts`.
+Nothing is stored unless both pass, and a malformed key or model ID is refused before either is sent. A save without a key checks the stored one again. No Feed Item, Feed or Subscription is sent with a check.
+
+Each Gist is one request, `POST /api/v1/chat/completions`, with the key as a bearer token. About the User's reading, its body carries only:
+
+- The Feed Item's title
+- The title the Feed reports for itself, never a Custom Title
+- Up to 4,000 characters of plain text from the Feed Item's Feed Content, its summary, or its Original webpage, and which of the three it is
+
+The rest is the same for every Gist: the model ID, the prompt, the answer's schema, the reasoning effort, and the limits. `data_collection: "deny"` asks OpenRouter to use only providers that do not collect the data they are sent. No link, image, Discussion, Subscription list or Library membership is sent. The model's maker receives what OpenRouter does.
+
+Both kinds of request are in `src/server/stories/openrouter.ts`, and the material is chosen in `src/server/stories/gist-material.ts`.
 
 ## API and client behavior
 
@@ -327,7 +358,7 @@ OPML is the interoperability format for Subscriptions. A versioned JSON export i
 - Installation preferences
 - Export version
 
-Exports exclude the OpenRouter key and model, password verifiers, setup secrets, sessions, rate-limit state, caches, FTS tables, and migration internals.
+Exports exclude Gists, the OpenRouter key and model, password verifiers, setup secrets, sessions, rate-limit state, caches, FTS tables, and migration internals.
 
 ### Backups
 

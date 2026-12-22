@@ -5,6 +5,7 @@ import { createLogger, type LogRecord } from '../../src/server/logger.js'
 import type { DrizzleDatabase } from '../../src/server/persistence/database.js'
 import type { InstallationSettingsStore } from '../../src/server/persistence/installation-settings.js'
 import type { RetentionLimits } from '../../src/server/retention/retention-service.js'
+import type { StoriesLoopLimits } from '../../src/server/stories/stories-loop.js'
 import type { PollSchedulerLimits } from '../../src/server/subscriptions/poll-scheduler.js'
 import type { Retrieval } from '../../src/server/upstream/retrieval.js'
 import { bootService, type BootedService } from './boot-service.js'
@@ -23,6 +24,7 @@ export interface HarnessOptions {
   readonly clientDir?: string
   readonly scheduling?: PollSchedulerLimits
   readonly retention?: RetentionLimits
+  readonly stories?: StoriesLoopLimits
   readonly readerWorkerUrl?: URL
   readonly readerBudgetMs?: number
 }
@@ -40,11 +42,15 @@ export interface TestService {
   readonly sleeps: readonly number[]
   fetch(path: string, init?: RequestInit): Promise<Response>
   wakeScheduler(): Promise<void>
+  wakeStories(): Promise<void>
   restart(): Promise<void>
   stop(): Promise<void>
 }
 
-export type UnreadyTestService = Omit<TestService, 'settings' | 'database' | 'wakeScheduler' | 'restart'>
+export type UnreadyTestService = Omit<
+  TestService,
+  'settings' | 'database' | 'wakeScheduler' | 'wakeStories' | 'restart'
+>
 
 const running: BootedService[] = []
 
@@ -70,6 +76,7 @@ async function prepare(options: HarnessOptions) {
       logger: createLogger({ level: 'debug', now: () => clock.now(), sink: (record) => void logs.push(record) }),
       sleep: async (milliseconds) => void sleeps.push(milliseconds),
       scheduling: { nudges: false, ...options.scheduling },
+      stories: { nudges: false, ...options.stories },
       ...(options.retention ? { retention: options.retention } : {}),
       ...(options.readerWorkerUrl ? { readerWorkerUrl: options.readerWorkerUrl } : {}),
       ...(options.readerBudgetMs === undefined ? {} : { readerBudgetMs: options.readerBudgetMs }),
@@ -116,6 +123,7 @@ export async function startTestService(options: HarnessOptions = {}): Promise<Te
     sleeps,
     fetch: (path, init) => fetch(new URL(path, ready.service.url), init),
     wakeScheduler: () => ready.services.scheduler.tick(),
+    wakeStories: () => ready.services.stories.tick(),
     async restart() {
       await stop(ready.service)
       ready = await bootReady()

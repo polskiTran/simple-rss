@@ -18,6 +18,7 @@ port.on('message', (value) => {
 })
 
 async function run(request: ReaderWorkerRequest): Promise<void> {
+  port.postMessage({ id: request.id, kind: 'started' } satisfies ReaderWorkerReply)
   const { article, timings } = await extractArticle({
     bytes: new Uint8Array(request.bytes),
     charset: request.charset,

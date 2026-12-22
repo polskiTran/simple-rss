@@ -14,6 +14,7 @@ export interface SettingsRouteDependencies {
   readonly settings: InstallationSettingsStore
   readonly modelAccess: ModelAccessService
   readonly clock: Clock
+  readonly nudgeStories: () => void
 }
 
 const SAVE_REFUSALS = {
@@ -52,6 +53,7 @@ export function settingsRoutes(deps: SettingsRouteDependencies): Hono {
       const { status, message } = SAVE_REFUSALS[outcome.reason]
       return apiError(c, status, outcome.reason, message)
     }
+    deps.nudgeStories()
     return c.json<ModelAccess>(outcome.access)
   })
 

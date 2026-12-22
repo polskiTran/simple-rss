@@ -1,6 +1,21 @@
+import { z } from 'zod'
 import type { FixtureResponse, UpstreamFixtures } from './upstream-fixtures.js'
 
 export const KEY_CHECK_URL = 'https://openrouter.ai/api/v1/key'
+
+export const COMPLETIONS_URL = 'https://openrouter.ai/api/v1/chat/completions'
+
+const askedSchema = z
+  .object({
+    model: z.string(),
+    messages: z.tuple([
+      z.object({ role: z.literal('system'), content: z.string() }),
+      z.object({ role: z.literal('user'), content: z.string() }),
+    ]),
+  })
+  .passthrough()
+
+export type AskedCompletion = z.infer<typeof askedSchema>
 
 export function modelCheckUrl(model: string): string {
   return `https://openrouter.ai/api/v1/model/${model}`
@@ -40,6 +55,18 @@ export function openRouterError(code: number, message: string, status = code): F
   return answered({ error: { message, code } }, status)
 }
 
+export function completion(content: unknown, finishReason: string | null = 'stop'): FixtureResponse {
+  return answered({
+    id: 'gen-1',
+    object: 'chat.completion',
+    choices: [{ index: 0, finish_reason: finishReason, message: { role: 'assistant', content } }],
+  })
+}
+
+export function gistAnswer(gist: string): FixtureResponse {
+  return completion(JSON.stringify({ gist }))
+}
+
 export class FakeOpenRouter {
   readonly #upstream: UpstreamFixtures
   readonly #keys = new Set<string>()
@@ -75,4 +102,21 @@ export class FakeOpenRouter {
     this.#upstream.stub(modelCheckUrl(model), openRouterError(404, `Model not found: ${model}`))
     return this
   }
+
+  answers(respond: FixtureResponse | ((asked: AskedCompletion, key: string) => FixtureResponse)): this {
+    this.#upstream.stubDynamic(COMPLETIONS_URL, ({ body, headers }) =>
+      typeof respond === 'function'
+        ? respond(askedIn(body), headers.authorization?.replace(/^Bearer /, '') ?? '')
+        : respond,
+    )
+    return this
+  }
+
+  get asked(): readonly AskedCompletion[] {
+    return this.#upstream.requestsTo(COMPLETIONS_URL).map(({ body }) => askedIn(body))
+  }
+}
+
+function askedIn(body: string | undefined): AskedCompletion {
+  return askedSchema.parse(JSON.parse(body ?? ''))
 }

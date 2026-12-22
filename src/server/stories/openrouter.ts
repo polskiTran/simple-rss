@@ -1,6 +1,7 @@
 import { z } from 'zod'
+import type { JsonValue } from '../../shared/json.js'
 import { REASONING_EFFORTS, type ReasoningEffort } from '../persistence/schema.js'
-import type { Retrieval } from '../upstream/retrieval.js'
+import { neverReachedPublisher, type Retrieval } from '../upstream/retrieval.js'
 
 const API = 'https://openrouter.ai/api/v1'
 
@@ -78,15 +79,101 @@ async function ask<T>(
   const answer = await retrieval.retrieveBytes({ operation: 'model-check', url, key })
   if (!answer.ok) return { ok: false, status: answer.status }
 
-  let body: unknown
-  try {
-    body = JSON.parse(new TextDecoder().decode(answer.bytes))
-  } catch {
-    return { ok: false, status: undefined }
-  }
-
+  const body = parsedJson(new TextDecoder().decode(answer.bytes))
   const failure = errorAnswerSchema.safeParse(body)
   if (failure.success) return { ok: false, status: failure.data.error.code }
   const parsed = schema.safeParse(body)
   return parsed.success ? { ok: true, value: parsed.data } : { ok: false, status: undefined }
+}
+
+const choiceSchema = z.object({
+  finish_reason: z.string().nullish().catch(null),
+  message: z.object({ content: z.string() }).nullish().catch(null),
+  error: z
+    .object({ code: z.number().optional().catch(undefined) })
+    .nullish()
+    .catch(null),
+})
+
+const completionSchema = z.object({ choices: z.tuple([choiceSchema]).rest(z.unknown()) })
+
+const CUT_SHORT: ReadonlySet<string | null | undefined> = new Set(['length', 'content_filter'])
+
+const ACCOUNT_FAILURES = {
+  401: 'key-refused',
+  402: 'out-of-credits',
+  404: 'model-unavailable',
+} as const
+
+export type AccountFailure = (typeof ACCOUNT_FAILURES)[keyof typeof ACCOUNT_FAILURES]
+
+export interface ModelQuestion<T> {
+  readonly key: string
+  readonly model: string
+  readonly effort: ReasoningEffort | null
+  readonly system: string
+  readonly user: string
+  readonly maxTokens: number
+  readonly answerName: string
+  readonly answerJsonSchema: JsonValue
+  readonly answerSchema: z.ZodType<T, z.ZodTypeDef, unknown>
+  readonly signal: AbortSignal
+}
+
+export type ModelAnswer<T> =
+  | { readonly kind: 'answered'; readonly value: T }
+  | { readonly kind: 'unusable' }
+  | { readonly kind: 'no-answer' }
+  | { readonly kind: 'account-failure'; readonly failure: AccountFailure }
+  | { readonly kind: 'withdrawn' }
+
+export async function askModel<T>(retrieval: Retrieval, question: ModelQuestion<T>): Promise<ModelAnswer<T>> {
+  const answer = await retrieval.retrieveBytes({
+    operation: 'model',
+    url: `${API}/chat/completions`,
+    key: question.key,
+    signal: question.signal,
+    body: {
+      model: question.model,
+      messages: [
+        { role: 'system', content: question.system },
+        { role: 'user', content: question.user },
+      ],
+      ...(question.effort === null ? {} : { reasoning: { effort: question.effort } }),
+      response_format: {
+        type: 'json_schema',
+        json_schema: { name: question.answerName, strict: true, schema: question.answerJsonSchema },
+      },
+      max_tokens: question.maxTokens,
+      service_tier: 'flex',
+      provider: { require_parameters: true, data_collection: 'deny' },
+    },
+  })
+  if (!answer.ok) return neverReachedPublisher(answer) ? { kind: 'withdrawn' } : unanswered(answer.status)
+
+  const body = parsedJson(new TextDecoder().decode(answer.bytes))
+  const failure = errorAnswerSchema.safeParse(body)
+  if (failure.success) return unanswered(failure.data.error.code)
+  const completion = completionSchema.safeParse(body)
+  if (!completion.success) return unanswered(undefined)
+
+  const [choice] = completion.data.choices
+  if (choice.finish_reason === 'error' || choice.error) return unanswered(choice.error?.code)
+  if (CUT_SHORT.has(choice.finish_reason) || !choice.message) return { kind: 'unusable' }
+  const value = question.answerSchema.safeParse(parsedJson(choice.message.content))
+  return value.success ? { kind: 'answered', value: value.data } : { kind: 'unusable' }
+}
+
+function unanswered(code: number | undefined): ModelAnswer<never> {
+  return code === 401 || code === 402 || code === 404
+    ? { kind: 'account-failure', failure: ACCOUNT_FAILURES[code] }
+    : { kind: 'no-answer' }
+}
+
+function parsedJson(text: string): JsonValue | undefined {
+  try {
+    return JSON.parse(text)
+  } catch {
+    return undefined
+  }
 }

@@ -113,6 +113,15 @@ export const feedItems = sqliteTable('feed_items', {
     .generatedAlwaysAs(sql.raw(FEED_ITEM_CHRONOLOGY_SQL), { mode: 'virtual' }),
 })
 
+export const GIST_OUTCOMES = ['written', 'none', 'failed'] as const
+
+export const gists = sqliteTable('gists', {
+  feedItemId: integer('feed_item_id').primaryKey(),
+  outcome: text('outcome', { enum: GIST_OUTCOMES }).notNull(),
+  text: text('text'),
+  attemptedAt: text('attempted_at').notNull(),
+})
+
 export const libraryItems = sqliteTable('library_items', {
   feedItemId: integer('feed_item_id').primaryKey(),
   savedAt: text('saved_at').notNull(),
