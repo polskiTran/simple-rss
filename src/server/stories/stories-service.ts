@@ -94,7 +94,7 @@ export class StoriesService {
 }
 
 function sortedAt(at: Date, timezone: string) {
-  return { instant: at.toISOString(), date: dateKey(at, timezone), displayTime: timeLabel(at, timezone) }
+  return { date: dateKey(at, timezone), displayTime: timeLabel(at, timezone) }
 }
 
 function isPlaced(shown: ShownEntry): shown is PlacedEntry {

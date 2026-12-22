@@ -25,9 +25,9 @@ Stories is a Layout of the Digest. A model you choose sorts the last 36 hours in
 
 It is off until you add an [OpenRouter](https://openrouter.ai) key and a model in Settings. The rest of the reader works the same without it.
 
-Once it is on, the title, opening text and Feed of each new Feed Item are sent to OpenRouter and to the company that runs the model. Your subscriptions list and your saves are not.
+Once it is on, the title, opening text and Feed of each new Feed Item are sent to OpenRouter and to the company that runs the model. When a Feed sends only a line or two, the opening text comes from the original page. What you save is not sent.
 
-You pay OpenRouter for it. I measured it with `gemini-helium`: sorting 133 entries costs about $0.05, and with some 90 Feed Items a day it comes to about $13 a month in all. It pauses when you haven't opened Stories for 7 days.
+You pay OpenRouter for it. With `gemini-helium`, sorting 133 Feed Items cost about $0.05. At some 90 Feed Items a day, that works out to roughly $13 a month in all. It pauses when you haven't opened Stories for 7 days.
 
 ## Architecture
 

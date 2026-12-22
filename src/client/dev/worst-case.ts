@@ -526,10 +526,7 @@ function storiesOf(dataset: Exclude<Dataset, 'demo'>): Arranged {
     kind: 'arranged',
     today: TODAY,
     model: dataset === 'worst' ? MODEL : 'google/gemini-helium',
-    sortedAt:
-      dataset === 'worst'
-        ? { instant: `${LAST_YEAR}T23:50:00Z`, date: LAST_YEAR, displayTime: '23:50' }
-        : { instant: `${TODAY}T16:50:00Z`, date: TODAY, displayTime: '16:50' },
+    sortedAt: dataset === 'worst' ? { date: LAST_YEAR, displayTime: '23:50' } : { date: TODAY, displayTime: '16:50' },
     failure: null,
     notYetSorted: seed.waiting.map(entryOf),
     topics: seed.topics.map(({ name, stories }, index) => ({

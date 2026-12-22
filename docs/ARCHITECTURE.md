@@ -281,7 +281,7 @@ One of the first three is shown before either of the others. A single failed Gis
 
 ### The page
 
-`GET /api/stories` (`src/server/stories/stories-service.ts`) returns the whole window in one answer, or `unconfigured` without a key. The time of the last sort comes with its day and clock time in the installation's timezone, as an entry's does. It leaves out a Topic or a Story with no entry in the window, and a sentence whose Story is down to one publisher. A publisher is the host of a Feed. Another Feed that holds a copy is named only when its publisher differs from the leading Feed's. Unsubscribing removes a Feed's entries at once, and if it led an entry with copies, the next copy leads a new, unsorted one.
+`GET /api/stories` (`src/server/stories/stories-service.ts`) returns the whole window in one answer, or `unconfigured` without a key. The last sort is given as its day and clock time in the installation's timezone, as an entry's is. It leaves out a Topic or a Story with no entry in the window, and a sentence whose Story is down to one publisher. A publisher is the host of a Feed. Another Feed that holds a copy is named only when its publisher differs from the leading Feed's. Unsubscribing removes a Feed's entries at once, and if it led an entry with copies, the next copy leads a new, unsorted one.
 
 In the client, Stories is a Layout of the Digest (`src/client/screens/stories-layout.tsx`). An open page keeps the answer it loaded, and articles opened from it follow its order (`src/client/screens/held-stories.ts`, ADR 0028).
 

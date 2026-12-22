@@ -68,12 +68,11 @@ describe('GET /api/stories', () => {
         Maths: [['One']],
       }),
     )
-    const instant = service.clock.now().toISOString()
 
     await service.wakeStories()
 
     const stories = await open()
-    expect(stories.sortedAt).toEqual({ instant, date: '2026-08-08', displayTime: '09:00' })
+    expect(stories.sortedAt).toEqual({ date: '2026-08-08', displayTime: '09:00' })
     expect(shapeOf(stories)).toEqual({
       topics: [
         [

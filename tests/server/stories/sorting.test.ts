@@ -408,14 +408,13 @@ describe('when it sorts', () => {
     await stories.subscribe('journal', titled(['First']))
     const pass = stories.service.wakeStories()
     await expect.poll(() => stories.openRouter.sortings.length).toBe(1)
-    const sentAt = stories.service.clock.now().getTime()
     stories.service.clock.advance(MINUTE_MS)
     await stories.subscribe('other', titled(numbered(15)))
     stories.service.clock.advance(MINUTE_MS)
     held.resolve()
     await pass
 
-    expect(Date.parse((await stories.open()).sortedAt!.instant)).toBe(sentAt + 2 * MINUTE_MS)
+    expect((await stories.open()).sortedAt?.displayTime).toBe('09:02')
     expect(await wakeAfter(stories, 58 * MINUTE_MS - 1)).toBe(1)
     expect(await wakeAfter(stories, 1)).toBe(2)
   })

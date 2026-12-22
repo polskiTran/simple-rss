@@ -159,7 +159,7 @@ export const arranged = (overrides: Partial<Arranged> = {}): Arranged => ({
   kind: 'arranged',
   today: TODAY,
   model: 'google/gemini-helium',
-  sortedAt: { instant: '2026-08-08T16:50:00.000Z', date: TODAY, displayTime: '16:50' },
+  sortedAt: { date: TODAY, displayTime: '16:50' },
   failure: null,
   notYetSorted: [],
   topics: [],
