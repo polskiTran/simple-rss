@@ -231,6 +231,74 @@ describe('createNetworkHttpClient', () => {
     await expect(connectionClosed).resolves.toBeUndefined()
   })
 
+  it('sends a body with its length in bytes, whatever length the caller claimed', async () => {
+    const received: Buffer[] = []
+    running = await origin((request, response) => {
+      request.on('data', (chunk: Buffer) => received.push(chunk))
+      request.on('end', () => response.writeHead(204).end())
+    })
+    const body = '{"title":"数学 🧮"}'
+
+    await send(new Request(`${running.url}/ask`, { method: 'POST', body, headers: { 'content-length': '3' } }))
+
+    expect(running.requests[0]?.method).toBe('POST')
+    expect(running.requests[0]?.headers['content-length']).toBe('23')
+    expect(running.requests[0]?.headers).not.toHaveProperty('transfer-encoding')
+    expect(Buffer.concat(received).toString('utf8')).toBe(body)
+  })
+
+  it('rejects at once and closes the socket when cancelled while the body is being sent', async () => {
+    const bodyBytes = 64 * 1024 * 1024
+    let receivedBytes = 0
+    let stalled: Socket | undefined
+    let closed = false
+    const server = createTcpServer((socket) => {
+      socket.on('error', () => {})
+      socket.on('close', () => {
+        closed = true
+      })
+      socket.on('data', (chunk) => {
+        receivedBytes += chunk.byteLength
+        if (stalled) return
+        stalled = socket
+        socket.pause()
+      })
+    })
+    await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', () => resolve()))
+    const { port } = server.address() as AddressInfo
+
+    try {
+      const controller = new AbortController()
+      const sending = send(
+        new Request(`http://127.0.0.1:${port}/ask`, {
+          method: 'POST',
+          body: new Uint8Array(bodyBytes),
+          signal: controller.signal,
+        }),
+      )
+      await expect.poll(() => stalled).toBeDefined()
+      controller.abort(new Error('the caller gave up'))
+
+      await expect(sending).rejects.toThrow('the caller gave up')
+      stalled?.resume()
+      await expect.poll(() => closed).toBe(true)
+      expect(receivedBytes).toBeLessThan(bodyBytes)
+    } finally {
+      stalled?.destroy()
+      await new Promise<void>((resolve) => server.close(() => resolve()))
+    }
+  })
+
+  it('connects to nothing when cancelled before the body is ready to send', async () => {
+    running = await origin((_request, response) => response.writeHead(204).end())
+    const controller = new AbortController()
+    const sending = send(new Request(`${running.url}/ask`, { method: 'POST', body: '{}', signal: controller.signal }))
+    controller.abort(new Error('the caller gave up'))
+
+    await expect(sending).rejects.toThrow('the caller gave up')
+    expect(running.requests).toHaveLength(0)
+  })
+
   it('closes the connection under a compressed body the caller stops reading', async () => {
     let closed: (() => void) | undefined
     const connectionClosed = new Promise<void>((resolve) => {

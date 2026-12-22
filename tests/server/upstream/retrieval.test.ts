@@ -4,10 +4,10 @@ import type { ResolveAddresses } from '../../../src/server/upstream/destination.
 import {
   createRetrieval,
   RETRIEVAL_PROFILES,
+  type PublisherRequest,
   type Retrieval,
   type RetrievalCapacity,
   type RetrievalOperation,
-  type RetrievalRequest,
 } from '../../../src/server/upstream/retrieval.js'
 import { chunkedBody, pacedBody, UpstreamFixtures } from '../../support/upstream-fixtures.js'
 
@@ -48,7 +48,7 @@ function harness(options: HarnessOptions = {}): Harness {
 const FEED = RETRIEVAL_PROFILES.feed
 const IMAGE = RETRIEVAL_PROFILES.image
 
-function feedRequest(url: string, overrides: Partial<Omit<RetrievalRequest, 'url'>> = {}): RetrievalRequest {
+function feedRequest(url: string, overrides: Partial<Omit<PublisherRequest, 'url'>> = {}): PublisherRequest {
   return { url, operation: 'feed', ...overrides }
 }
 

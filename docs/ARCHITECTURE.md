@@ -88,7 +88,7 @@ The single package should still expose clear modules rather than mixing concerns
 - **HTTP:** routing, cookies, request validation, rate limiting, and response policy
 - **Authentication:** setup, credentials, sessions, and emergency reset
 - **Subscriptions:** Feed lifecycle and preferences, with writes split by who causes them — `SubscriptionService` writes the User's Subscription changes (subscribe, OPML, unsubscribe, preferences), and `FeedPoll` writes everything a poll earns (the Feed Window, a merge the retrieval reveals, and Feed Availability) in one transaction per poll; the Feed Availability rule itself is the pure `settle` in `feed-availability.ts`
-- **Retrieval:** the one hardened boundary every outbound request passes through — destination and redirect validation, deadlines, decoded-size ceilings, and retrieval budgets
+- **Retrieval:** the one hardened boundary every outbound request passes through — destination and redirect validation, deadlines, decoded-size ceilings, and retrieval budgets. It has one operation for each purpose: polling a Feed, the Add feed preview, the Reader, images, and, for Gists and sorting, background web pages, model requests to OpenRouter, and checks of an OpenRouter key and model. At most nine retrievals run at once
 - **Ingestion:** parsing, normalization, identity, and polling state
 - **Digest:** chronology and date grouping
 - **Library:** saved membership and retention protection
@@ -292,8 +292,9 @@ The client an attempt counts against is the **rightmost** `X-Forwarded-For` entr
 - Fetch destination and redirect validation to reduce SSRF, in one boundary every retrieval passes through — see [ADR 0005](adr/0005-one-hardened-outbound-retrieval-boundary.md)
 - Each hop resolved once and its socket pinned to the addresses validation approved, so a name cannot resolve differently for the check and for the socket
 - `PUBLIC_ORIGIN` refused as a destination, so the reader cannot be steered into its own API
+- An OpenRouter key sent only to `https://openrouter.ai`, with redirects refused
 - Body, timeout, concurrency, and content-type limits
-- No secrets, sessions, Feed summaries, Reader content, or full query strings in logs
+- No secrets, sessions, Feed summaries, Reader content, request bodies, or full query strings in logs
 
 ## API and client behavior
 

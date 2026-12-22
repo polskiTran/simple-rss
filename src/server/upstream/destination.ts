@@ -7,6 +7,7 @@ export interface DestinationPolicy {
   readonly resolve: ResolveAddresses
   readonly canonicalOrigin: URL
   readonly allowBenchmarkAddresses?: boolean
+  readonly requiredOrigin?: string | undefined
 }
 
 export const systemResolver: ResolveAddresses = async (hostname) => {
@@ -50,6 +51,10 @@ export async function validateDestination(
 
   if (url.username !== '' || url.password !== '') {
     return { ok: false, code: 'blocked_destination', reason: 'URL carries credentials' }
+  }
+
+  if (policy.requiredOrigin !== undefined && url.origin !== policy.requiredOrigin) {
+    return { ok: false, code: 'blocked_destination', reason: `destination is not ${policy.requiredOrigin}` }
   }
 
   const hostname = normaliseHostname(url.hostname)

@@ -40,11 +40,16 @@ export function createNetworkHttpClient(): HttpClient {
       throw new HttpClientError('blocked_destination', 'address literal was not approved for this connection')
     }
 
+    const { signal } = request
+    const body = request.body === null ? undefined : Buffer.from(await request.arrayBuffer())
+    if (signal.aborted) throw reasonFor(signal)
+
     const headers: OutgoingHttpHeaders = {}
     request.headers.forEach((value, name) => {
       headers[name] = value
     })
     headers['accept-encoding'] ??= ACCEPT_ENCODING
+    if (body) headers['content-length'] = body.byteLength
 
     const outbound = (secure ? httpsRequest : httpRequest)(url, {
       method: request.method,
@@ -53,12 +58,6 @@ export function createNetworkHttpClient(): HttpClient {
       agent: secure ? httpsAgent : httpAgent,
     })
     const connectionTimings = observeConnection(outbound)
-
-    const { signal } = request
-    if (signal.aborted) {
-      outbound.destroy()
-      throw reasonFor(signal)
-    }
 
     const { promise, resolve, reject } = Promise.withResolvers<IncomingMessage>()
     const abandon = (): void => {
@@ -74,7 +73,7 @@ export function createNetworkHttpClient(): HttpClient {
     })
     outbound.on('error', reject)
 
-    outbound.end()
+    outbound.end(body)
     return toResponse(await promise)
   }
 }

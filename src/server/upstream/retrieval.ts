@@ -1,4 +1,5 @@
 import { MAX_FEED_SIZE_MIB } from '../../shared/api.js'
+import type { JsonValue } from '../../shared/json.js'
 import { VERSION } from '../version.js'
 import type { LogFields, Logger } from '../logger.js'
 import {
@@ -14,9 +15,11 @@ import { createNetworkHttpClient } from './network-client.js'
 
 const MAX_REDIRECTS = 5
 
-const DEFAULT_CAPACITY: RetrievalCapacity = { maxConcurrent: 6, maxQueued: 32 }
+const DEFAULT_CAPACITY: RetrievalCapacity = { maxConcurrent: 9, maxQueued: 32 }
 
-export type RetrievalOperation = 'feed' | 'discovery' | 'reader' | 'image'
+const OPENROUTER_ORIGIN = 'https://openrouter.ai'
+
+export type RetrievalOperation = RetrievalRequest['operation']
 
 export interface RetrievalCapacity {
   readonly maxConcurrent: number
@@ -29,9 +32,26 @@ export interface RetrievalProfile {
   readonly timeoutMs: number
   readonly bodyTimeoutMs: number
   readonly capacity: RetrievalCapacity
+  readonly maxRedirects: number
+  readonly requiredOrigin?: string
 }
 
 const FEED_MEDIA_TYPES = ['application/rss+xml', 'application/atom+xml', 'application/xml', 'text/xml']
+
+const WEBPAGE_LIMITS = {
+  accept: ['text/html', 'application/xhtml+xml'],
+  maxBytes: 5 * 1024 * 1024,
+  timeoutMs: 10_000,
+  bodyTimeoutMs: 30_000,
+  maxRedirects: MAX_REDIRECTS,
+}
+
+const OPENROUTER_LIMITS = {
+  accept: ['application/json'],
+  maxBytes: 1024 * 1024,
+  maxRedirects: 0,
+  requiredOrigin: OPENROUTER_ORIGIN,
+}
 
 export const RETRIEVAL_PROFILES = {
   feed: {
@@ -40,6 +60,7 @@ export const RETRIEVAL_PROFILES = {
     timeoutMs: 10_000,
     bodyTimeoutMs: 60_000,
     capacity: { maxConcurrent: 4, maxQueued: 24 },
+    maxRedirects: MAX_REDIRECTS,
   },
   discovery: {
     accept: [...FEED_MEDIA_TYPES, 'text/html', 'application/xhtml+xml'],
@@ -47,13 +68,15 @@ export const RETRIEVAL_PROFILES = {
     timeoutMs: 10_000,
     bodyTimeoutMs: 60_000,
     capacity: { maxConcurrent: 2, maxQueued: 8 },
+    maxRedirects: MAX_REDIRECTS,
   },
   reader: {
-    accept: ['text/html', 'application/xhtml+xml'],
-    maxBytes: 5 * 1024 * 1024,
-    timeoutMs: 10_000,
-    bodyTimeoutMs: 30_000,
+    ...WEBPAGE_LIMITS,
     capacity: { maxConcurrent: 4, maxQueued: 16 },
+  },
+  gist: {
+    ...WEBPAGE_LIMITS,
+    capacity: { maxConcurrent: 1, maxQueued: 1 },
   },
   image: {
     accept: ['image/jpeg', 'image/png', 'image/webp', 'image/gif', 'image/avif'],
@@ -61,12 +84,29 @@ export const RETRIEVAL_PROFILES = {
     timeoutMs: 10_000,
     bodyTimeoutMs: 30_000,
     capacity: { maxConcurrent: 4, maxQueued: 16 },
+    maxRedirects: MAX_REDIRECTS,
+  },
+  model: {
+    ...OPENROUTER_LIMITS,
+    timeoutMs: 120_000,
+    bodyTimeoutMs: 120_000,
+    capacity: { maxConcurrent: 2, maxQueued: 2 },
+  },
+  'model-check': {
+    ...OPENROUTER_LIMITS,
+    timeoutMs: 10_000,
+    bodyTimeoutMs: 10_000,
+    capacity: { maxConcurrent: 1, maxQueued: 1 },
   },
 } satisfies Readonly<Record<RetrievalOperation, RetrievalProfile>>
 
 const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308])
 
 const USER_AGENT = `simple-rss/${VERSION}`
+
+const VISIBLE_ASCII = /^[\x21-\x7e]+$/
+
+const ERROR_CODE = /^[A-Z][A-Z0-9_]*$/
 
 export type RetrievalFailureCode =
   | 'invalid_url'
@@ -85,13 +125,29 @@ export type RetrievalFailureCode =
   | 'busy'
   | 'unavailable'
 
-export interface RetrievalRequest {
+interface RequestBasics {
   readonly url: string | URL
-  readonly operation: RetrievalOperation
-  readonly conditional?: { readonly etag: string | null; readonly lastModified: string | null }
   readonly signal?: AbortSignal
   readonly trace?: string
 }
+
+export interface PublisherRequest extends RequestBasics {
+  readonly operation: 'feed' | 'discovery' | 'reader' | 'image' | 'gist'
+  readonly conditional?: { readonly etag: string | null; readonly lastModified: string | null }
+}
+
+export interface ModelRequest extends RequestBasics {
+  readonly operation: 'model'
+  readonly key: string
+  readonly body: JsonValue
+}
+
+export interface ModelCheckRequest extends RequestBasics {
+  readonly operation: 'model-check'
+  readonly key: string
+}
+
+export type RetrievalRequest = PublisherRequest | ModelRequest | ModelCheckRequest
 
 export interface RetrievalSuccess {
   readonly ok: true
@@ -164,6 +220,11 @@ export function createRetrieval(options: RetrievalOptions): Retrieval {
     discovery: new ConcurrencyGate(options.operationCapacity?.discovery ?? RETRIEVAL_PROFILES.discovery.capacity),
     reader: new ConcurrencyGate(options.operationCapacity?.reader ?? RETRIEVAL_PROFILES.reader.capacity),
     image: new ConcurrencyGate(options.operationCapacity?.image ?? RETRIEVAL_PROFILES.image.capacity),
+    gist: new ConcurrencyGate(options.operationCapacity?.gist ?? RETRIEVAL_PROFILES.gist.capacity),
+    model: new ConcurrencyGate(options.operationCapacity?.model ?? RETRIEVAL_PROFILES.model.capacity),
+    'model-check': new ConcurrencyGate(
+      options.operationCapacity?.['model-check'] ?? RETRIEVAL_PROFILES['model-check'].capacity,
+    ),
   } satisfies Record<RetrievalOperation, ConcurrencyGate>
 
   const retrieve = (request: RetrievalRequest): Promise<RetrievalResult> =>
@@ -223,8 +284,11 @@ async function run(request: RetrievalRequest, context: RunContext): Promise<Retr
   const startedAt = performance.now()
   const phases: Phases = {}
   let redirects = 0
-  const { maxBytes, timeoutMs, bodyTimeoutMs, accept } = RETRIEVAL_PROFILES[request.operation]
-  const headers = requestHeaders(accept, request.conditional)
+  const profile: RetrievalProfile = RETRIEVAL_PROFILES[request.operation]
+  const { maxBytes, timeoutMs, bodyTimeoutMs, accept, maxRedirects, requiredOrigin } = profile
+  const policy: DestinationPolicy = { ...context.policy, requiredOrigin }
+  const key = keyOf(request)
+  const explain = key === undefined ? describe : describeByCode
 
   const controller = new AbortController()
   let abandoned: Abandonment | undefined
@@ -278,6 +342,11 @@ async function run(request: RetrievalRequest, context: RunContext): Promise<Retr
   }
 
   if (request.signal?.aborted) return fail('cancelled', 'caller abandoned the retrieval')
+  if (key !== undefined && !VISIBLE_ASCII.test(key)) return fail('unavailable', 'the key cannot be sent in a header')
+
+  const headers = requestHeaders(accept, request)
+  const outgoing =
+    request.operation === 'model' ? { method: 'POST', body: JSON.stringify(request.body) } : { method: 'GET' }
 
   const queueStartedAt = performance.now()
   for (const gate of context.gates) {
@@ -310,7 +379,7 @@ async function run(request: RetrievalRequest, context: RunContext): Promise<Retr
 
   for (; ; redirects += 1) {
     const dnsStartedAt = performance.now()
-    const destination = await validateDestination(target, context.policy, controller.signal)
+    const destination = await validateDestination(target, policy, controller.signal)
     phases.dnsMs = (phases.dnsMs ?? 0) + elapsedMs(dnsStartedAt)
     if (abandoned) return fail(abandoned, abandonmentReason(abandoned))
     if (!destination.ok) return fail(destination.code, destination.reason)
@@ -324,13 +393,13 @@ async function run(request: RetrievalRequest, context: RunContext): Promise<Retr
     let response: Response
     try {
       response = await context.httpClient(
-        new Request(url, { method: 'GET', headers, redirect: 'manual', signal: controller.signal }),
+        new Request(url, { ...outgoing, headers, redirect: 'manual', signal: controller.signal }),
         { addresses, onTimings: recordConnection },
       )
     } catch (error) {
       if (abandoned) return fail(abandoned, abandonmentReason(abandoned), { host: url.host })
       if (error instanceof HttpClientError) return fail(error.code, error.message, { host: url.host })
-      return fail('unavailable', describe(error), { host: url.host })
+      return fail('unavailable', explain(error), { host: url.host })
     }
 
     if (REDIRECT_STATUSES.has(response.status)) {
@@ -339,9 +408,13 @@ async function run(request: RetrievalRequest, context: RunContext): Promise<Retr
       if (!location) {
         return fail('invalid_redirect', `${response.status} without a location`, { host: url.host })
       }
-      if (redirects >= MAX_REDIRECTS) {
+      if (redirects >= maxRedirects) {
         controller.abort(new RetrievalError('too_many_redirects', 'redirect limit reached'))
-        return fail('too_many_redirects', `more than ${MAX_REDIRECTS} redirects`, { host: url.host })
+        return fail(
+          'too_many_redirects',
+          maxRedirects === 0 ? 'redirects are refused' : `more than ${maxRedirects} redirects`,
+          { host: url.host },
+        )
       }
 
       try {
@@ -406,6 +479,7 @@ async function run(request: RetrievalRequest, context: RunContext): Promise<Retr
         maxBytes,
         signal: controller.signal,
         abandonedKind: () => abandoned,
+        explain,
         abort: (error) => controller.abort(error),
         finish: (bytes, error) => {
           phases.bodyMs = elapsedMs(bodyStartedAt)
@@ -423,6 +497,7 @@ interface BoundedBodyOptions {
   readonly maxBytes: number
   readonly signal: AbortSignal
   readonly abandonedKind: () => Abandonment | undefined
+  readonly explain: (cause: unknown) => string
   readonly abort: (error: RetrievalError) => void
   readonly finish: (bytes: number, error: RetrievalError | undefined) => void
 }
@@ -473,7 +548,11 @@ function boundedBody(response: Response, options: BoundedBodyOptions): ReadableS
         controller.enqueue(chunk.value)
       } catch (cause) {
         const abandoned = options.abandonedKind()
-        stop(cause instanceof RetrievalError ? cause : new RetrievalError(abandoned ?? 'unavailable', describe(cause)))
+        stop(
+          cause instanceof RetrievalError
+            ? cause
+            : new RetrievalError(abandoned ?? 'unavailable', options.explain(cause)),
+        )
       }
     },
     cancel(reason) {
@@ -525,8 +604,19 @@ async function collect(result: RetrievalResult): Promise<RetrievalBytesResult> {
   return { ...rest, bytes }
 }
 
-function requestHeaders(accept: readonly string[], conditional: RetrievalRequest['conditional']): Headers {
+function keyOf(request: RetrievalRequest): string | undefined {
+  return request.operation === 'model' || request.operation === 'model-check' ? request.key : undefined
+}
+
+function requestHeaders(accept: readonly string[], request: RetrievalRequest): Headers {
   const headers = new Headers({ accept: accept.join(', '), 'user-agent': USER_AGENT })
+  if (request.operation === 'model' || request.operation === 'model-check') {
+    headers.set('authorization', `Bearer ${request.key}`)
+    if (request.operation === 'model') headers.set('content-type', 'application/json')
+    return headers
+  }
+
+  const { conditional } = request
   if (conditional?.etag) headers.set('if-none-match', conditional.etag)
   if (conditional?.lastModified) headers.set('if-modified-since', conditional.lastModified)
   return headers
@@ -563,6 +653,11 @@ function emptyStream(): ReadableStream<Uint8Array> {
 function describe(cause: unknown): string {
   if (cause instanceof Error) return cause.message
   return 'upstream request failed'
+}
+
+function describeByCode(cause: unknown): string {
+  const code = cause instanceof Error && 'code' in cause ? String(cause.code) : ''
+  return ERROR_CODE.test(code) ? `upstream request failed with ${code}` : 'upstream request failed'
 }
 
 type GateAdmission = 'entered' | 'full' | 'aborted'
