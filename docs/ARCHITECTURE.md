@@ -88,7 +88,7 @@ The single package should still expose clear modules rather than mixing concerns
 - **HTTP:** routing, cookies, request validation, rate limiting, and response policy
 - **Authentication:** setup, credentials, sessions, and emergency reset
 - **Subscriptions:** Feed lifecycle and preferences, with writes split by who causes them — `SubscriptionService` writes the User's Subscription changes (subscribe, OPML, unsubscribe, preferences), and `FeedPoll` writes everything a poll earns (the Feed Window, a merge the retrieval reveals, and Feed Availability) in one transaction per poll; the Feed Availability rule itself is the pure `settle` in `feed-availability.ts`
-- **Retrieval:** the one hardened boundary every outbound request passes through — destination and redirect validation, deadlines, decoded-size ceilings, and retrieval budgets. It has one operation for each purpose: polling a Feed, the Add feed preview, the Reader, images, and, for Gists and sorting, background web pages, model requests to OpenRouter, and checks of an OpenRouter key and model. At most nine retrievals run at once
+- **Retrieval:** the one hardened boundary every outbound request passes through — destination and redirect validation, deadlines, decoded-size ceilings, and retrieval budgets. It has one operation for each purpose: polling a Feed, the Add feed preview, the Reader, images, and, for Gists and sorting, background web pages, model requests to OpenRouter, and checks of an OpenRouter key and model. Its limits on how many run at once are in `src/server/upstream/retrieval.ts` `RETRIEVAL_PROFILES`
 - **Ingestion:** parsing, normalization, identity, and polling state
 - **Digest:** chronology and date grouping
 - **Library:** saved membership and retention protection
@@ -249,9 +249,11 @@ The Gist is written from the leading Feed Item's Feed Content, or from its summa
 |---|---|---|
 | `written` | The model answered with a sentence | Never |
 | `none` | There was no material, or the model's answer was empty, over 300 characters, cut off, filtered or malformed | Never |
-| `failed` | OpenRouter did not answer: a network failure, a timeout, an HTTP error, or an error reported inside a 200 | An hour later, while the entry is in the window |
+| `failed` | OpenRouter answered neither request: a network failure, a timeout, an HTTP error, or an error reported inside a 200 | An hour later, while the entry is in the window |
 
 Work this installation stopped itself records nothing, so the next wake takes it up.
+
+A Gist is asked for at OpenRouter's cheaper flex tier. When that request is refused, fails, or takes 30 seconds, the same question is sent once more, at once, at the standard tier. An answer that arrived and could not be used is not asked for again, and neither is one that names an account failure. Each request is logged as `stories.gist_asked`, with its tier, outcome and duration, and the cause and status when there was no answer.
 
 ### Sorting
 
@@ -263,7 +265,7 @@ No sort runs within an hour of the last attempt, nor within 6 hours of an answer
 
 ### The loop
 
-`src/server/stories/stories-loop.ts` wakes once a minute. It attempts the Gists that are due, newest first, two at a time, and then sorts if a sort is due. It is separate from the poll scheduler, so a slow model never delays a poll. Saving a key or model starts a pass at once, and the key and model are read again before each request. Shutdown cancels the loop's requests, page fetches and extractions.
+`src/server/stories/stories-loop.ts` wakes once a minute. It attempts the Gists that are due, newest first, as many at a time as Retrieval allows `model` requests, and then sorts if a sort is due. It is separate from the poll scheduler, so a slow model never delays a poll. Saving a key or model starts a pass at once, and the key and model are read again before each request. Shutdown cancels the loop's requests, page fetches and extractions.
 
 Opening Stories never starts a pass. It is recorded, and when Stories has not been opened for 7 days nothing is sent until it is opened, which lets the next wake carry on. Saving a key or model counts as opening.
 
@@ -369,7 +371,7 @@ Each save sends two requests, both carrying the key as a bearer token and neithe
 
 Nothing is stored unless both pass, and a malformed key or model ID is refused before either is sent. A save without a key checks the stored one again. No Feed Item, Feed or Subscription is sent with a check.
 
-Each Gist is one request, `POST /api/v1/chat/completions`, with the key as a bearer token. About the User's reading, its body carries only:
+Each Gist is one request, or two when the first is not answered, `POST /api/v1/chat/completions`, with the key as a bearer token. About the User's reading, its body carries only:
 
 - The Feed Item's title
 - The title the Feed reports for itself, never a Custom Title
@@ -380,7 +382,7 @@ Each sort is one request to the same address. About the User's reading, its body
 - The title, publisher host and Gist of every entry of the last 36 hours
 - The names of the current Topics, how many entries each holds, and which one each entry is in
 
-The rest is the same for every request of its kind: the model ID, the prompt, the answer's schema, the reasoning effort, and the limits. A Gist also asks for the cheaper flex tier. `data_collection: "deny"` asks OpenRouter to use only providers that do not collect the data they are sent. No link, image, Discussion, Subscription list or Library membership is sent. The model's maker receives what OpenRouter does.
+The rest is the same for every request of its kind: the model ID, the prompt, the answer's schema, the reasoning effort, and the limits. A Gist's first request also asks for the cheaper flex tier. `data_collection: "deny"` asks OpenRouter to use only providers that do not collect the data they are sent. No link, image, Discussion, Subscription list or Library membership is sent. The model's maker receives what OpenRouter does.
 
 The requests are in `src/server/stories/openrouter.ts`. A Gist's material is chosen in `src/server/stories/gist-material.ts`, and what a sort carries in `src/server/stories/sorting.ts`.
 

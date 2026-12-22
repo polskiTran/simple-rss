@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_MODEL } from '../../../src/shared/api.js'
 import { GIST_PROMPT } from '../../../src/server/stories/gist-prompt.js'
 import { answered, completion, COMPLETIONS_URL, gistAnswer, openRouterError } from '../../support/fake-openrouter.js'
@@ -8,6 +8,7 @@ import {
   HOUR_MS,
   itemUrl,
   LONG_TEXT,
+  MODEL_ACCESS_PATH,
   startStories,
   storedGists,
   STORIES_KEY,
@@ -17,6 +18,8 @@ import type { FixtureResponse } from '../../support/upstream-fixtures.js'
 const PAGE_TEXT = 'The linked page says far more about the river than its Feed did. '.repeat(10).trim()
 
 type Started = Awaited<ReturnType<typeof startStories>>
+
+const tiersAsked = ({ openRouter }: Started) => openRouter.asked.map(({ service_tier: tier }) => tier ?? 'standard')
 
 const materialAsked = ({ openRouter }: Started) =>
   openRouter.asked.map(({ messages }) => /^Material \((.*)\):\n([\s\S]*)$/m.exec(messages[1].content)?.slice(1))
@@ -283,15 +286,16 @@ describe('the outcome of a Gist', () => {
     expect(openRouter.asked).toHaveLength(1)
   })
 
-  const brokenOff = new ReadableStream<Uint8Array>({
-    pull: (controller) => controller.error(new Error('socket closed')),
+  const brokenOff = (): FixtureResponse => ({
+    headers: { 'content-type': 'application/json' },
+    body: new ReadableStream<Uint8Array>({ pull: (controller) => controller.error(new Error('socket closed')) }),
   })
-  it.each<[string, FixtureResponse]>([
+  it.each<[string, FixtureResponse | (() => FixtureResponse)]>([
     ['an HTTP error', openRouterError(500, 'Internal Server Error')],
     ['a rate limit', openRouterError(429, 'Slow down')],
     ['an error inside a 200', openRouterError(502, 'Provider error', 200)],
     ['a choice that ended in an error', completion('{"gist":"Argues."}', 'error')],
-    ['an answer that breaks off', { headers: { 'content-type': 'application/json' }, body: brokenOff }],
+    ['an answer that breaks off', brokenOff],
     ['a 200 that is not a completion', answered({ id: 'gen-1' })],
   ])('is failed for %s, and tried again after an hour, not before', async (_, answer) => {
     const { service, openRouter, subscribe } = await startStories()
@@ -304,7 +308,7 @@ describe('the outcome of a Gist', () => {
     openRouter.answers(gistAnswer('Argues.'))
     service.clock.advance(HOUR_MS - 1)
     await service.wakeStories()
-    expect(openRouter.asked).toHaveLength(1)
+    expect(openRouter.asked).toHaveLength(2)
 
     service.clock.advance(1)
     await service.wakeStories()
@@ -320,7 +324,99 @@ describe('the outcome of a Gist', () => {
     service.clock.advance(36 * HOUR_MS)
     await service.wakeStories()
 
-    expect(openRouter.asked).toHaveLength(1)
+    expect(openRouter.asked).toHaveLength(2)
+  })
+
+  it('is asked for again at the standard tier, at once and with the same question, when flex does not answer', async () => {
+    const stories = await startStories()
+    const { service, openRouter, subscribe } = stories
+    openRouter.answers(({ service_tier: tier }) =>
+      tier === 'flex' ? openRouterError(503, 'No capacity') : gistAnswer('Argues.'),
+    )
+    await subscribe('journal', one)
+
+    await service.wakeStories()
+
+    expect(storedGists(service)).toMatchObject([{ outcome: 'written', text: 'Argues.' }])
+    expect(tiersAsked(stories)).toEqual(['flex', 'standard'])
+    const [flex, standard] = openRouter.asked
+    expect({ ...standard, service_tier: 'flex' }).toEqual(flex)
+  })
+
+  describe('when a tier is slow', () => {
+    afterEach(() => void vi.useRealTimers())
+
+    it('goes to the standard tier once flex has taken 30 seconds, and gives that tier longer', async () => {
+      const stories = await startStories()
+      const { service, openRouter, subscribe } = stories
+      const standard = Promise.withResolvers<void>()
+      openRouter.answers(({ service_tier: tier }) => ({
+        ...gistAnswer(`Argues at ${String(tier)}.`),
+        heldUntil: tier === 'flex' ? new Promise<void>(() => {}) : standard.promise,
+      }))
+      await subscribe('journal', one)
+      vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+
+      const pass = service.wakeStories()
+      await vi.waitUntil(() => openRouter.asked.length === 1)
+      await vi.advanceTimersByTimeAsync(29_000)
+      expect(tiersAsked(stories)).toEqual(['flex'])
+
+      await vi.advanceTimersByTimeAsync(1_000)
+      await vi.waitUntil(() => openRouter.asked.length === 2)
+      expect(tiersAsked(stories)).toEqual(['flex', 'standard'])
+
+      await vi.advanceTimersByTimeAsync(60_000)
+      standard.resolve()
+      await pass
+      expect(storedGists(service)).toMatchObject([{ outcome: 'written', text: 'Argues at undefined.' }])
+      expect(service.logs.filter(({ message }) => message === 'stories.gist_asked')).toMatchObject([
+        { tier: 'flex', outcome: 'no-answer', cause: 'timeout' },
+        { tier: 'standard', outcome: 'answered' },
+      ])
+    })
+  })
+
+  it('is asked for once when flex answers, even with nothing usable', async () => {
+    const stories = await startStories()
+    stories.openRouter.answers(completion('not JSON'))
+    await stories.subscribe('journal', one)
+
+    await stories.service.wakeStories()
+
+    expect(tiersAsked(stories)).toEqual(['flex'])
+  })
+
+  it('is not asked for again once the key is removed', async () => {
+    const stories = await startStories()
+    const { service, openRouter, user, subscribe } = stories
+    const held = Promise.withResolvers<void>()
+    openRouter.answers({ ...openRouterError(503, 'No capacity'), heldUntil: held.promise })
+    await subscribe('journal', one)
+
+    const pass = service.wakeStories()
+    await expect.poll(() => openRouter.asked.length).toBe(1)
+    await user.delete(MODEL_ACCESS_PATH)
+    held.resolve()
+    await pass
+
+    expect(tiersAsked(stories)).toEqual(['flex'])
+    expect(storedGists(service)).toEqual([])
+  })
+
+  it('logs the tier, the time taken and the cause of every request', async () => {
+    const { service, openRouter, subscribe } = await startStories()
+    openRouter.answers(({ service_tier: tier }) =>
+      tier === 'flex' ? openRouterError(502, 'Provider error', 200) : gistAnswer('Argues.'),
+    )
+    await subscribe('journal', one)
+
+    await service.wakeStories()
+
+    expect(service.logs.filter(({ message }) => message === 'stories.gist_asked')).toMatchObject([
+      { tier: 'flex', outcome: 'no-answer', cause: 'error_answer', status: 502, durationMs: expect.any(Number) },
+      { tier: 'standard', outcome: 'answered', durationMs: expect.any(Number) },
+    ])
   })
 
   it('fetches a thin page again when a failed Gist is tried again', async () => {

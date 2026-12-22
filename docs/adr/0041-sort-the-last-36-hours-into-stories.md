@@ -30,7 +30,7 @@ An entry the model left out waits 6 hours from that sort and does not count towa
 
 When Stories has not been opened for 7 days, neither Gists nor sorting run.
 
-Sorting runs at OpenRouter's standard tier. The cheaper flex tier, which Gists use, fails about once in 11 tries, and a failed sort costs an hour.
+Sorting runs at OpenRouter's standard tier. The flex tier costs half as much, but it left 41% of 1,141 Gist requests unanswered in five trial passes, nearly all refused for lack of capacity, and a failed sort costs an hour. A Gist asks flex first and the standard tier at once when flex does not answer. Waiting an hour to try flex again was rejected, because the sort in between would run without that Gist. Flex is given 30 seconds. Left to the 120 seconds a model request may take, 15 of the 1,141 hung to the end, and one hanging last holds up the sort. Of 303 flex answers that were timed, 4 took longer than 30 seconds.
 
 ## OpenRouter, at a fixed address
 

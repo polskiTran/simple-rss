@@ -2,14 +2,13 @@ import type { AccountFailure } from '../../shared/api.js'
 import type { Clock } from '../clock.js'
 import type { Logger } from '../logger.js'
 import { elapsedMs } from '../monotonic.js'
+import { RETRIEVAL_PROFILES } from '../upstream/retrieval.js'
 import type { GistAttempt, Gists } from './gists.js'
 import type { ModelAccessService } from './model-access.js'
 import type { SortAttempt, Sorting } from './sorting.js'
 import type { SortingState } from './sorting-state.js'
 
 const WAKE_INTERVAL_MS = 60_000
-
-const CONCURRENCY = 2
 
 export interface StoriesLoopLimits {
   readonly nudges?: boolean
@@ -130,7 +129,7 @@ export class StoriesLoop {
         counts[await this.#attempt(feedItemId, signal)] += 1
       }
     }
-    await Promise.all(Array.from({ length: CONCURRENCY }, worker))
+    await Promise.all(Array.from({ length: RETRIEVAL_PROFILES.model.capacity.maxConcurrent }, worker))
     this.#logger.info('stories.gists_attempted', { due: due.length, ...counts, durationMs: elapsedMs(startedAt) })
   }
 

@@ -347,6 +347,8 @@ describe('keeping the key and the body private', () => {
 })
 
 describe('background capacity', () => {
+  const MODEL = RETRIEVAL_PROFILES.model.capacity
+
   function holding() {
     const started: string[] = []
     const release: Array<() => void> = []
@@ -387,10 +389,10 @@ describe('background capacity', () => {
 
   it('leaves six slots for Feeds, the Reader and images while Stories holds all of its own', async () => {
     const { send, started, finish } = holding()
-    send(ask())
-    send(ask())
+    for (let sent = 0; sent < MODEL.maxConcurrent; sent += 1) send(ask())
     send(page('gist', '1'))
-    await expect.poll(() => started.length).toBe(3)
+    const background = MODEL.maxConcurrent + 1
+    await expect.poll(() => started.length).toBe(background)
 
     const others = [
       page('feed', '1'),
@@ -402,15 +404,14 @@ describe('background capacity', () => {
     ]
     for (const other of others) send(other)
 
-    await expect.poll(() => started.slice(3).toSorted()).toEqual(others.map(({ url }) => url).toSorted())
+    await expect.poll(() => started.slice(background).toSorted()).toEqual(others.map(({ url }) => url).toSorted())
     await finish()
   })
 
-  it('runs a Settings check while both model slots are held', async () => {
+  it('runs a Settings check while every model slot is held', async () => {
     const { send, started, finish } = holding()
-    send(ask())
-    send(ask())
-    await expect.poll(() => started.length).toBe(2)
+    for (let sent = 0; sent < MODEL.maxConcurrent; sent += 1) send(ask())
+    await expect.poll(() => started.length).toBe(MODEL.maxConcurrent)
 
     send(check())
 
@@ -419,7 +420,7 @@ describe('background capacity', () => {
   })
 
   it.each([
-    { operation: 'model', request: ask(), atOnce: 2, waiting: 2 },
+    { operation: 'model', request: ask(), atOnce: MODEL.maxConcurrent, waiting: MODEL.maxQueued },
     { operation: 'model-check', request: check(), atOnce: 1, waiting: 1 },
     { operation: 'gist', request: page('gist', '1'), atOnce: 1, waiting: 1 },
   ])('sends $atOnce $operation at once and lets $waiting wait', async ({ request, atOnce, waiting }) => {

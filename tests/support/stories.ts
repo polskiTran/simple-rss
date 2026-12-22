@@ -1,4 +1,5 @@
 import { DEFAULT_MODEL, storiesSchema, type Stories } from '../../src/shared/api.js'
+import { RETRIEVAL_PROFILES } from '../../src/server/upstream/retrieval.js'
 import { claimedDevice } from './device.js'
 import { FakeOpenRouter } from './fake-openrouter.js'
 import { startTestService, type HarnessOptions, type TestService } from './service-harness.js'
@@ -7,6 +8,8 @@ import type { FixtureResponse } from './upstream-fixtures.js'
 export const STORIES_KEY = 'sk-or-v1-stories-key-4f2a'
 
 export const MODEL_ACCESS_PATH = '/api/settings/model-access'
+
+export const GISTS_AT_ONCE = RETRIEVAL_PROFILES.model.capacity.maxConcurrent
 
 export const HOUR_MS = 60 * 60 * 1_000
 
