@@ -88,6 +88,18 @@ _Avoid_: Frequency, tier, activity level
 The time-grouped collection of Feed Items from the User's Subscriptions.
 _Avoid_: Inbox, reading list
 
+**Story**:
+One specific subject — a release, a paper, an incident, an essay and the responses to it — together with the Feed Items about it. Feed Items that share a link, or share a title and the opening of their Feed Content, are one entry, not separate coverage, and a Story is covered by several Feeds only when its Feed Items come from more than one publisher. Sharing a Topic alone does not make Feed Items one Story.
+_Avoid_: Cluster, thread, event
+
+**Topic**:
+A model-named heading that gathers Stories from the last 36 hours. It organizes them without ranking or hiding any, and lasts only while it holds a Story.
+_Avoid_: Section, category, tag
+
+**Gist**:
+A model-written sentence saying what a Feed Item says or is, without repeating its title. It is written only from material beyond the title, so a Feed Item with nothing but a title has none, and it is distinct from the preview summary the Feed supplies.
+_Avoid_: Summary, AI summary, abstract, TL;DR
+
 **Library**:
 The User's explicitly saved Feed Items.
 _Avoid_: Reading list, bookmarks
