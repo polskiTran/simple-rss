@@ -268,8 +268,8 @@ function ModelAccessForm({ held, onSaved }: { readonly held: ModelAccess; onSave
     <form aria-label="OpenRouter key and model" aria-describedby={privacy} noValidate onSubmit={submit}>
       <LedgerRow label="">
         <p className="x-grey" id={privacy}>
-          Once a key is set, the title and opening text of each new Feed Item go to OpenRouter and the model you name.
-          Set a credit limit on the key at OpenRouter.
+          Once a key is set, the title, opening text and Feed of each new Feed Item go to OpenRouter and the model you
+          name. Set a credit limit on the key at OpenRouter.
         </p>
       </LedgerRow>
       <KeyField

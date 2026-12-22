@@ -97,7 +97,7 @@ const HELD: ModelAccess = { kind: 'configured', keyEnding: '4f2a', model: 'googl
 const KEY = 'sk-or-v1-secret-9c1d'
 
 const PRIVACY =
-  'Once a key is set, the title and opening text of each new Feed Item go to OpenRouter and the model you name. Set a credit limit on the key at OpenRouter.'
+  'Once a key is set, the title, opening text and Feed of each new Feed Item go to OpenRouter and the model you name. Set a credit limit on the key at OpenRouter.'
 
 describe('the Settings Stories key and model', () => {
   async function openForm(access: ModelAccess = { kind: 'unconfigured' }) {
