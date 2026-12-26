@@ -23,15 +23,16 @@ Preconditions:
 - The baseline holds. Subscribing paths boot their own service.
 
 - **Render.** Run `verify sweep --tag feeds --screens feeds`. No findings at any target.
-- **Real path.** Run `spec tests/browser/subscriptions.spec.ts -g "lists the Feed with its site"`. It passes.
-- **Add a Feed.** Run `spec tests/browser/subscriptions.spec.ts -g "subscribes to the Feed chosen"`. It passes on desktop and phone.
-- **Bare host.** Run `spec tests/browser/add-feed.spec.ts`. Enter on `lowtechmagazine.com` looks it up.
-- **Phone.** Run `spec tests/browser/subscriptions.spec.ts -g "keeps the same structure on the phone"`. It passes.
+- **Rows and groups.** Run `unit tests/client/feeds.test.tsx -t "groups Subscriptions by Rhythm"`. It passes.
+- **Add a Feed.** Run `spec tests/browser/subscriptions.spec.ts -g "subscribes to the Feed chosen"`. It passes, at phone width.
+- **The address line.** Run `unit tests/client/feeds.test.tsx -t "Add a Feed"`. All pass: a bare host, a lone Feed, a Feed already followed, a refused address and a refused Subscribe.
+- **Availability and Import.** Run `unit tests/client/feeds.test.tsx -t "Feed Availability|OPML import"`. All pass.
 - **Proof.** Look at `feeds/d1180/feeds.png`, and `feeds/p320/feeds.png` for the site and count under a long name. The mock's `Benachrichtigungseinstellungsverwaltungsblog` row carries an availability note and Retry.
 
 ## Gotchas
 
+- `verify sweep --tag feeds-failed --screens feeds --reads failed` shows what the list does when it can't load.
 - The mock answers no subscription write, so the sweep shows Add a Feed and Import idle only.
-- No spec covers Retry on a failing Feed, Import, or the polling limit. Check them by hand against a spec-booted service if you change them.
+- Retry on a failing Feed and Import are pinned in jsdom only, against stubbed answers. The one-minute polling limit is pinned nowhere. Check them by hand against a spec-booted service if you change them.
 - `northwind-industries-holdings.example.com` as a name is an address, so a break inside it is not a finding.
 - The 26-week Cadence squares are on an opened Feed, not on this list. See [Feed](./feed.md).

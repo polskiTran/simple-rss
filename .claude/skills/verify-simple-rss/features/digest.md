@@ -25,19 +25,22 @@ Preconditions:
 
 - The baseline holds. Fold paths boot their own service and make one Feed a Firehose with forty Feed Items.
 
-- **Render.** Run `verify sweep --tag digest --screens digest`. No findings at any target.
+- **Render.** Run `verify sweep --tag digest --screens digest,columns,lane`. No findings at any target.
 - **Cell.** Run `verify sweep --tag digest-cell --screens digest --targets d1180,p320 --cell open`. No findings; the calendar, Layout and Firehose arms fit.
 - **Fold in place.** Run `spec tests/browser/digest.spec.ts -g "a Firehose Feed’s day"`. All pass, including the Columns card frame by frame.
-- **Day and calendar.** Run `spec tests/browser/digest.spec.ts -g "heads today’s Feed Items|starts from a day in the address"`. Both pass.
-- **Older days and coming back.** Run `spec tests/browser/digest.spec.ts -g "Show older days goes on|comes back"`. All pass.
+- **Day and calendar.** Run `unit tests/client/digest.test.tsx -t "heads each day by its name|the Digest from a day"`. All pass.
+- **Older days.** Run `unit tests/client/digest.test.tsx -t "shows older days from the day"`. It passes.
+- **Coming back.** Run `spec tests/browser/digest.spec.ts -g "comes back"`. All pass, including a Feed Item that Show older days brought.
 - **Phone.** Run `spec tests/browser/digest.spec.ts -g "the Digest on a phone|an unbroken title"`. All pass.
-- **Failure and legend.** Run `spec tests/browser/digest.spec.ts -g "names a network loss|never lets Tab hide"`. Both pass.
-- **Proof.** Look at `digest/d1180/digest.png` and `digest/p320/digest.png`, and keep the spec log.
+- **First frame.** Run `spec tests/browser/digest.spec.ts -g "at the top from its first frame"`. It passes.
+- **Legend.** Run `spec tests/browser/digest.spec.ts -g "never lets Tab hide"`. It passes.
+- **Empty and failed.** Run `unit tests/client/digest.test.tsx -t "leads to Add a Feed|on their way|names a server failure plainly|ran out of time"`. All pass.
+- **Proof.** Look at `digest/d1180/digest.png`, `digest/d1180/columns.full.png`, `digest/d1180/lane.png` and `digest/p320/digest.png`, and keep the spec log.
 
 ## Gotchas
 
-- The sweep shows only the default Index with Fold. Layout and Firehose are kept per device in `localStorage`, so another layout needs a spec or a click.
-- The sweep never shows the Lane, and only `spec tests/browser/digest.spec.ts -g "beside the Lane"` covers it, at phone width. Choose Firehose: Lane in the cell by hand to check the aside in the last columns at d1180.
+- Layout and Firehose are kept per device in `localStorage`, and the sweep sets them itself. It shows no fold open, and no Columns with the Lane.
+- In `lane`, `--data one` has no Firehose Feed, so it draws no Lane.
 - A resting screenshot cannot show a fold moving. Only the frame-by-frame spec proves the head stays put.
 - No spec pins the whole phone row opening its Feed Item. Tap one by hand if you change that.
 - The `worst` dataset includes a very long URL title. A break inside an address is expected, and the sweep skips it.

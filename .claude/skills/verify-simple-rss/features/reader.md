@@ -1,6 +1,6 @@
 # Reader View
 
-A Feed Item opened to read. The wall label on the left groups the way back, the Feed with the day, time and reading time, and the Reading Source shown when it is not the one chosen. Save, the Discussion, the Original webpage, Copy link, Reading Source and Text size live in its action cell. The title, the summary as a grey excerpt (never drawn when ingestion judged that it only repeats the opening of the Feed Content) and the body sit in the main columns, at most 66ch, with Next pinned to the bottom edge.
+A Feed Item opened to read. The wall label on the left groups the way back, the Feed with the day, time and reading time, and the Reading Source shown when it is not the one chosen. Save, the Discussion, the Original webpage, Copy link, Copy for agent, Reading Source and Text size live in its action cell. The title, the summary as a grey excerpt (never drawn when ingestion judged that it only repeats the opening of the Feed Content) and the body sit in the main columns, at most 66ch, with Next pinned to the bottom edge.
 
 ## Sub-features
 
@@ -8,7 +8,7 @@ A Feed Item opened to read. The wall label on the left groups the way back, the 
 - `reader-open` shows the title and summary from the row at once when opened from a list. Opened by address, it holds every block with a placeholder until the Feed Item arrives, and a failed load offers Retry.
 - `reader-body` keeps the summary while the body loads, fades the body in, and keeps the reading time's line so nothing moves. Past the server's deadline it says Waiting on the publisher, then Still reading the Original webpage.
 - `reader-source` switches between Feed Content and the Original webpage, and falls back to Feed Content when the Original fails, and names the failure with Retry: in the wall label under the status line, or at 760px and narrower under the summary, where the body's placeholder was, so the title never moves. A source the Feed Item lacks is disabled.
-- `reader-cell` holds Save, the Discussion, the Original webpage, Copy link (Copied for two seconds), Reading Source and Text size, which is kept per device.
+- `reader-cell` holds Save, the Discussion, the Original webpage, Copy link (Copied for two seconds), Copy for agent (the article as Markdown under its title and address, offered once the article is shown), Reading Source and Text size, which is kept per device.
 - `reader-next` follows the Digest with Next and `j`, steps back with `k`, and returns on Escape.
 - `reader-outline` lists the `h2` and `h3` headings under Contents when there are three or more, marks the one being read, and is hidden at 760px and narrower.
 
@@ -24,14 +24,16 @@ Preconditions:
 - The baseline holds. Source and deadline paths boot their own service with fixture upstreams.
 
 - **Render.** Run `verify sweep --tag reader --screens reader`. No findings at any target. The sweep opens the Digest's first Feed Item and waits for its body.
-- **Read and return.** Run `spec tests/browser/reader.spec.ts -g "opens from the Digest|walks Digest, Feed and Reader"`. Both pass.
-- **Fallback.** Run `spec tests/browser/reader.spec.ts -g "falls back to structured Feed Content|rate-limits repeated parsing failures"`. Both pass.
-- **Deadline.** Run `spec tests/browser/reader.spec.ts -g "at the server deadline"`. It passes: the summary stays through the deadline.
+- **Read and return.** Run `spec tests/browser/reader.spec.ts -g "opens from the Digest"`, then `unit tests/client/navigation.test.tsx -t "the way back out of an opened screen"`. All pass.
+- **Fallback.** Run `unit tests/client/reader.test.tsx -t "falls back to|rate-limited"`, then `spec tests/browser/reader.spec.ts -g "fallback"`. All pass.
+- **Deadline.** Run `unit tests/client/reader.test.tsx -t "through a deadline|drops a deadline stage"`. Both pass: the summary stays through the deadline.
+- **Copy for agent.** Run `unit tests/client/reader.test.tsx -t "agent"`. All pass.
+- **Renderer.** Run `spec tests/browser/reader.spec.ts -g "renderer"`. Both pass: it loads with the first article, before the response settles.
 - **Cell.** Run `verify sweep --tag reader-cell --screens reader --targets d1180,p320 --cell open`, then `spec tests/browser/action-cell.spec.ts -g "opens the Reader View"`. No findings, and it passes.
-- **Next.** Run `spec tests/browser/reader.spec.ts -g "never dead-ends"`. It passes.
+- **Next.** Run `unit tests/client/reader.test.tsx -t "walks on via Next"`. It passes.
 - **Phone.** Run `spec tests/browser/reader.spec.ts -g "Reader View at phone width"`. All pass.
 - **Still while loading.** Run `spec tests/browser/reader.spec.ts -g "holds the article still|lands the article"`. All pass: the title holds while the Reading Source changes, and lands where its placeholder held it.
-- **Keys.** No spec presses `j`, `k` or Escape. On the sweep instance, open the Digest's first Feed Item, press `j` for the next, `k` to come back and Escape for the Digest.
+- **Keys.** Run `unit tests/client/stories.test.tsx -t "the Reader opened from Stories"`. All pass, for `j` and `k` in Stories only. For the Digest, on the sweep instance, open the Digest's first Feed Item, press `j` for the next, `k` to come back and Escape for the Digest.
 - **Proof.** Look at `reader/d1180/reader.png` for Contents beside the body, and `reader/p320/reader.png` for the two-line label with no way back and no Contents. Keep the spec log.
 
 ## Gotchas

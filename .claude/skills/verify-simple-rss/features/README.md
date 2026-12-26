@@ -16,7 +16,8 @@ This directory is the maintained source for verifying what a reader sees. Read t
 - Prefer ARIA roles and accessible names. Classes appear here only for measured layout.
 - Treat every command as literal.
 - Use the words in `CONTEXT.md`: Feed, Feed Item, Digest, Library, Subscription, Rhythm, Cadence, Reader View, Reading Source, Search Scope.
-- `spec -g` takes a regular expression, so `a|b` runs both.
+- `unit` below means `pnpm exec vitest run --project client`. It needs no build. It proves behaviour in jsdom against stubbed answers, so it proves nothing about layout or a real server.
+- `spec -g` and `unit -t` take a regular expression, so `a|b` runs both. When one side matches no test, the command still passes on the other. `verify recipes` finds those.
 
 ## Proof and skip reporting
 
@@ -24,6 +25,16 @@ This directory is the maintained source for verifying what a reader sees. Read t
 - Path proof is the spec's pass line in its log.
 - Report an unreachable path with the command tried and the unmet precondition.
 - Do not report a skipped entry point as verified through a different path.
+
+## Known findings
+
+The app has these on `3e497c0`, so a sweep of them exits 1 before you change anything. `compare` leaves them out. Delete each line with its fix.
+
+- `lane` at `t820`: the time of each row prints over the Lane.
+- `search-feed` at `t820`: a result from another year runs its date past the edge, and the page scrolls sideways.
+- `search-feed` at `p390`, `p320` and `z200`: a long Feed name runs past the edge in Search in.
+- `feeds` with `--reads failed`: it goes on loading, with no message and no Retry.
+- `reader` at every target: the punctuation in a code block is under 4.5:1.
 
 ## Feature entry contract
 
@@ -39,4 +50,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Search results](./search-results.md) covers Feed rows, groups, marks and scope.
 - [Feeds list](./feeds-list.md) covers Rhythm groups, Add a Feed, Import and availability.
 - [Feed](./feed.md) covers one opened Feed: its identity, Cadence, Feed Items, editing and its action cell.
+- [Action cell](./action-cell.md) covers the star on every screen: opening, focus, closing and fit.
+- [Signing in](./signing-in.md) covers Setup, Sign in and an installation that doesn’t answer.
 - [Settings](./settings.md) covers its four pages: Reading, Stories, Export and Account.
