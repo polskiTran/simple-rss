@@ -3,6 +3,7 @@ import { spawn, execFile, execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { availableParallelism, freemem } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
@@ -17,7 +18,10 @@ const ORIGIN = 'http://127.0.0.1:5199'
 const DEV_STORE_KEY = 'break-ui:data'
 const TALLEST_FULL_PX = 8000
 const ACCESS_PARAM = 'verify-access'
+const READS_PARAM = 'verify-reads'
+const READS = ['held', 'failed']
 const MIN_FREE_MB = 1024
+const SCRIPT_PAGE = '/main.tsx'
 
 const playwright = createRequire(join(ROOT, 'package.json'))('@playwright/test')
 
@@ -74,13 +78,19 @@ function settledAt(data, screen, params) {
   return data === 'empty' || (screen === 'stories' && params.length > 0) ? 'main h1' : undefined
 }
 
-function answerAccess(param) {
-  const access = new URLSearchParams(window.location.search).get(param)
-  if (!access) return
+function answerInstead([accessParam, readsParam]) {
+  const address = new URLSearchParams(window.location.search)
+  const access = address.get(accessParam)
+  const reads = address.get(readsParam)
+  if (!access && !reads) return
   let inner = window.fetch
   const answering = async (input, init) => {
     const { pathname } = new URL(input instanceof Request ? input.url : String(input), window.location.href)
-    if (pathname !== '/api/auth/status') return inner(input, init)
+    if (pathname !== '/api/auth/status' && pathname.startsWith('/api/')) {
+      if (reads === 'held') return new Promise(() => {})
+      if (reads === 'failed') return new Response(null, { status: 503 })
+    }
+    if (pathname !== '/api/auth/status' || !access) return inner(input, init)
     if (access === 'unreachable') throw new TypeError('Failed to fetch')
     return Response.json({ claimed: access === 'locked', authenticated: false })
   }
@@ -247,6 +257,7 @@ function probe() {
     bar = { left, width, height, search: search ? [search.left, search.top, search.width] : null }
   }
   return {
+    star: document.querySelector('.x-cell-gel')?.getBoundingClientRect().toJSON() ?? null,
     pageHeight: document.documentElement.scrollHeight,
     overflow: document.documentElement.scrollWidth - edge,
     pastEdge: [...new Set(pastEdge)].slice(0, 6),
@@ -255,6 +266,109 @@ function probe() {
       .filter((feeds) => feeds.scrollWidth > feeds.clientWidth)
       .map((feeds) => feeds.textContent),
     bar,
+  }
+}
+
+function textProbe() {
+  const canvas = document.createElement('canvas')
+  canvas.width = 1
+  canvas.height = 1
+  const pen = canvas.getContext('2d', { willReadFrequently: true })
+  const rgba = (color) => {
+    pen.clearRect(0, 0, 1, 1)
+    pen.fillStyle = color
+    pen.fillRect(0, 0, 1, 1)
+    const [red, green, blue, alpha] = pen.getImageData(0, 0, 1, 1).data
+    return [red, green, blue, alpha / 255]
+  }
+  const over = (top, under) => [...[0, 1, 2].map((at) => top[at] * top[3] + under[at] * (1 - top[3])), 1]
+  const luminance = (color) => {
+    const [red, green, blue] = color.slice(0, 3).map((channel) => {
+      const share = channel / 255
+      return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
+    })
+    return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+  }
+  const lineage = (element) => {
+    const found = []
+    for (let at = element; at; at = at.parentElement) found.push(at)
+    return found
+  }
+  const name = (element) => `${element.tagName.toLowerCase()}.${element.classList[0]?.slice(0, 24) ?? ''}`
+  const dimmed = document.querySelector('.x-cell[data-phase="open"]') !== null
+  const faint = new Map()
+  const cut = new Set()
+  const lines = []
+
+  const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+    const words = node.textContent.trim()
+    const element = node.parentElement
+    if (
+      !words ||
+      element.closest('script, style, option, .visually-hidden, .sr-only, .x-cell, [aria-label="Dev data"]')
+    )
+      continue
+    const parents = lineage(element)
+    const styles = parents.map((parent) => getComputedStyle(parent))
+    const opacity = styles.reduce((product, style) => product * Number(style.opacity), 1)
+    if (styles[0].visibility !== 'visible' || opacity < 0.05) continue
+    const range = document.createRange()
+    range.selectNodeContents(node)
+    const rects = [...range.getClientRects()].filter(({ width, height }) => width > 0 && height > 0)
+    if (rects.length === 0) continue
+
+    let ground = rgba('Canvas')
+    for (const style of styles.toReversed()) ground = over(rgba(style.backgroundColor), ground)
+    const ink = rgba(styles[0].color)
+    const seen = over([ink[0], ink[1], ink[2], ink[3] * opacity], ground)
+    const [light, dark] = [luminance(seen), luminance(ground)].sort((a, b) => b - a)
+    const ratio = (light + 0.05) / (dark + 0.05)
+    const size = Number.parseFloat(styles[0].fontSize)
+    const large = size >= 24 || (size >= 18.66 && Number(styles[0].fontWeight) >= 700)
+    if (!dimmed && ratio < (large ? 3 : 4.5) && !element.closest(':disabled, [aria-disabled="true"]')) {
+      const where = name(element.closest('pre') ?? element)
+      if (ratio < (faint.get(where)?.ratio ?? 21)) faint.set(where, { ratio, words: words.slice(0, 30) })
+    }
+
+    const clips = parents.filter((_, at) => /hidden|clip/.test(styles[at].overflowX + styles[at].overflowY))
+    for (const clip of clips) {
+      const style = getComputedStyle(clip)
+      const box = clip.getBoundingClientRect()
+      const signalled = style.textOverflow === 'ellipsis' || style.webkitLineClamp !== 'none'
+      if (!signalled && rects.some(({ right, left }) => right > box.right + 1 || left < box.left - 1))
+        cut.add(`${name(element)} "${words.slice(0, 30)}"`)
+    }
+    if (styles.some(({ position }) => position === 'fixed' || position === 'sticky')) continue
+    const scrolls = parents.filter((_, at) =>
+      /hidden|clip|auto|scroll/.test(styles[at].overflowX + styles[at].overflowY),
+    )
+    for (const rect of rects) {
+      const inset = rect.height * 0.25
+      const shown = { left: rect.left + 1, right: rect.right - 1, top: rect.top + inset, bottom: rect.bottom - inset }
+      for (const box of scrolls.map((scroll) => scroll.getBoundingClientRect())) {
+        shown.left = Math.max(shown.left, box.left)
+        shown.right = Math.min(shown.right, box.right)
+        shown.top = Math.max(shown.top, box.top)
+        shown.bottom = Math.min(shown.bottom, box.bottom)
+      }
+      if (shown.right > shown.left && shown.bottom > shown.top) lines.push({ ...shown, node, words })
+    }
+  }
+
+  const overlaps = new Set()
+  lines.sort((a, b) => a.top - b.top)
+  for (const [at, line] of lines.entries()) {
+    for (let next = at + 1; next < lines.length && lines[next].top < line.bottom; next += 1) {
+      const other = lines[next]
+      if (other.node !== line.node && other.left < line.right && line.left < other.right)
+        overlaps.add(`"${line.words.slice(0, 30)}" and "${other.words.slice(0, 30)}"`)
+    }
+  }
+  return {
+    faint: [...faint].map(([where, { ratio, words }]) => `${ratio.toFixed(2)}:1 on ${where} "${words}"`).slice(0, 6),
+    cut: [...cut].slice(0, 6),
+    overlaps: [...overlaps].slice(0, 6),
   }
 }
 
@@ -298,6 +412,10 @@ function findingsOf(metrics, targetName, screen) {
   for (const element of metrics.pastEdge) found.push(`${at}: past the screen edge: ${element}`)
   for (const feeds of metrics.cutOff) found.push(`${at}: Feeds cut off: ${feeds}`)
   for (const word of metrics.brokenWords) found.push(`${at}: word broken across lines: ${word}`)
+  if (metrics.stuck) found.push(`${at}: still loading after its reads failed`)
+  for (const text of metrics.faint) found.push(`${at}: contrast ${text}`)
+  for (const text of metrics.cut) found.push(`${at}: text cut off without an ellipsis: ${text}`)
+  for (const pair of metrics.overlaps) found.push(`${at}: text overlaps: ${pair}`)
   for (const error of metrics.errors) found.push(`${at}: page error: ${error}`)
   for (const call of metrics.unanswered) found.push(`${at}: no answer for ${call}`)
   for (const arm of metrics.cell ?? []) found.push(`${at}: ${arm}`)
@@ -317,8 +435,25 @@ function barFindings(results, targetName) {
     )
 }
 
+const AT_ONCE = Math.max(1, Math.min(6, Math.floor(availableParallelism() / 2), Math.floor(freemem() / 2 ** 30)))
+const waiting = []
+let running = 0
+
+async function inTurn(work) {
+  if (running >= AT_ONCE) await new Promise((start) => waiting.push(start))
+  else running += 1
+  try {
+    return await work()
+  } finally {
+    const next = waiting.shift()
+    if (next) next()
+    else running -= 1
+  }
+}
+
 const SOFTWARE_WEBGL = ['--enable-unsafe-swiftshader', '--use-angle=swiftshader']
 const CELL_SETTLES_MS = 1200
+const READS_SETTLE_MS = 800
 
 async function sweep(args) {
   const {
@@ -329,16 +464,25 @@ async function sweep(args) {
     browser: engine = 'chromium',
     rtl,
     cell,
+    reads,
+    hover,
+    focus,
+    css,
     params,
   } = options(args)
+  if (reads && !READS.includes(reads)) throw new Error(`--reads takes ${READS.join(' or ')}`)
+  if (reads) params.push(`${READS_PARAM}=${reads}`)
   if (!ownVite()) throw new Error('no instance of ours. Run: verify.mjs up')
   const out = join(EVIDENCE, tag)
   const browser = await playwright[engine].launch(engine === 'chromium' ? { args: SOFTWARE_WEBGL } : {})
   const metrics = {}
-  const findings = []
+  const byTarget = {}
   const query = params.length > 0 ? params.join('&') : ''
 
-  for (const targetName of targets?.split(',') ?? Object.keys(TARGETS)) {
+  const names = targets?.split(',') ?? Object.keys(TARGETS)
+  const sweepTarget = async (targetName) => {
+    const findings = []
+    byTarget[targetName] = findings
     const target = TARGETS[targetName]
     const context = await browser.newContext({
       viewport: { width: target.width, height: target.height },
@@ -349,7 +493,7 @@ async function sweep(args) {
       timezoneId: 'UTC',
     })
     await context.addInitScript(([key, chosen]) => sessionStorage.setItem(key, chosen), [DEV_STORE_KEY, data])
-    await context.addInitScript(answerAccess, ACCESS_PARAM)
+    await context.addInitScript(answerInstead, [ACCESS_PARAM, READS_PARAM])
     const page = await context.newPage()
     const errors = []
     const unanswered = []
@@ -369,19 +513,21 @@ async function sweep(args) {
       const { path, stored = {}, open, ready, needsData } = SCREENS[screen]
       if (needsData && data === 'empty') continue
       const joined = query ? `${path}${path.includes('?') ? '&' : '?'}${query}` : path
-      await page.goto(`${ORIGIN}${joined}`)
-      const changed = await page.evaluate((choices) => {
-        const before = JSON.stringify(Object.entries(localStorage).sort())
+      await page.goto(`${ORIGIN}${SCRIPT_PAGE}`)
+      await page.evaluate((choices) => {
         localStorage.clear()
         for (const [key, chosen] of Object.entries(choices)) localStorage.setItem(key, chosen)
-        return before !== JSON.stringify(Object.entries(localStorage).sort())
       }, stored)
-      if (changed) await page.reload()
+      await page.goto(`${ORIGIN}${open ? path : joined}`)
       if (open) {
         const href = await page.locator(open).first().getAttribute('href')
         await page.goto(`${ORIGIN}${href}${query ? `${href.includes('?') ? '&' : '?'}${query}` : ''}`)
       }
-      await page.waitForSelector(settledAt(data, screen, params) ?? ready)
+      if (reads) {
+        await page.waitForSelector('main')
+        await page.waitForTimeout(READS_SETTLE_MS)
+      } else await page.waitForSelector(settledAt(data, screen, params) ?? ready)
+      if (css) await page.addStyleTag({ content: css })
       await page.addStyleTag({ content: '[aria-label="Dev data"] { display: none !important; }' })
       if (rtl === 'true') await page.evaluate(() => document.documentElement.setAttribute('dir', 'rtl'))
       await page.evaluate(() => document.fonts.ready)
@@ -394,16 +540,25 @@ async function sweep(args) {
             .map((animation) => animation.finished),
         ),
       )
+      for (const [act, selector] of Object.entries({ hover, focus })) {
+        const target = page
+          .locator(selector ?? 'none')
+          .filter({ visible: true })
+          .first()
+        if (selector && (await target.count()) > 0) await target[act]()
+      }
       const opened = cell === 'open' && (await page.locator('.x-cell-star').count()) > 0
       if (opened) {
         await page.locator('.x-cell-star').click()
         await page.waitForSelector('.x-cell[data-phase="open"]')
         await page.waitForTimeout(CELL_SETTLES_MS)
       }
-      await page.screenshot({ path: join(out, targetName, `${screen}.png`) })
+      await page.screenshot({ path: join(out, targetName, `${screen}.png`), animations: 'disabled' })
       const measured = {
         ...(await page.evaluate(probe)),
+        ...(await page.evaluate(textProbe)),
         cell: opened ? await page.evaluate(cellProbe) : [],
+        stuck: reads === 'failed' && (await page.locator('main .x-skeleton:visible').count()) > 0,
         errors: [...errors],
         unanswered: [...new Set(unanswered)],
       }
@@ -412,6 +567,7 @@ async function sweep(args) {
         await page.screenshot({
           path: join(out, targetName, `${screen}.full.png`),
           fullPage: true,
+          animations: 'disabled',
           clip: { x: 0, y: 0, width: target.width, height: Math.min(pageHeight, TALLEST_FULL_PX) },
         })
       metrics[targetName][screen] = measured
@@ -420,14 +576,114 @@ async function sweep(args) {
     findings.push(...barFindings(metrics[targetName], targetName))
     await context.close()
   }
+  await Promise.all(names.map((name) => inTurn(() => sweepTarget(name))))
   await browser.close()
+  const findings = names.flatMap((name) => byTarget[name])
   writeFileSync(
     join(out, 'metrics.json'),
-    JSON.stringify({ data, engine, query, rtl, cell, metrics, findings }, null, 2),
+    JSON.stringify({ data, engine, query, rtl, cell, reads, hover, focus, css, metrics, findings }, null, 2),
   )
-  console.log(`${Object.keys(metrics).length} targets, ${findings.length} findings. evidence: ${out}`)
+  console.log(`${tag}: ${names.length} targets, ${findings.length} findings. evidence: ${out}`)
   for (const finding of findings) console.log(`  ${finding}`)
   if (findings.length > 0) process.exitCode = 1
+}
+
+const STRAY_PIXELS = 20
+const FEWER = ['--targets', 'd1440,d1025,p320']
+const PASSES = {
+  worst: [],
+  typical: ['--data', 'typical', ...FEWER],
+  empty: ['--data', 'empty', ...FEWER],
+  loading: ['--reads', 'held', ...FEWER],
+  failed: ['--reads', 'failed', ...FEWER],
+  cell: ['--cell', 'open', ...FEWER],
+}
+
+async function pass(args) {
+  const { tag = 'pass' } = options(args)
+  await Promise.all(Object.entries(PASSES).map(([name, extra]) => sweep([...extra, ...args, '--tag', join(tag, name)])))
+}
+
+function pixelsApart([before, after, star, scale]) {
+  const load = (source) =>
+    new Promise((done, fail) => {
+      const image = new Image()
+      image.onload = () => done(image)
+      image.onerror = fail
+      image.src = source
+    })
+  return Promise.all([load(before), load(after)]).then((images) => {
+    const width = Math.max(...images.map((image) => image.width))
+    const height = Math.max(...images.map((image) => image.height))
+    const [one, two] = images.map((image) => {
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const pen = canvas.getContext('2d', { willReadFrequently: true })
+      pen.drawImage(image, 0, 0)
+      return pen.getImageData(0, 0, width, height).data
+    })
+    let count = 0
+    let [left, top, right, bottom] = [width, height, 0, 0]
+    for (let at = 0; at < one.length; at += 4) {
+      const apart = Math.max(...[0, 1, 2, 3].map((channel) => Math.abs(one[at + channel] - two[at + channel])))
+      if (apart <= 8) continue
+      const x = (at / 4) % width
+      const y = Math.floor(at / 4 / width)
+      const [cssX, cssY] = [x / scale, y / scale]
+      if (star && cssX >= star.left && cssX <= star.right && cssY >= star.top && cssY <= star.bottom) continue
+      count += 1
+      left = Math.min(left, x)
+      right = Math.max(right, x)
+      top = Math.min(top, y)
+      bottom = Math.max(bottom, y)
+    }
+    return { count, share: count / (width * height), box: [left, top, right, bottom] }
+  })
+}
+
+async function compare(args) {
+  const { tags } = options(args)
+  const [before, after] = tags.split(',')
+  const shots = (tag) =>
+    readdirSync(join(EVIDENCE, tag), { recursive: true })
+      .filter((file) => file.endsWith('.png'))
+      .sort()
+  const [old, now] = [shots(before), shots(after)]
+  const data = (tag, file) => `data:image/png;base64,${readFileSync(join(EVIDENCE, tag, file), 'base64')}`
+  const browser = await playwright.chromium.launch()
+  const page = await browser.newPage()
+  const findings = (tag) =>
+    readdirSync(join(EVIDENCE, tag), { recursive: true })
+      .filter((file) => file.endsWith('metrics.json'))
+      .flatMap((file) =>
+        JSON.parse(readFileSync(join(EVIDENCE, tag, file), 'utf8')).findings.map((found) => join(file, '..', found)),
+      )
+  const starIn = (file) => {
+    const [screen, targetName, ...sweptIn] = file.split('/').toReversed()
+    if (screen.endsWith('.full.png')) return null
+    const run = JSON.parse(readFileSync(join(EVIDENCE, before, ...sweptIn.toReversed(), 'metrics.json'), 'utf8'))
+    return run.cell ? null : run.metrics[targetName][screen.replace('.png', '')].star
+  }
+  const known = findings(before)
+  const fresh = findings(after).filter((found) => !known.includes(found))
+  const changed = []
+  const shared = old.filter((file) => now.includes(file))
+  for (const file of shared) {
+    const pair = [data(before, file), data(after, file)]
+    if (pair[0] === pair[1]) continue
+    const scale = TARGETS[file.split('/').at(-2)].scale ?? 1
+    const { count, share, box } = await page.evaluate(pixelsApart, [...pair, starIn(file), scale])
+    if (count > STRAY_PIXELS) changed.push(`${file}: ${(share * 100).toFixed(2)}% of pixels, inside ${box.join(',')}`)
+  }
+  await browser.close()
+  console.log(`${shared.length} captures in both, ${changed.length} changed`)
+  for (const change of changed) console.log(`  ${change}`)
+  console.log(`${fresh.length} findings in ${after} that ${before} does not have`)
+  for (const found of fresh) console.log(`  ${found}`)
+  if (fresh.length > 0) process.exitCode = 1
+  for (const file of old.filter((shot) => !now.includes(shot))) console.log(`  only in ${before}: ${file}`)
+  for (const file of now.filter((shot) => !old.includes(shot))) console.log(`  only in ${after}: ${file}`)
 }
 
 async function sheet(args) {
@@ -500,9 +756,9 @@ async function recipes() {
 }
 
 const [command, ...args] = process.argv.slice(2)
-const commands = { up, down, doctor, sweep, sheet, recipes }
+const commands = { up, down, doctor, sweep, pass, sheet, compare, recipes }
 if (!commands[command]) {
-  console.error('usage: verify.mjs up | doctor | sweep | sheet | recipes | down')
+  console.error('usage: verify.mjs up | doctor | sweep | pass | sheet | compare | recipes | down')
   process.exit(2)
 }
 await commands[command](args)

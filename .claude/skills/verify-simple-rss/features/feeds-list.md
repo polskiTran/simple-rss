@@ -31,6 +31,7 @@ Preconditions:
 
 ## Gotchas
 
+- `verify sweep --tag feeds-failed --screens feeds --reads failed` shows what the list does when it can't load.
 - The mock answers no subscription write, so the sweep shows Add a Feed and Import idle only.
 - Retry on a failing Feed and Import are pinned in jsdom only, against stubbed answers. The one-minute polling limit is pinned nowhere. Check them by hand against a spec-booted service if you change them.
 - `northwind-industries-holdings.example.com` as a name is an address, so a break inside it is not a finding.

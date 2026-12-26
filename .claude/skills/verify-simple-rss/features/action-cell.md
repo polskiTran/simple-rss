@@ -20,7 +20,7 @@ Preconditions:
 
 - The baseline holds.
 
-- **Fits.** Run `verify sweep --tag cell --cell open`. No findings at any target, apart from those [Search results](./search-results.md) lists.
+- **Fits.** Run `verify sweep --tag cell --cell open`. No findings at any target, apart from the [known ones](./README.md#known-findings).
 - **Keys and presses.** Run `spec tests/browser/action-cell.spec.ts`. All pass.
 - **In a field.** Run `unit tests/client/digest.test.tsx -t "opens its options on ."`. It passes.
 - **Reduced motion.** Run `spec tests/browser/design-invariants.spec.ts -g "opens the action cell instantaneously"`. It passes.

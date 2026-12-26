@@ -19,9 +19,10 @@ pnpm only, Node ≥ 22.
 | `pnpm dev:server` / `pnpm dev:client` | Either half alone |
 | `pnpm build` | Build client then server (`build:client`, `build:server`) |
 | `pnpm start` | Run the built server from `dist/` |
-| `pnpm lint` | `biome check --error-on-warnings .` (formatting and the import boundaries, `biome.jsonc`), then oxlint with the anti-slop rules (`oxlint.config.mjs`), then the comment ratchet (`comments:check`), then the docs reference check (`docs:check`); a warning fails it |
+| `pnpm lint` | `biome check --error-on-warnings .` (formatting and the import boundaries, `biome.jsonc`), then oxlint with the anti-slop rules (`oxlint.config.mjs`), then the comment ratchet (`comments:check`), then the docs reference check (`docs:check`), then the test recipe check (`recipes:check`); a warning fails it |
 | `pnpm comments:list [path...]` / `pnpm comments:lock` | List the comments the ratchet counts / lower `tools/comments/baseline.json` after deleting some |
 | `pnpm docs:check` | Fail on a backticked path in any tracked Markdown that names no file, a `` `path` `Name` `` pair whose file lacks the name, or a relative link to nothing |
+| `pnpm recipes:check` | Fail on a `spec` or `unit` recipe in the `verify-simple-rss` feature map that names no test |
 | `pnpm format` | `biome format --write .` |
 | `pnpm typecheck` | `tsc --noEmit` over `tsconfig.json` (the app and tests), `tsconfig.server.json` (the server build) and the vendored anti-slop plugin's own `tsconfig.json` |
 | `pnpm test` / `pnpm test:watch` | Vitest — both projects: `tests/server/` in node, `tests/client/` in jsdom |

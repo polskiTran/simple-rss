@@ -26,6 +26,16 @@ This directory is the maintained source for verifying what a reader sees. Read t
 - Report an unreachable path with the command tried and the unmet precondition.
 - Do not report a skipped entry point as verified through a different path.
 
+## Known findings
+
+The app has these on `3e497c0`, so a sweep of them exits 1 before you change anything. `compare` leaves them out. Delete each line with its fix.
+
+- `lane` at `t820`: the time of each row prints over the Lane.
+- `search-feed` at `t820`: a result from another year runs its date past the edge, and the page scrolls sideways.
+- `search-feed` at `p390`, `p320` and `z200`: a long Feed name runs past the edge in Search in.
+- `feeds` with `--reads failed`: it goes on loading, with no message and no Retry.
+- `reader` at every target: the punctuation in a code block is under 4.5:1.
+
 ## Feature entry contract
 
 Each feature file starts with an H1 title and one paragraph describing the user-visible behaviour. It then uses exactly four H2 sections in this order: `Sub-features`, `How to get to it (user POV)`, `Driving it with verify and spec`, `Gotchas`.
