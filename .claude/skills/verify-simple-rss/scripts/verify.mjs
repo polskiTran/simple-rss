@@ -15,7 +15,7 @@ const PID_FILE = join(RUN, 'vite.pid')
 const LOG_FILE = join(RUN, 'vite.log')
 const ORIGIN = 'http://127.0.0.1:5199'
 const DEV_STORE_KEY = 'break-ui:data'
-const LAYOUT_KEY = 'digest-layout'
+const TALLEST_FULL_PX = 8000
 const ACCESS_PARAM = 'verify-access'
 const MIN_FREE_MB = 1024
 
@@ -34,7 +34,9 @@ const TARGETS = {
 
 const SCREENS = {
   digest: { path: '/', ready: '.x-day' },
-  stories: { path: '/', layout: 'stories', ready: '.x-topic' },
+  columns: { path: '/', stored: { 'digest-layout': 'columns' }, ready: '.x-card' },
+  lane: { path: '/', stored: { firehose: 'lane' }, ready: '.x-day' },
+  stories: { path: '/', stored: { 'digest-layout': 'stories' }, ready: '.x-topic' },
   feeds: { path: '/feeds', ready: '.x-day' },
   saved: { path: '/saved', ready: '.x-day' },
   feed: { path: '/feeds/1', ready: '.x-day', needsData: true },
@@ -43,6 +45,7 @@ const SCREENS = {
   'settings-export': { path: '/settings/export', ready: '.x-underlined' },
   'settings-account': { path: '/settings/account', ready: '.x-control' },
   search: { path: '/search?q=hi', ready: '.x-day' },
+  'search-feed': { path: '/search?q=hi&feed=1', ready: '.x-search-query + [role=status]:not(:empty)', needsData: true },
   reader: { path: '/', open: 'a[href^="/reader/"]', ready: '.x-reader-body p', needsData: true },
   setup: { path: `/?${ACCESS_PARAM}=unclaimed`, ready: '.x-gate-body' },
   'sign-in': { path: `/?${ACCESS_PARAM}=locked`, ready: '.x-gate-body' },
@@ -51,6 +54,8 @@ const SCREENS = {
 
 const SAME_BAR = [
   'digest',
+  'columns',
+  'lane',
   'stories',
   'feeds',
   'saved',
@@ -60,6 +65,7 @@ const SAME_BAR = [
   'settings-export',
   'settings-account',
   'search',
+  'search-feed',
   'reader',
 ]
 
@@ -157,6 +163,16 @@ async function down() {
   console.log(`down. evidence kept in ${EVIDENCE}`)
 }
 
+async function starts(engine) {
+  try {
+    const browser = await playwright[engine].launch()
+    await browser.close()
+    return true
+  } catch {
+    return false
+  }
+}
+
 async function doctor() {
   const checks = []
   const check = (name, ok, detail) => checks.push({ name, ok, detail })
@@ -173,14 +189,13 @@ async function doctor() {
   const freeMb = memory ? Math.round(Number(memory[1]) / 1024) : 0
   check('memory for a browser', freeMb >= MIN_FREE_MB, `${freeMb}MB available`)
 
-  const installed = readdirSync(join(process.env.HOME, '.cache/ms-playwright')).filter(
-    (name) => !name.startsWith('ffmpeg'),
-  )
+  const [chromium, webkit] = await Promise.all(['chromium', 'webkit'].map(starts))
+  check('chromium starts', chromium, 'if not: pnpm exec playwright install --with-deps chromium')
   const dirty = git('status', '--short').split('\n').filter(Boolean).length
   console.log(
     `build   ${git('branch', '--show-current')} ${git('rev-parse', '--short', 'HEAD')}, ${dirty} changed files`,
   )
-  console.log(`browser ${installed.join(', ')}`)
+  if (!webkit) console.log('note    webkit does not start, so --browser webkit is unavailable')
   for (const port of [5173, 5174, 8080]) {
     const taken = await fetch(`http://127.0.0.1:${port}/`).catch(() => undefined)
     if (taken) console.log(`note    ${port} is someone else's instance. Do not drive it.`)
@@ -232,6 +247,7 @@ function probe() {
     bar = { left, width, height, search: search ? [search.left, search.top, search.width] : null }
   }
   return {
+    pageHeight: document.documentElement.scrollHeight,
     overflow: document.documentElement.scrollWidth - edge,
     pastEdge: [...new Set(pastEdge)].slice(0, 6),
     brokenWords: [...new Set(brokenWords)].slice(0, 6),
@@ -343,21 +359,24 @@ async function sweep(args) {
       unanswered.push(`${route.request().method()} ${url.pathname}`)
       return route.abort()
     })
+    await page.route('**/api/items/0/image', (route) => route.fulfill({ status: 404 }))
 
     mkdirSync(join(out, targetName), { recursive: true })
     metrics[targetName] = {}
     for (const screen of screens?.split(',') ?? Object.keys(SCREENS)) {
       errors.length = 0
       unanswered.length = 0
-      const { path, layout, open, ready, needsData } = SCREENS[screen]
+      const { path, stored = {}, open, ready, needsData } = SCREENS[screen]
       if (needsData && data === 'empty') continue
       const joined = query ? `${path}${path.includes('?') ? '&' : '?'}${query}` : path
       await page.goto(`${ORIGIN}${joined}`)
-      await page.evaluate(
-        ([key, chosen]) => (chosen ? localStorage.setItem(key, chosen) : localStorage.removeItem(key)),
-        [LAYOUT_KEY, layout],
-      )
-      if (layout) await page.reload()
+      const changed = await page.evaluate((choices) => {
+        const before = JSON.stringify(Object.entries(localStorage).sort())
+        localStorage.clear()
+        for (const [key, chosen] of Object.entries(choices)) localStorage.setItem(key, chosen)
+        return before !== JSON.stringify(Object.entries(localStorage).sort())
+      }, stored)
+      if (changed) await page.reload()
       if (open) {
         const href = await page.locator(open).first().getAttribute('href')
         await page.goto(`${ORIGIN}${href}${query ? `${href.includes('?') ? '&' : '?'}${query}` : ''}`)
@@ -388,6 +407,13 @@ async function sweep(args) {
         errors: [...errors],
         unanswered: [...new Set(unanswered)],
       }
+      const { pageHeight } = measured
+      if (pageHeight > target.height && !opened)
+        await page.screenshot({
+          path: join(out, targetName, `${screen}.full.png`),
+          fullPage: true,
+          clip: { x: 0, y: 0, width: target.width, height: Math.min(pageHeight, TALLEST_FULL_PX) },
+        })
       metrics[targetName][screen] = measured
       findings.push(...findingsOf(measured, targetName, screen))
     }

@@ -24,7 +24,7 @@ Preconditions:
 
 - The baseline holds.
 
-- **Render.** Run `verify sweep --tag search --screens search,feeds`. No findings at any target. Sweep both, because the Feed row is shared and the top bar check needs more than one screen.
+- **Render.** Run `verify sweep --tag search --screens search,search-feed,feeds`. No findings at any target. Sweep `feeds` too, because the Feed row is shared and the top bar check needs more than one screen.
 - **Feeds first.** Run `unit tests/client/search.test.tsx -t "offers a Subscription whose name matches"`. It opens the Feed.
 - **Marks.** Run `spec tests/browser/search.spec.ts -g "marks the words the index matched"`. It passes.
 - **Groups and nothing.** Run `unit tests/client/search.test.tsx -t "grouped under their Feed|nothing matched"`. Both pass.
@@ -36,7 +36,8 @@ Preconditions:
 ## Gotchas
 
 - The dev mock returns the same results for every query. Only the marks follow the query, so only a spec proves a real match.
-- The sweep searches Everywhere, so it shows no Search in row. Pass a scoped address to a probe to see one.
+- `search` searches Everywhere, so only `search-feed` shows Search in, in its action cell. The sweep shows no search of the Library or of Feeds.
 - No client test covers the Feed-gone branch or saving from a result. The mock ignores Order. The five-Feed cap is the server’s, pinned in `tests/server/search/search.test.ts`.
 - Wait for a result, not a fixed sleep: a real search answers when it answers, and the mock's Slow setting delays it.
+- With `worst`, `search-feed` has findings on `3e497c0` that belong to the app: a result from another year runs its date past the edge at `t820`, and a long Feed name runs past the edge in Search in at `p390`, `p320` and `z200`. Delete this line once a sweep is clean.
 - The Feed row is the same component as on Feeds, so sweep both after changing it.

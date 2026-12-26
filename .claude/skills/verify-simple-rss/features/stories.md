@@ -38,6 +38,6 @@ Preconditions:
 
 ## Gotchas
 
-- The sweep captures the top of the page. The Story of several publishers in `typical` is further down, so scroll to it in a probe to judge it.
+- The Story of several publishers in `typical` is below the fold, so judge it from `stories.full.png`.
 - The held page lives in memory. A reload loads it anew, so a probe that uses `page.goto` between steps proves nothing about it.
 - The list of Topics fades by a scroll-driven animation, which never finishes. A probe that waits for every animation hangs unless it skips those.

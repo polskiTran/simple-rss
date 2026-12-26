@@ -35,7 +35,7 @@ Never drive 5173, 5174 or 8080. Those are the developer's own `pnpm dev` (Vite t
 node .claude/skills/verify-simple-rss/scripts/verify.mjs doctor
 ```
 
-Read-only. Run it first, and again whenever a result looks wrong. It confirms the instance is ours, serves this checkout, cannot reach a real server, and has memory for a browser. It also prints the branch, commit and changed file count. Exit 1 means do not trust anything the instance tells you. Under 1GB free, stop and wait: other sessions share this machine, and browser runs fail with timeouts that look like app bugs.
+Read-only. Run it first, and again whenever a result looks wrong. It confirms the instance is ours, serves this checkout, cannot reach a real server, has memory for a browser, and can start one. It also prints the branch, commit and changed file count. Exit 1 means do not trust anything the instance tells you. Under 1GB free, stop and wait: other sessions share this machine, and browser runs fail with timeouts that look like app bugs.
 
 ## Drive
 
@@ -49,7 +49,7 @@ node .claude/skills/verify-simple-rss/scripts/verify.mjs sweep --tag <name>
 | --- | --- | --- |
 | `--tag` | Evidence folder name | `run` |
 | `--targets` | `d1440`, `d1180`, `d1025` (dark), `t1024` (dark), `t820` (portrait tablets, touch), `p390`, `p320` (dark), `z200` (200% zoom) | all |
-| `--screens` | `digest`, `stories` (the Digest in its Stories Layout), `feeds`, `saved` (the Library), `feed`, `settings` (its Reading page), `settings-stories`, `settings-export`, `settings-account`, `search`, `reader`, `setup`, `sign-in`, `unanswered` | all |
+| `--screens` | `digest`, `columns` and `stories` (its other Layouts), `lane` (its Firehose Feed Items in the Lane), `feeds`, `saved` (the Library), `feed`, `settings` (its Reading page), `settings-stories`, `settings-export`, `settings-account`, `search`, `search-feed` (a search inside one Feed), `reader`, `setup`, `sign-in`, `unanswered` | all |
 | `--data` | `worst`, `typical` (an ordinary day, for judging how a screen looks), `one`, `empty`, `huge` | `worst` |
 | `--param` | A URL parameter added to every screen's address, repeatable. `stories=<state>` opens a state of Stories, listed in [features/stories.md](features/stories.md) | none |
 | `--browser` | `chromium`, `webkit` | `chromium` |
@@ -58,13 +58,13 @@ node .claude/skills/verify-simple-rss/scripts/verify.mjs sweep --tag <name>
 
 The targets are the widths where layout bugs have turned up: both sides of the 1024px layout break (`d1025` and `t1024`), portrait tablets, a phone, the narrowest phone and 200% zoom. `t1024`, `t820`, `p390` and `p320` run as a mobile browser, with touch and overlay scrollbars, so `scrollbar-gutter` reserves no width there.
 
-`--browser webkit` needs `pnpm exec playwright install webkit` first. It is the nearest thing to Safari here, and `doctor` lists what is installed.
+`--browser webkit` is the nearest thing to Safari here. It needs `pnpm exec playwright install --with-deps webkit` once, which asks for `sudo`: without the system libraries it downloads but does not start. `doctor` starts each browser and says when WebKit can't.
 
-`reader` opens the Digest's first Feed Item and waits for its body. Each screen waits for running animations to finish before its screenshot. `--data empty` skips `feed` and `reader`, which need a Feed Item.
+`reader` opens the Digest's first Feed Item and waits for its body. Each screen waits for running animations to finish before its screenshot. `--data empty` skips `feed`, `search-feed` and `reader`, which need a Feed Item.
 
 It exits 1 on any finding: sideways scrolling, an open cell's arm past the screen edge, off its gel or spilling past its padding, an element past the screen edge, a word broken across lines, the other Feeds of a Story cut off, a page error, a mocked screen calling an unanswered API, or a top bar whose box or search line moves between screens. Numbers in `metrics.json` are raw. Never round them to compare.
 
-It captures the first viewport only. The checks measure the whole page, but nobody has seen what is below the fold: at p390 the `worst` Search is six viewports long. Scroll there in a probe when your change reaches it.
+A page taller than its viewport gets a second capture, `<screen>.full.png`, down to 8000px. Look at it for anything below the fold. The star and other pinned parts sit where they were in the first viewport, or at the end of the page, so judge those from `<screen>.png`. An open cell has no full capture.
 
 It does not report overlap, contrast, alignment, spacing or truncated text. Those are yours to see in the screenshots.
 
@@ -110,7 +110,7 @@ node .claude/skills/verify-simple-rss/scripts/verify.mjs recipes
 
 ## Evidence
 
-Everything lands in `.temp/verify/`, which is gitignored and survives `down`. A sweep writes `<tag>/<target>/<screen>.png` and `<tag>/metrics.json`. `sheet` writes `sheet-<tags>-<target>.png`.
+Everything lands in `.temp/verify/`, which is gitignored and survives `down`. A sweep writes `<tag>/<target>/<screen>.png`, `<screen>.full.png` for a taller page, and `<tag>/metrics.json`. `sheet` writes `sheet-<tags>-<target>.png`.
 
 Before reporting UI work as done:
 
@@ -118,7 +118,7 @@ Before reporting UI work as done:
 - Look at the screenshots, loading states included, before you check any number. For each one, say what looks loaded, what looks still loading, and what looks wrong. A clean sweep says nothing about whether the result looks good, and a screenshot read only to confirm a measurement passes obvious defects.
 - Show a new layout test failing on the old code, not only passing on the new. Write the test before the fix and keep its failing log. If the fix is already in, build the old code in a `git worktree` of `HEAD`. Never stash or check out files in this tree: it is the developer's working copy, and their running `pnpm dev` would reload onto the old code.
 - Prove a state change with a spec: hover, focus, click then pointer away, keyboard, and geometry before and after a toggle. Screenshots of a resting page miss all of these.
-- Name what you did not check as `Not verified`. Real Feeds, real phones, Safari and the Columns layout are not covered unless you ran them. `Not verified` is for what you could not check. A flaw you saw on a screen you changed is unfinished work: fix it or ask about it, but don't list it as a limit.
+- Name what you did not check as `Not verified`. Real Feeds, real phones and Safari are not covered unless you ran them. `Not verified` is for what you could not check. A flaw you saw on a screen you changed is unfinished work: fix it or ask about it, but don't list it as a limit.
 
 ## Cleanup
 
