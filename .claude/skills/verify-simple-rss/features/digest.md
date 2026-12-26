@@ -28,10 +28,13 @@ Preconditions:
 - **Render.** Run `verify sweep --tag digest --screens digest`. No findings at any target.
 - **Cell.** Run `verify sweep --tag digest-cell --screens digest --targets d1180,p320 --cell open`. No findings; the calendar, Layout and Firehose arms fit.
 - **Fold in place.** Run `spec tests/browser/digest.spec.ts -g "a Firehose Feed’s day"`. All pass, including the Columns card frame by frame.
-- **Day and calendar.** Run `spec tests/browser/digest.spec.ts -g "heads today’s Feed Items|starts from a day in the address"`. Both pass.
-- **Older days and coming back.** Run `spec tests/browser/digest.spec.ts -g "Show older days goes on|comes back"`. All pass.
+- **Day and calendar.** Run `unit tests/client/digest.test.tsx -t "heads each day by its name|the Digest from a day"`. All pass.
+- **Older days.** Run `unit tests/client/digest.test.tsx -t "shows older days from the day"`. It passes.
+- **Coming back.** Run `spec tests/browser/digest.spec.ts -g "comes back"`. All pass, including a Feed Item that Show older days brought.
 - **Phone.** Run `spec tests/browser/digest.spec.ts -g "the Digest on a phone|an unbroken title"`. All pass.
-- **Failure and legend.** Run `spec tests/browser/digest.spec.ts -g "names a network loss|never lets Tab hide"`. Both pass.
+- **First frame.** Run `spec tests/browser/digest.spec.ts -g "at the top from its first frame"`. It passes.
+- **Legend.** Run `spec tests/browser/digest.spec.ts -g "never lets Tab hide"`. It passes.
+- **Empty and failed.** Run `unit tests/client/digest.test.tsx -t "leads to Add a Feed|on their way|names a server failure plainly|ran out of time"`. All pass.
 - **Proof.** Look at `digest/d1180/digest.png` and `digest/p320/digest.png`, and keep the spec log.
 
 ## Gotchas

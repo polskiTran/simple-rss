@@ -21,17 +21,18 @@ Four pages, one shown at a time and each at its own address: Reading (Theme and 
 
 Preconditions:
 
-- The baseline holds. Timezone, password and sign-out paths boot their own service.
+- The baseline holds. The sign-out path boots its own service.
 
 - **Render.** Run `verify sweep --tag settings --screens settings,settings-stories,settings-export,settings-account`. No findings at any target.
 - **Fits and Theme before load.** Run `spec tests/browser/settings.spec.ts`. All pass: the timezone select inside the page at 320px, a refused OpenRouter key explained clear of its field and an accepted one saved, the pages holding still at three widths, and the chosen Theme painted before the app arrives.
 - **Marked at rest.** Run `spec tests/browser/design-invariants.spec.ts -g "in Settings"`. All pass: controls on the same two edges, every action underlined or filled, and outlines when colours are forced.
-- **Theme.** Run `spec tests/browser/digest.spec.ts -g "pin dark on a light device|follows a dark device"`. Both pass. The second checks only System, without opening Settings.
-- **Timezone.** Run `spec tests/browser/digest.spec.ts -g "changing the installation timezone"`. It passes.
+- **Theme.** Run `spec tests/browser/digest.spec.ts -g "pin dark on a light device"`. It passes, including back to System.
+- **Timezone.** Run `unit tests/client/settings.test.tsx -t "the Settings timezone"`. All pass, against stubbed answers.
+- **Export and password.** Run `unit tests/client/settings.test.tsx tests/client/authentication.test.tsx -t "the Settings export actions|the password|the current password"`. All pass.
 - **Sign out.** Run `spec tests/browser/screens.spec.ts -g "signing out leads to its own sign-in screen"`. It passes.
 - **Proof.** Look at `settings/p320/settings.png` for the timezone select inside the page.
 
 ## Gotchas
 
 - The mock answers only reading settings. `--data empty` shows no OpenRouter key and every other dataset shows one. Saving a timezone, saving or removing the key, the exports, changing the password and signing out all fail against it.
-- No spec covers the exports or a successful password change in the browser.
+- No spec covers the exports, a successful password change, or a timezone change recasting the Digest’s days in the browser.

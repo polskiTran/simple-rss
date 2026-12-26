@@ -25,8 +25,10 @@ Preconditions:
 
 - **Render.** Run `verify sweep --tag feed --screens feed`. No findings at any target.
 - **Cell.** Run `verify sweep --tag feed-cell --screens feed --targets d1180,p320 --cell open`. No findings.
-- **Open and manage.** Run `spec tests/browser/subscriptions.spec.ts -g "opens one Feed into its Cadence|changes the Reading Source by keyboard|asks before unsubscribing"`. All pass.
-- **Edit.** Run `spec tests/browser/subscriptions.spec.ts tests/browser/screens.spec.ts -g "sets a custom name and description|renames and unsubscribes|edit form puts Save changes"`. All pass.
+- **Open.** Run `unit tests/client/feed.test.tsx -t "opening one Feed"`. All pass, including a day picked on the Cadence.
+- **Reading Source.** Run `spec tests/browser/subscriptions.spec.ts -g "changes the Reading Source by keyboard"`. It passes.
+- **Manage.** Run `unit tests/client/feed.test.tsx -t "managing one Feed"`. All pass: the Polling interval, a refresh, and unsubscribing.
+- **Edit.** Run `spec tests/browser/subscriptions.spec.ts tests/browser/screens.spec.ts -g "sets a custom name and description|renames and unsubscribes|with Save changes after the Description"`. All pass.
 - **Phone.** Run `spec tests/browser/subscriptions.spec.ts -g "keeps the whole Cadence selectable|leaves the way back from a Feed|fits its options, its actions and its Cadence"`. All pass, the last at 320px.
 - **Loading.** Run `spec tests/browser/loading.spec.ts -g "lands each screen"`. Both widths pass, including the Feed with both reads held.
 - **Proof.** Look at `feed/d1180/feed.png` and `feed/p320/feed.png` for the Cadence inside the screen.

@@ -29,6 +29,8 @@ Preconditions:
 - **States.** Run `verify sweep --tag stories-state --screens stories --data typical --targets d1440,p390 --param stories=no-key`. Repeat with `no-feeds`, `nothing`, `first-run`, `key-refused`, `out-of-credits`, `model-unavailable`, `no-answer`, `unusable-answer`, `unavailable`, `unreachable` and `loading`.
 - **Holding still.** Run `spec tests/browser/stories.spec.ts -g "holds still"`. It passes, with a sorting in between.
 - **Topics.** Run `spec tests/browser/stories.spec.ts -g "Topic|last name|pinned"`. All pass.
+- **Rows.** Run `spec tests/browser/stories.spec.ts -g "steps through the Reader|nearer its own rows|keeps Save in one place|shows a save made in the Reader"`. All pass.
+- **What it says.** Run `unit tests/client/stories.test.tsx -t "the arrangement|what Stories says of itself"`. All pass.
 - **Topics in the cell.** Run `verify sweep --tag stories-cell --screens stories --cell open`. No findings at any target.
 - **Loading.** Run `spec tests/browser/loading.spec.ts -g "lands Stories"`. Both widths pass.
 - **Overflow.** Run `spec tests/browser/design-invariants.spec.ts -g "Stories"`. All four widths pass.

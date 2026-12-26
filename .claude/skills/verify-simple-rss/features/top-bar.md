@@ -22,14 +22,16 @@ Preconditions:
 
 - The baseline holds.
 
-- **Still.** Run `verify sweep --tag bar`. Every sweep runs this check; the tag only names the folder. No `top bar moves` finding. Each target's `bar` values in `metrics.json` match exactly across all seven screens.
+- **Still.** Run `verify sweep --tag bar`. Every sweep runs this check; the tag only names the folder. No `top bar moves` finding. Each target's `bar` values in `metrics.json` match exactly across every screen swept.
 - **Inside the screen.** Run `spec tests/browser/top-bar.spec.ts`. It passes, including 320px.
-- **Prompt and slash.** Run `spec tests/browser/search.spec.ts -g "stays in the top bar on every screen|takes slash focus|scopes itself to the opened Feed"`. All pass; the last is the only one that checks Search this Feed.
+- **Slash.** Run `spec tests/browser/search.spec.ts -g "takes slash focus"`. It passes.
+- **Places and scope.** Run `unit tests/client/shell.test.tsx tests/client/navigation.test.tsx -t "the application shell|the section an open article reads under|the scope a search takes"`. All pass.
+- **Before access is known.** Run `spec tests/browser/loading.spec.ts -g "before the access check answers"`. It passes.
 - **Phone zoom.** Run `spec tests/browser/digest.spec.ts -g "focuses the search line at a size iOS does not zoom"`. It passes.
 - **Proof.** Keep the tag's `metrics.json`, and look at `bar/p320/settings.png` for the two-line bar and `bar/d1025/digest.png` for the 761 to 1024px columns.
 
 ## Gotchas
 
 - The bar check compares the bar's box and the search line, not each place. The current place is set at 500, so it is a pixel or two wider than at 400 and its neighbours move by that much between screens. That is known, not a finding.
-- Sign-in and Setup have no top bar. The mock is always signed in, so the sweep never shows them. Specs boot an unclaimed service and pass through Setup on the way in, and `spec tests/browser/screens.spec.ts -g "signing out leads to its own sign-in screen"` shows Sign-in.
+- Sign-in and Setup have no top bar. See [Signing in](./signing-in.md).
 - No spec covers `/` while a dialog is open, or the current place on a Reader View opened from search results. Check them by hand.

@@ -16,7 +16,8 @@ This directory is the maintained source for verifying what a reader sees. Read t
 - Prefer ARIA roles and accessible names. Classes appear here only for measured layout.
 - Treat every command as literal.
 - Use the words in `CONTEXT.md`: Feed, Feed Item, Digest, Library, Subscription, Rhythm, Cadence, Reader View, Reading Source, Search Scope.
-- `spec -g` takes a regular expression, so `a|b` runs both.
+- `unit` below means `pnpm exec vitest run --project client`. It needs no build. It proves behaviour in jsdom against stubbed answers, so it proves nothing about layout or a real server.
+- `spec -g` and `unit -t` take a regular expression, so `a|b` runs both. When one side matches no test, the command still passes on the other. `verify recipes` finds those.
 
 ## Proof and skip reporting
 
@@ -39,4 +40,6 @@ Each feature file starts with an H1 title and one paragraph describing the user-
 - [Search results](./search-results.md) covers Feed rows, groups, marks and scope.
 - [Feeds list](./feeds-list.md) covers Rhythm groups, Add a Feed, Import and availability.
 - [Feed](./feed.md) covers one opened Feed: its identity, Cadence, Feed Items, editing and its action cell.
+- [Action cell](./action-cell.md) covers the star on every screen: opening, focus, closing and fit.
+- [Signing in](./signing-in.md) covers Setup, Sign in and an installation that doesn’t answer.
 - [Settings](./settings.md) covers its four pages: Reading, Stories, Export and Account.

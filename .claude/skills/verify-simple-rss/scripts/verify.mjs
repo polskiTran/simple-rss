@@ -1,10 +1,11 @@
 #!/usr/bin/env node
-import { spawn, execFileSync } from 'node:child_process'
+import { spawn, execFile, execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
+import { promisify } from 'node:util'
 
 const SCRIPTS = import.meta.dirname
 const ROOT = resolve(SCRIPTS, '../../../..')
@@ -15,6 +16,7 @@ const LOG_FILE = join(RUN, 'vite.log')
 const ORIGIN = 'http://127.0.0.1:5199'
 const DEV_STORE_KEY = 'break-ui:data'
 const LAYOUT_KEY = 'digest-layout'
+const ACCESS_PARAM = 'verify-access'
 const MIN_FREE_MB = 1024
 
 const playwright = createRequire(join(ROOT, 'package.json'))('@playwright/test')
@@ -42,6 +44,9 @@ const SCREENS = {
   'settings-account': { path: '/settings/account', ready: '.x-control' },
   search: { path: '/search?q=hi', ready: '.x-day' },
   reader: { path: '/', open: 'a[href^="/reader/"]', ready: '.x-reader-body p', needsData: true },
+  setup: { path: `/?${ACCESS_PARAM}=unclaimed`, ready: '.x-gate-body' },
+  'sign-in': { path: `/?${ACCESS_PARAM}=locked`, ready: '.x-gate-body' },
+  unanswered: { path: `/?${ACCESS_PARAM}=unreachable`, ready: '.x-gate-body' },
 }
 
 const SAME_BAR = [
@@ -61,6 +66,25 @@ const SAME_BAR = [
 function settledAt(data, screen, params) {
   if (screen === 'stories' && params.includes('stories=loading')) return '.x-skeleton'
   return data === 'empty' || (screen === 'stories' && params.length > 0) ? 'main h1' : undefined
+}
+
+function answerAccess(param) {
+  const access = new URLSearchParams(window.location.search).get(param)
+  if (!access) return
+  let inner = window.fetch
+  const answering = async (input, init) => {
+    const { pathname } = new URL(input instanceof Request ? input.url : String(input), window.location.href)
+    if (pathname !== '/api/auth/status') return inner(input, init)
+    if (access === 'unreachable') throw new TypeError('Failed to fetch')
+    return Response.json({ claimed: access === 'locked', authenticated: false })
+  }
+  Object.defineProperty(window, 'fetch', {
+    configurable: true,
+    get: () => answering,
+    set: (next) => {
+      inner = next
+    },
+  })
 }
 
 function options(args) {
@@ -181,7 +205,7 @@ function probe() {
 
   const brokenWords = []
   const read =
-    '.x-top, .x-ledger-row, .x-day-label, .x-t, .x-f, .x-card, .x-reader-title, .x-stories-note, .x-topic-head, .x-story-sentence, .x-story-coverage'
+    '.x-top, .x-ledger-row, .x-day-label, .x-t, .x-f, .x-card, .x-reader-title, .x-stories-note, .x-topic-head, .x-story-sentence, .x-story-coverage, .x-gate-column'
   for (const block of document.querySelectorAll(read)) {
     const walker = document.createTreeWalker(block, NodeFilter.SHOW_TEXT)
     for (let node = walker.nextNode(); node; node = walker.nextNode()) {
@@ -309,6 +333,7 @@ async function sweep(args) {
       timezoneId: 'UTC',
     })
     await context.addInitScript(([key, chosen]) => sessionStorage.setItem(key, chosen), [DEV_STORE_KEY, data])
+    await context.addInitScript(answerAccess, ACCESS_PARAM)
     const page = await context.newPage()
     const errors = []
     const unanswered = []
@@ -415,10 +440,43 @@ async function sheet(args) {
   console.log(file)
 }
 
+async function titlesOf(...command) {
+  const { stdout } = await promisify(execFile)('pnpm', ['exec', ...command], { cwd: ROOT, maxBuffer: 1 << 24 })
+  return stdout.split('\n').map((line) => line.trim().replace(/ [›>] /g, ' '))
+}
+
+async function recipes() {
+  const features = join(SCRIPTS, '../features')
+  const [spec, unit] = await Promise.all([
+    titlesOf('playwright', 'test', '--list'),
+    titlesOf('vitest', 'list', '--project', 'client'),
+  ])
+  const suites = { spec, unit }
+  let checked = 0
+  const dead = []
+  for (const file of readdirSync(features)) {
+    for (const [recipe, suite, rest] of readFileSync(join(features, file), 'utf8').matchAll(
+      /`(spec|unit) (tests\/[^`]*)`/g,
+    )) {
+      checked += 1
+      const [, paths, pattern = ''] = rest.match(/^(.*?)(?: -[gt] "(.*)")?$/)
+      const named = paths.split(' ').map((path) => path.split('/').at(-1))
+      for (const name of named)
+        if (!suites[suite].some((title) => title.includes(name))) dead.push(`${file}: no tests in ${name}: ${recipe}`)
+      const pool = suites[suite].filter((title) => named.some((name) => title.includes(name)))
+      for (const part of pool.length > 0 ? pattern.split('|') : [])
+        if (!pool.some((title) => new RegExp(part).test(title))) dead.push(`${file}: no test matches "${part}"`)
+    }
+  }
+  console.log(`${checked} recipes, ${dead.length} findings`)
+  for (const finding of dead) console.log(`  ${finding}`)
+  if (checked === 0 || dead.length > 0) process.exitCode = 1
+}
+
 const [command, ...args] = process.argv.slice(2)
-const commands = { up, down, doctor, sweep, sheet }
+const commands = { up, down, doctor, sweep, sheet, recipes }
 if (!commands[command]) {
-  console.error('usage: verify.mjs up | doctor | sweep | sheet | down')
+  console.error('usage: verify.mjs up | doctor | sweep | sheet | recipes | down')
   process.exit(2)
 }
 await commands[command](args)

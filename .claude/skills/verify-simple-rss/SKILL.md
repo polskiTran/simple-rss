@@ -5,16 +5,17 @@ description: Drive the simple-rss web client in a real browser to prove UI work.
 
 # Verify simple-rss
 
-Two harnesses prove two different things. Use both for UI work.
+Three harnesses prove three different things. UI work needs the first, and whichever of the others covers the behaviour you changed.
 
 | Harness | Proves | Backend |
 | --- | --- | --- |
 | `scripts/verify.mjs` | How every screen renders across widths and themes | The dev mock, never a real server |
-| `tests/browser` (Playwright) | That a user path works: real claim, real SQLite, real clicks | A real service with fixture upstreams |
+| `tests/browser` (Playwright) | What only a browser shows: geometry, focus, motion, cookies, scroll | A real service with fixture upstreams |
+| `tests/client` (Vitest, jsdom) | What a screen says and does: states, failures, options, the way back | Stubbed answers |
 
 The sweep cannot prove behaviour. A spec cannot prove a screen looks right at 320px. Read [features/README.md](features/README.md), then the file for the feature you changed.
 
-Both run Playwright's own headless Chromium inside this machine. Do not swap in `agent-browser` for them: it drives Chrome on the host, which cannot reach `127.0.0.1:5199` here without a published port, shares the developer's real browser profile, and has no WebKit or per-target touch and mobile emulation. It is fine for poking at a screen by hand once a port is published; the evidence still comes from these two.
+The first two run Playwright's own headless Chromium inside this machine. Do not swap in `agent-browser` for them: it drives Chrome on the host, which cannot reach `127.0.0.1:5199` here without a published port, shares the developer's real browser profile, and has no WebKit or per-target touch and mobile emulation. It is fine for poking at a screen by hand once a port is published; the evidence still comes from these two.
 
 Paths below are from the repo root.
 
@@ -48,7 +49,7 @@ node .claude/skills/verify-simple-rss/scripts/verify.mjs sweep --tag <name>
 | --- | --- | --- |
 | `--tag` | Evidence folder name | `run` |
 | `--targets` | `d1440`, `d1180`, `d1025` (dark), `t1024` (dark), `t820` (portrait tablets, touch), `p390`, `p320` (dark), `z200` (200% zoom) | all |
-| `--screens` | `digest`, `stories` (the Digest in its Stories Layout), `feeds`, `saved` (the Library), `feed`, `settings` (its Reading page), `settings-stories`, `settings-export`, `settings-account`, `search`, `reader` | all |
+| `--screens` | `digest`, `stories` (the Digest in its Stories Layout), `feeds`, `saved` (the Library), `feed`, `settings` (its Reading page), `settings-stories`, `settings-export`, `settings-account`, `search`, `reader`, `setup`, `sign-in`, `unanswered` | all |
 | `--data` | `worst`, `typical` (an ordinary day, for judging how a screen looks), `one`, `empty`, `huge` | `worst` |
 | `--param` | A URL parameter added to every screen's address, repeatable. `stories=<state>` opens a state of Stories, listed in [features/stories.md](features/stories.md) | none |
 | `--browser` | `chromium`, `webkit` | `chromium` |
@@ -61,7 +62,11 @@ The targets are the widths where layout bugs have turned up: both sides of the 1
 
 `reader` opens the Digest's first Feed Item and waits for its body. Each screen waits for running animations to finish before its screenshot. `--data empty` skips `feed` and `reader`, which need a Feed Item.
 
-It exits 1 on any finding: sideways scrolling, an open cell's arm past the screen edge, off its gel or spilling past its padding, an element past the screen edge, a word broken across lines, a page error, a mocked screen calling an unanswered API, or a top bar whose box or search line moves between screens. Numbers in `metrics.json` are raw. Never round them to compare.
+It exits 1 on any finding: sideways scrolling, an open cell's arm past the screen edge, off its gel or spilling past its padding, an element past the screen edge, a word broken across lines, the other Feeds of a Story cut off, a page error, a mocked screen calling an unanswered API, or a top bar whose box or search line moves between screens. Numbers in `metrics.json` are raw. Never round them to compare.
+
+It captures the first viewport only. The checks measure the whole page, but nobody has seen what is below the fold: at p390 the `worst` Search is six viewports long. Scroll there in a probe when your change reaches it.
+
+It does not report overlap, contrast, alignment, spacing or truncated text. Those are yours to see in the screenshots.
 
 **Before and after.** Capture before you edit, so you reproduce the problem with the data that shows it.
 
@@ -85,7 +90,19 @@ pnpm build:client > .temp/verify/build.log 2>&1
 pnpm exec playwright test tests/browser/search.spec.ts --workers=1 -g "marks the words the index matched" > .temp/verify/spec.log 2>&1
 ```
 
-Parallel workers once failed 39 of 121 tests on this machine at setup, while the same tests passed serially. A failure in a parallel run proves nothing. The whole suite runs serially in about 12 minutes, past a foreground command's limit. While you iterate, run only the specs you touched with `-g`. Run the whole suite once, in the background, when the change is done.
+Parallel workers once failed 39 of 121 tests on this machine at setup, while the same tests passed serially. A failure in a parallel run proves nothing. The whole suite runs serially in about 6 minutes. While you iterate, run only the specs you touched with `-g`. Run the whole suite once, in the background, when the change is done.
+
+**Screen behaviour.** Most states, failures and options are pinned in jsdom, not in a browser.
+
+```bash
+pnpm exec vitest run --project client tests/client/search.test.tsx -t "ranks by newest"
+```
+
+**Recipes.** After renaming, moving or deleting a test, or editing the feature map, check that every `spec` and `unit` recipe in it still names a test. It needs no instance, and exits 1 on any that don't.
+
+```bash
+node .claude/skills/verify-simple-rss/scripts/verify.mjs recipes
+```
 
 **Probes.** A one-off Playwright script lives under `.temp/verify/`, imports from `@playwright/test`, and passes `?data=worst`, `typical`, `one`, `huge` or `empty` on every address. Without it the mock sends API calls to a real server, which this instance doesn't have.
 
@@ -121,4 +138,5 @@ Each of these happened in a real session:
 - Show all and Show less moved titles by 15px. Only measuring before and after the toggle shows that.
 - A check that needed data the mock lacks was skipped by hand. The dev mock now answers Search from its own Feeds.
 - A Feed title broke `konsekwencjach` at 320px only because the phone targets drew a desktop scrollbar, which `scrollbar-gutter: stable` kept 15px for. Phones overlay their scrollbars, so the phone targets now emulate a mobile browser.
+- Half the browser suite moved to jsdom, and 23 of the feature map’s 47 recipes went on naming tests that were gone. Those joined to a live title with `|` still passed. `recipes` now fails on them.
 - The first Reader screenshot showed only the summary, because the body arrives later. The sweep now waits for the body.
