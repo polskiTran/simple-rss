@@ -975,6 +975,20 @@
 }
 
 @media (min-width: 761px) and (max-width: 1024px) {
+  .x-day[data-lane] {
+    & .x-t {
+      grid-column: 1 / 4;
+    }
+
+    & .x-f {
+      grid-column: 4 / 6;
+    }
+
+    & .x-d {
+      grid-column: 6 / 8;
+    }
+  }
+
   .x-reader-label {
     grid-column: 1 / 4;
   }

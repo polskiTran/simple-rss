@@ -196,7 +196,11 @@
     flex-wrap: wrap;
     align-items: baseline;
     column-gap: calc(var(--x-unit) * 2);
-    white-space: nowrap;
+  }
+
+  .x-cell-opt {
+    min-width: 0;
+    overflow-wrap: anywhere;
   }
 
   .x-cell-row + .x-cell-row > .x-cell-label {

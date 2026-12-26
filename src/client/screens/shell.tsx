@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from 'react'
 import type { AuthStatus } from '../../shared/api.js'
 import { rhythmOf } from '../../shared/rhythm.js'
-import { fetchSubscriptions } from '../api.js'
+import { type FailureKind, fetchSubscriptions } from '../api.js'
 import { useArrival } from '../arrival.js'
 import { holdsKeys } from '../editable.js'
 import {
@@ -64,7 +64,9 @@ export function Shell({ navigation, onAccessChanged }: ShellProps) {
   )
 
   const [glimpse, setGlimpse] = useState<ReaderGlimpse>()
-  const screen = screenFor(navigation, glimpse, heldStories, {
+  const listFailure =
+    subscriptions.kind === 'unavailable' || subscriptions.kind === 'unreachable' ? subscriptions.kind : undefined
+  const screen = screenFor(navigation, glimpse, heldStories, listFailure, {
     onSubscriptionsChanged: reloadSubscriptions,
     onAccessChanged,
     onGlimpse: setGlimpse,
@@ -104,6 +106,7 @@ function screenFor(
   navigation: Navigation,
   glimpse: ReaderGlimpse | undefined,
   heldStories: HeldStories | undefined,
+  listFailure: FailureKind | undefined,
   actions: ShellActions,
 ): ReactNode {
   const { location } = navigation
@@ -140,6 +143,7 @@ function screenFor(
     case 'feeds':
       return (
         <FeedsScreen
+          failure={listFailure}
           onOpenFeed={(feedId) => navigation.openFeed(feedId, here)}
           onSubscribed={(feedId) => {
             actions.onSubscriptionsChanged()

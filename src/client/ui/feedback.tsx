@@ -1,4 +1,5 @@
 import type { ComponentProps } from 'react'
+import type { FailureKind } from '../api.js'
 import { Action } from './action.js'
 
 export function Notice({
@@ -30,7 +31,7 @@ export function LoadFailure({
   onRetry,
 }: {
   readonly subject: string
-  readonly kind: 'unavailable' | 'unreachable'
+  readonly kind: FailureKind
   onRetry(): void
 }) {
   return (

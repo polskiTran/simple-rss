@@ -1,6 +1,7 @@
 import type { Page } from '@playwright/test'
 import {
   addFeed,
+  ALMANAC_TITLE,
   claim,
   expect,
   expectNoBoxPastTheSideEdge,
@@ -253,3 +254,91 @@ test.describe('design invariants on mobile 375px', () => {
       .toBeGreaterThanOrEqual(24)
   })
 })
+
+for (const width of [1280, 1024, 820, 761, 375, 320]) {
+  test.describe(`a search inside a Feed with a long name at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } })
+
+    test('keeps a result from another year, and the name in the action cell, inside the page', async ({
+      page,
+      installation,
+    }) => {
+      await claim(page, installation.url)
+      await addFeed(page, installation.almanacFeedUrl)
+      await expect(page.getByRole('heading', { level: 1, name: ALMANAC_TITLE })).toBeVisible()
+      await page.getByRole('searchbox', { name: 'Search this Feed' }).fill('tide')
+      await page.keyboard.press('Enter')
+      await expect(page.getByRole('link', { name: 'The last tide of the year' })).toBeVisible()
+      await expectNoBoxPastTheSideEdge(page)
+
+      const cell = await openCell(page, 'Search')
+      await expectOnScreen(cell.getByRole('button', { name: ALMANAC_TITLE }))
+    })
+  })
+}
+
+for (const width of [1280, 1024, 820, 761]) {
+  test.describe(`the Lane at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } })
+
+    test('starts clear of the time of every row beside it', async ({ page, installation }) => {
+      await page.addInitScript(() => localStorage.setItem('firehose', 'lane'))
+      await claim(page, installation.url)
+      await addFeed(page, installation.longFeedUrl)
+      await page.route('**/api/feeds', async (route) => {
+        const answer = await route.fetch()
+        const body = await answer.json()
+        for (const feed of body.subscriptions) if (feed.title === 'Long Meadow') feed.cadence.fill(40)
+        await route.fulfill({ response: answer, json: body })
+      })
+      await addFeed(page, installation.ledgerFeedUrl)
+      await page.goto(installation.url)
+
+      const lane = page.getByRole('complementary', { name: /^Firehose/ }).first()
+      await expect(lane).toBeVisible()
+      const times = await page.locator('.x-day[data-lane]').first().locator('.x-rows .x-time').all()
+      expect(times.length).toBeGreaterThan(0)
+      const laneLeft = (await lane.boundingBox())?.x ?? 0
+      for (const time of times) {
+        const box = await time.boundingBox()
+        expect((box?.x ?? 0) + (box?.width ?? 0)).toBeLessThanOrEqual(laneLeft)
+      }
+    })
+  })
+}
+
+for (const colorScheme of ['light', 'dark'] as const) {
+  test.describe(`a code block in ${colorScheme}`, () => {
+    test.use({ colorScheme })
+
+    test('keeps every token readable on its ground', async ({ page, installation }) => {
+      await seedInstallation(page, installation)
+      await page.getByRole('main').getByRole('link', { name: 'First light', exact: true }).click()
+      const block = page.locator("[data-streamdown='code-block']")
+      await expect(block.locator('span[style*="--shiki-dark:"]').first()).toBeVisible()
+      const contrasts = await block.evaluate((element) => {
+        const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
+        const luminance = (color: string) => {
+          if (!pen) throw new Error('This browser draws no canvas')
+          pen.fillStyle = color
+          pen.fillRect(0, 0, 1, 1)
+          const [red = 0, green = 0, blue = 0] = [...pen.getImageData(0, 0, 1, 1).data].map((channel) => {
+            const share = channel / 255
+            return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
+          })
+          return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+        }
+        const groundOf = (at: Element): string => {
+          const color = getComputedStyle(at).backgroundColor
+          return color === 'rgba(0, 0, 0, 0)' && at.parentElement ? groundOf(at.parentElement) : color
+        }
+        const ground = luminance(groundOf(element))
+        return [...element.querySelectorAll('span[style*="--shiki-dark:"]')].map((token) => {
+          const ink = luminance(getComputedStyle(token).color)
+          return (Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05)
+        })
+      })
+      expect(Math.min(...contrasts)).toBeGreaterThanOrEqual(4.5)
+    })
+  })
+}

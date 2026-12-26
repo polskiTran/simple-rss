@@ -1035,6 +1035,28 @@
 }
 
 @media (min-width: 761px) and (max-width: 1024px) {
+  .x-plain .x-t {
+    grid-column: 1 / 8;
+  }
+
+  .x-plain .x-d {
+    grid-column: 8 / 11;
+  }
+
+  .x-legend[data-lane] {
+    & .x-legend-title {
+      grid-column: 3 / 6;
+    }
+
+    & .x-legend-feed {
+      grid-column: 6 / 8;
+    }
+
+    & .x-legend-time {
+      grid-column: 8 / 10;
+    }
+  }
+
   .x-topic ~ .x-legend {
     & .x-legend-title {
       grid-column: 3 / 8;

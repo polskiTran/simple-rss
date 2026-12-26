@@ -352,6 +352,31 @@ describe('the Feeds list', () => {
   })
 })
 
+describe('a Feeds list that does not load', () => {
+  it('says so in place of its skeleton, and shows the list once Retry is answered', async () => {
+    const api = stubApi().on('GET /api/feeds', { status: 503 })
+    openFeeds()
+    const user = userEvent.setup()
+
+    expect(await screen.findByText(/The Feeds didn’t load\./)).toBeDefined()
+    expect(screen.queryByText('Loading the Feeds')).toBeNull()
+
+    api.on('GET /api/feeds', { body: { subscriptions: [FEED] } })
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByRole('link', { name: FEED.title })).toBeDefined()
+    expect(screen.queryByText(/didn’t load/)).toBeNull()
+  })
+
+  it('says the Feeds can’t be reached when nothing answers', async () => {
+    stubApi().on('GET /api/feeds', () => {
+      throw new TypeError('fetch failed')
+    })
+    openFeeds()
+
+    expect(await screen.findByText(/The Feeds can’t be reached\./)).toBeDefined()
+  })
+})
+
 describe('Feed Availability', () => {
   it('says nothing about a Subscription whose checking works', async () => {
     stubApi().on('GET /api/feeds', { body: { subscriptions: [FEED] } })

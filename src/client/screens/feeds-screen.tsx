@@ -1,7 +1,7 @@
 import { use, useEffect, useEffectEvent, useState, useTransition } from 'react'
 import type { SubscriptionSummary } from '../../shared/api.js'
 import { RHYTHM_LABELS, RHYTHMS, rhythmOf } from '../../shared/rhythm.js'
-import { refreshFeed } from '../api.js'
+import { type FailureKind, refreshFeed } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
 import { counted } from '../day-names.js'
 import { retryFailure, unavailableNote } from '../feed-language.js'
@@ -12,6 +12,7 @@ import {
   Ledger,
   LedgerRow,
   Legend,
+  LoadFailure,
   Notice,
   Section,
   Skeleton,
@@ -23,10 +24,12 @@ const POLL_INTERVAL_MS = 2_000
 const POLL_ROUNDS = 30
 
 export function FeedsScreen({
+  failure,
   onOpenFeed,
   onSubscribed,
   onReload,
 }: {
+  readonly failure: FailureKind | undefined
   onOpenFeed(feedId: number): void
   onSubscribed(feedId: number): void
   onReload(): void
@@ -86,7 +89,13 @@ export function FeedsScreen({
           },
         ]}
       />
-      {list === undefined ? (
+      {failure ? (
+        <Ledger>
+          <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>
+            <LoadFailure subject="The Feeds" kind={failure} onRetry={onReload} />
+          </LedgerRow>
+        </Ledger>
+      ) : list === undefined ? (
         <>
           <h1 className="visually-hidden">Feeds</h1>
           <Skeleton shape="rows" of="feeds" label="Loading the Feeds" />
