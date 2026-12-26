@@ -35,8 +35,6 @@ test.describe('the session cookie', () => {
   })
 })
 
-test.describe('signing back in', () => {})
-
 test.describe('a page on another origin', () => {
   test('cannot change the password with a form post, even with the User signed in', async ({
     page,

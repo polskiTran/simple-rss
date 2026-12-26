@@ -23,11 +23,13 @@ Preconditions:
 
 - The baseline holds. Source and deadline paths boot their own service with fixture upstreams.
 
+- **Journey.** Run `verify journey --feature reader`. It passes: it reads the Original webpage, turns to Feed content, keeps the Text size across a reload, and returns on Escape. Look at its captures.
 - **Render.** Run `verify sweep --tag reader --screens reader`. No findings at any target. The sweep opens the Digest's first Feed Item and waits for its body.
 - **Read and return.** Run `spec tests/browser/reader.spec.ts -g "opens from the Digest"`, then `unit tests/client/navigation.test.tsx -t "the way back out of an opened screen"`. All pass.
 - **Fallback.** Run `unit tests/client/reader.test.tsx -t "falls back to|rate-limited"`, then `spec tests/browser/reader.spec.ts -g "fallback"`. All pass.
 - **Deadline.** Run `unit tests/client/reader.test.tsx -t "through a deadline|drops a deadline stage"`. Both pass: the summary stays through the deadline.
 - **Copy for agent.** Run `unit tests/client/reader.test.tsx -t "agent"`. All pass.
+- **Code.** Run `spec tests/browser/design-invariants.spec.ts -g "a code block in"`. Both schemes pass: every token is at least 4.5:1.
 - **Renderer.** Run `spec tests/browser/reader.spec.ts -g "renderer"`. Both pass: it loads with the first article, before the response settles.
 - **Cell.** Run `verify sweep --tag reader-cell --screens reader --targets d1180,p320 --cell open`, then `spec tests/browser/action-cell.spec.ts -g "opens the Reader View"`. No findings, and it passes.
 - **Next.** Run `unit tests/client/reader.test.tsx -t "walks on via Next"`. It passes.

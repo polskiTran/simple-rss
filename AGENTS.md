@@ -22,7 +22,7 @@ pnpm only, Node ≥ 22.
 | `pnpm lint` | `biome check --error-on-warnings .` (formatting and the import boundaries, `biome.jsonc`), then oxlint with the anti-slop rules (`oxlint.config.mjs`), then the comment ratchet (`comments:check`), then the docs reference check (`docs:check`), then the test recipe check (`recipes:check`); a warning fails it |
 | `pnpm comments:list [path...]` / `pnpm comments:lock` | List the comments the ratchet counts / lower `tools/comments/baseline.json` after deleting some |
 | `pnpm docs:check` | Fail on a backticked path in any tracked Markdown that names no file, a `` `path` `Name` `` pair whose file lacks the name, or a relative link to nothing |
-| `pnpm recipes:check` | Fail on a `spec` or `unit` recipe in the `verify-simple-rss` feature map that names no test |
+| `pnpm recipes:check` | Fail on a `spec` or `unit` recipe in the `verify-simple-rss` feature map that names no test, or a feature without a journey |
 | `pnpm format` | `biome format --write .` |
 | `pnpm typecheck` | `tsc --noEmit` over `tsconfig.json` (the app and tests), `tsconfig.server.json` (the server build) and the vendored anti-slop plugin's own `tsconfig.json` |
 | `pnpm test` / `pnpm test:watch` | Vitest — both projects: `tests/server/` in node, `tests/client/` in jsdom |
@@ -95,7 +95,7 @@ A design question gets a throwaway prototype outside the repo, never a committed
 
 <important if="you need to see the client in a browser, screenshot it, or check how a screen renders">
 
-Use the `verify-simple-rss` skill, not a browser on the host or `pnpm dev`. It serves the client against the dev mock on `127.0.0.1:5199` with Playwright's own Chromium, so it needs no sign-in, no database and no published port. Never drive 5173 or 8080: those are the developer's `pnpm dev`, with their real Feeds and session. On a fresh machine, run `pnpm exec playwright install --with-deps chromium` once first.
+Use the `verify-simple-rss` skill, not a browser on the host or `pnpm dev`. It serves the client against the dev mock on `127.0.0.1:5199` with Playwright's own Chromium, so it needs no sign-in, no database and no published port. To drive the real server instead, its `live` command starts one on `127.0.0.1:5198` with a temporary database, signed in. Never drive 5173 or 8080: those are the developer's `pnpm dev`, with their real Feeds and session. On a fresh machine, run `pnpm exec playwright install --with-deps chromium` once first.
 </important>
 
 <important if="you are about to write a code comment, or `comments:check` fails">
