@@ -255,7 +255,23 @@ test.describe('design invariants on mobile 375px', () => {
   })
 })
 
-for (const width of [1280, 1024, 820, 761, 375, 320]) {
+async function expectTimesInsideTheirColumn(page: Page): Promise<void> {
+  const overflowing = await page
+    .locator('.x-row .x-d')
+    .evaluateAll((cells) => cells.filter((cell) => cell.scrollWidth > cell.clientWidth).map((cell) => cell.textContent))
+  expect(overflowing).toEqual([])
+}
+
+const edgesOf = (page: Page, selector: string) =>
+  page
+    .locator(selector)
+    .first()
+    .evaluate((element) => {
+      const { left, right } = element.getBoundingClientRect()
+      return [Math.round(left), Math.round(right)]
+    })
+
+for (const width of [1280, 1279, 1025, 1024, 820, 761, 375, 320]) {
   test.describe(`a search inside a Feed with a long name at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 } })
 
@@ -266,18 +282,35 @@ for (const width of [1280, 1024, 820, 761, 375, 320]) {
       await claim(page, installation.url)
       await addFeed(page, installation.almanacFeedUrl)
       await expect(page.getByRole('heading', { level: 1, name: ALMANAC_TITLE })).toBeVisible()
+      await expect(() => expectNoBoxPastTheSideEdge(page)).toPass()
       await page.getByRole('searchbox', { name: 'Search this Feed' }).fill('tide')
       await page.keyboard.press('Enter')
-      await expect(page.getByRole('link', { name: 'The last tide of the year' })).toBeVisible()
-      await expectNoBoxPastTheSideEdge(page)
+      const result = page.getByRole('link', { name: 'The last tide of the year' })
+      await expect(result).toBeVisible()
+      if (width > 760) {
+        await result.hover()
+        await page.getByRole('button', { name: 'Save The last tide of the year' }).click()
+        await expect(page.getByRole('button', { name: 'Saved The last tide of the year' })).toBeVisible()
+        await expectTimesInsideTheirColumn(page)
+        for (const direction of ['ltr', 'rtl']) {
+          await page.evaluate((dir) => document.documentElement.setAttribute('dir', dir), direction)
+          expect(await edgesOf(page, '.x-row .x-d')).toEqual(await edgesOf(page, '.x-legend-time'))
+        }
+        await page.evaluate(() => document.documentElement.removeAttribute('dir'))
+      }
+      await expect(() => expectNoBoxPastTheSideEdge(page)).toPass()
 
       const cell = await openCell(page, 'Search')
       await expectOnScreen(cell.getByRole('button', { name: ALMANAC_TITLE }))
+      const spill = await cell
+        .locator('.x-cell-arm')
+        .evaluateAll((arms) => arms.map((arm) => arm.scrollWidth - arm.clientWidth))
+      expect(Math.max(...spill)).toBeLessThanOrEqual(0)
     })
   })
 }
 
-for (const width of [1280, 1024, 820, 761]) {
+for (const width of [1280, 1279, 1025, 1024, 820, 761]) {
   test.describe(`the Lane at ${width}px`, () => {
     test.use({ viewport: { width, height: 800 } })
 
@@ -296,6 +329,11 @@ for (const width of [1280, 1024, 820, 761]) {
 
       const lane = page.getByRole('complementary', { name: /^Firehose/ }).first()
       await expect(lane).toBeVisible()
+      await page.getByRole('link', { name: 'Dry again' }).hover()
+      await page.getByRole('button', { name: 'Save Dry again' }).click()
+      await expect(page.getByRole('button', { name: 'Saved Dry again' })).toBeVisible()
+      await expectTimesInsideTheirColumn(page)
+      expect(await edgesOf(page, '.x-row .x-d')).toEqual(await edgesOf(page, '.x-legend-time'))
       const times = await page.locator('.x-day[data-lane]').first().locator('.x-rows .x-time').all()
       expect(times.length).toBeGreaterThan(0)
       const laneLeft = (await lane.boundingBox())?.x ?? 0
@@ -318,10 +356,13 @@ for (const colorScheme of ['light', 'dark'] as const) {
       await expect(block.locator('span[style*="--shiki-dark:"]').first()).toBeVisible()
       const contrasts = await block.evaluate((element) => {
         const pen = document.createElement('canvas').getContext('2d', { willReadFrequently: true })
-        const luminance = (color: string) => {
+        const luminance = (...colors: string[]) => {
           if (!pen) throw new Error('This browser draws no canvas')
-          pen.fillStyle = color
-          pen.fillRect(0, 0, 1, 1)
+          pen.clearRect(0, 0, 1, 1)
+          for (const color of colors) {
+            pen.fillStyle = color
+            pen.fillRect(0, 0, 1, 1)
+          }
           const [red = 0, green = 0, blue = 0] = [...pen.getImageData(0, 0, 1, 1).data].map((channel) => {
             const share = channel / 255
             return share <= 0.04045 ? share / 12.92 : ((share + 0.055) / 1.055) ** 2.4
@@ -332,9 +373,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
           const color = getComputedStyle(at).backgroundColor
           return color === 'rgba(0, 0, 0, 0)' && at.parentElement ? groundOf(at.parentElement) : color
         }
-        const ground = luminance(groundOf(element))
+        const paper = groundOf(element)
+        const ground = luminance(paper)
         return [...element.querySelectorAll('span[style*="--shiki-dark:"]')].map((token) => {
-          const ink = luminance(getComputedStyle(token).color)
+          const ink = luminance(paper, getComputedStyle(token).color)
           return (Math.max(ink, ground) + 0.05) / (Math.min(ink, ground) + 0.05)
         })
       })

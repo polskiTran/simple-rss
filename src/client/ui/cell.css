@@ -198,11 +198,6 @@
     column-gap: calc(var(--x-unit) * 2);
   }
 
-  .x-cell-opt {
-    min-width: 0;
-    overflow-wrap: anywhere;
-  }
-
   .x-cell-row + .x-cell-row > .x-cell-label {
     margin-top: var(--x-half);
   }
@@ -276,8 +271,10 @@
   align-items: baseline;
   column-gap: var(--x-half);
   justify-self: start;
+  min-width: 0;
   padding: var(--x-quarter) 0;
   color: inherit;
+  overflow-wrap: anywhere;
   cursor: pointer;
   text-align: start;
   text-decoration-thickness: var(--x-underline-thickness);

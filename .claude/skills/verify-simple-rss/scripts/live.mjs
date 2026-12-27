@@ -28,6 +28,15 @@ export function stored(query) {
 export async function openLive({ tag = 'live', engine = 'chromium', ...context } = {}) {
   const running = installation()
   const browser = await require('@playwright/test')[engine].launch()
+  try {
+    return await signedIn(browser, { running, tag, context })
+  } catch (error) {
+    await browser.close()
+    throw error
+  }
+}
+
+async function signedIn(browser, { running, tag, context }) {
   const page = await browser.newPage({
     viewport: { width: 1280, height: 800 },
     timezoneId: 'UTC',

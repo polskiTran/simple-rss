@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CreateSubscriptionResponse, FeedPreviewResponse } from '../../src/shared/api.js'
@@ -408,6 +408,31 @@ describe('Feed Availability', () => {
     const asked = api.requestsTo('GET /api/feeds').length
     await act(() => vi.advanceTimersByTimeAsync(10_000))
     expect(api.requestsTo('GET /api/feeds')).toHaveLength(asked)
+  })
+
+  it('keeps the list, and an open cell, when asking again fails, and says so only once it stops asking', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    const api = stubApi().on('GET /api/feeds', { body: { subscriptions: [UNCHECKED_FEED] } })
+    openFeeds()
+    expect(await screen.findByText('Waiting for first check')).toBeDefined()
+    screen.getByRole('button', { name: 'Feeds options' }).click()
+    expect(await screen.findByRole('dialog', { name: 'Feeds options' })).toBeDefined()
+
+    api.on('GET /api/feeds', { status: 503 })
+    for (let poll = 0; poll < 2; poll += 1) await act(() => vi.advanceTimersByTimeAsync(2_000))
+    expect(api.requestsTo('GET /api/feeds').length).toBeGreaterThan(2)
+    expect(screen.getByText('Waiting for first check')).toBeDefined()
+    expect(screen.getByRole('dialog', { name: 'Feeds options' })).toBeDefined()
+    expect(screen.queryByText(/didn’t load/)).toBeNull()
+
+    for (let poll = 0; poll < 30; poll += 1) await act(() => vi.advanceTimersByTimeAsync(2_000))
+    expect(await screen.findByText(/The Feeds didn’t load\./)).toBeDefined()
+    expect(screen.getByText('Waiting for first check')).toBeDefined()
+
+    api.on('GET /api/feeds', { body: { subscriptions: [FEED] } })
+    fireEvent.click(screen.getByText('Retry'))
+    await waitFor(() => expect(screen.queryByText('Waiting for first check')).toBeNull())
+    expect(screen.queryByText(/didn’t load/)).toBeNull()
   })
 
   it('surfaces a calm note with the failure category, last success, and a retry action', async () => {

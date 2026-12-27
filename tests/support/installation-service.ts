@@ -27,7 +27,7 @@ export const LEDGER_LONG_TITLE =
   'The morning the valley flooded, the road washed out and every one of us walked the ridge path home in the rain before the light came back'
 
 export const ALMANAC_TITLE =
-  'An almanac of tides, moonrises and small weather, kept by hand at the harbour wall since before the bridge was built'
+  'An almanac of tides, moonrises and small weather, https://harbour.example/almanacoftidesmoonrisesandsmallweatherkeptbyhandattheharbourwallsincebeforethebridge'
 
 export const UNBROKEN_TITLE =
   'https://publisher.example/archive/2026/the-long-unbroken-address-that-cannot-wrap-22a60ecb-ebf1'

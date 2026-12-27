@@ -410,6 +410,7 @@
   position: sticky;
   top: 0;
   padding: var(--x-quarter) 0;
+  overflow-wrap: anywhere;
 }
 
 .x-rows {
@@ -474,7 +475,11 @@
 }
 
 .x-plain .x-t {
-  grid-column: 1 / 9;
+  grid-column: 1 / 8;
+}
+
+.x-plain .x-d {
+  grid-column: 8 / 11;
 }
 
 .x-model-text {
@@ -636,21 +641,27 @@
   text-align: right;
 }
 
-.x-legend[data-plain] .x-legend-title {
-  grid-column: 3 / 11;
+.x-legend[data-plain] {
+  & .x-legend-title {
+    grid-column: 3 / 10;
+  }
+
+  & .x-legend-time {
+    grid-column: 10 / 13;
+  }
 }
 
 .x-legend[data-lane] {
   & .x-legend-title {
-    grid-column: 3 / 7;
+    grid-column: 3 / 6;
   }
 
   & .x-legend-feed {
-    grid-column: 7 / 9;
+    grid-column: 6 / 8;
   }
 
   & .x-legend-time {
-    grid-column: 9 / 10;
+    grid-column: 8 / 10;
   }
 
   & .x-legend-lane {
@@ -1035,28 +1046,6 @@
 }
 
 @media (min-width: 761px) and (max-width: 1024px) {
-  .x-plain .x-t {
-    grid-column: 1 / 8;
-  }
-
-  .x-plain .x-d {
-    grid-column: 8 / 11;
-  }
-
-  .x-legend[data-lane] {
-    & .x-legend-title {
-      grid-column: 3 / 6;
-    }
-
-    & .x-legend-feed {
-      grid-column: 6 / 8;
-    }
-
-    & .x-legend-time {
-      grid-column: 8 / 10;
-    }
-  }
-
   .x-topic ~ .x-legend {
     & .x-legend-title {
       grid-column: 3 / 8;

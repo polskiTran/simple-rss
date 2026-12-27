@@ -41,7 +41,10 @@ interface ShellProps {
 
 export function Shell({ navigation, onAccessChanged }: ShellProps) {
   const [subscriptions, { retry: reloadSubscriptions }] = useResource('subscriptions', fetchSubscriptions)
-  const list = valueInView(subscriptions)?.subscriptions
+  const latest = valueInView(subscriptions)?.subscriptions
+  const [known, setKnown] = useState(latest)
+  if (latest !== undefined && latest !== known) setKnown(latest)
+  const list = latest ?? known
   const settled = subscriptions.kind !== 'loading' || list !== undefined
   const rhythms = useMemo(
     () => (settled ? new Map((list ?? []).map((feed) => [feed.feedId, rhythmOf(feed.cadence)])) : undefined),

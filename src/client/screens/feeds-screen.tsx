@@ -39,16 +39,17 @@ export function FeedsScreen({
   const [round, setRound] = useState(0)
   const [notice, setNotice] = useState('')
   const waiting = list?.some((feed) => feed.availability.state === 'unchecked') ?? false
+  const asking = waiting && round < POLL_ROUNDS
   const poll = useEffectEvent(() => {
     setRound((done) => done + 1)
     onReload()
   })
 
   useEffect(() => {
-    if (!waiting || round >= POLL_ROUNDS) return
+    if (!asking) return
     const timer = window.setTimeout(poll, POLL_INTERVAL_MS)
     return () => window.clearTimeout(timer)
-  }, [waiting, round, list])
+  }, [asking, round, list])
 
   const retry = async (feedId: number) => {
     try {
@@ -89,7 +90,7 @@ export function FeedsScreen({
           },
         ]}
       />
-      {failure ? (
+      {list === undefined && failure ? (
         <Ledger>
           <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>
             <LoadFailure subject="The Feeds" kind={failure} onRetry={onReload} />
@@ -107,7 +108,9 @@ export function FeedsScreen({
           <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>No Feeds yet.</LedgerRow>
         </Ledger>
       )}
-      <Notice aria-live="polite">{notice}</Notice>
+      <Notice aria-live="polite">
+        {list && failure && !asking ? <LoadFailure subject="The Feeds" kind={failure} onRetry={onReload} /> : notice}
+      </Notice>
 
       {tiers.map(({ rhythm, members }) => (
         <Section key={rhythm} id={`rhythm-${rhythm}`} label={RHYTHM_LABELS[rhythm]} rhythm={rhythm}>

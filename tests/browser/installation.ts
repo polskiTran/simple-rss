@@ -33,7 +33,7 @@ export const test = base.extend<{ installation: Installation; foreign: ForeignSi
     const dataDir = await mkdtemp(join(tmpdir(), 'simple-rss-browser-'))
     let running: RunningInstallation | undefined
     try {
-      running = await startInstallation({ dataDir, clientDir: 'dist/client' })
+      running = await startInstallation({ dataDir, clientDir: process.env.BROWSER_TEST_CLIENT ?? 'dist/client' })
       await use(running)
     } finally {
       await running?.stop()

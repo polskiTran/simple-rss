@@ -41,18 +41,18 @@ const TARGETS = {
 }
 
 const SCREENS = {
-  digest: { path: '/', ready: '.x-day' },
+  digest: { path: '/', ready: '.x-day:not(.x-skeleton)' },
   columns: { path: '/', stored: { 'digest-layout': 'columns' }, ready: '.x-card' },
-  lane: { path: '/', stored: { firehose: 'lane' }, ready: '.x-day' },
-  stories: { path: '/', stored: { 'digest-layout': 'stories' }, ready: '.x-topic' },
-  feeds: { path: '/feeds', ready: '.x-day' },
-  saved: { path: '/saved', ready: '.x-day' },
-  feed: { path: '/feeds/1', ready: '.x-day', needsData: true },
+  lane: { path: '/', stored: { firehose: 'lane' }, ready: '.x-day:not(.x-skeleton)' },
+  stories: { path: '/', stored: { 'digest-layout': 'stories' }, ready: '.x-topic:not(.x-skeleton .x-topic)' },
+  feeds: { path: '/feeds', ready: '.x-day:not(.x-skeleton)' },
+  saved: { path: '/saved', ready: '.x-day:not(.x-skeleton)' },
+  feed: { path: '/feeds/1', ready: '.x-day:not(.x-skeleton)', needsData: true },
   settings: { path: '/settings', ready: '.x-select:not(.x-skeleton)' },
   'settings-stories': { path: '/settings/stories', ready: '.x-control' },
   'settings-export': { path: '/settings/export', ready: '.x-underlined' },
   'settings-account': { path: '/settings/account', ready: '.x-control' },
-  search: { path: '/search?q=hi', ready: '.x-day' },
+  search: { path: '/search?q=hi', ready: '.x-day:not(.x-skeleton)' },
   'search-feed': { path: '/search?q=hi&feed=1', ready: '.x-search-query + [role=status]:not(:empty)', needsData: true },
   reader: { path: '/', open: 'a[href^="/reader/"]', ready: '.x-reader-body p', needsData: true },
   setup: { path: `/?${ACCESS_PARAM}=unclaimed`, ready: '.x-gate-body' },
@@ -207,6 +207,7 @@ async function live(args) {
     for (let wait = 0; wait < 600 && ownLive() && !existsSync(join(LIVE, 'installation.json')); wait += 1)
       await new Promise((done) => setTimeout(done, 100))
     if (!ownLive()) throw new Error('the service stopped')
+    if (!existsSync(join(LIVE, 'installation.json'))) throw new Error('the service did not finish seeding in 60s')
 
     const { page, close, installation: running } = await openLive()
     try {
@@ -243,7 +244,9 @@ async function journey(args) {
       const child = spawn(command, given, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } })
       child.on('close', done)
     })
-  if ((await run('pnpm', ['build:client'])) !== 0) throw new Error('the client does not build')
+  const client = join(RUN, 'journey-client')
+  if ((await run('pnpm', ['exec', 'vite', 'build', '--outDir', client])) !== 0)
+    throw new Error('the client does not build')
   const captures = join(EVIDENCE, tag)
   const only = feature ? ['-g', `journey of (${feature.replaceAll(',', '|')}) `] : []
   process.exitCode = await run(
@@ -257,7 +260,7 @@ async function journey(args) {
       String(Math.min(3, AT_ONCE)),
       ...only,
     ],
-    { JOURNEY_CAPTURES: captures },
+    { JOURNEY_CAPTURES: captures, BROWSER_TEST_CLIENT: client },
   )
   console.log(`captures: ${captures}`)
 }
@@ -834,7 +837,10 @@ async function recipes() {
   const dead = []
   for (const file of readdirSync(features)) {
     const feature = file.replace('.md', '')
-    if (feature !== 'README' && !spec.some((title) => title.includes(` journey of ${feature} `)))
+    if (
+      feature !== 'README' &&
+      !spec.some((title) => title.includes('journeys.spec.ts') && title.includes(` journey of ${feature} `))
+    )
       dead.push(`${file}: tests/browser/journeys.spec.ts has no journey of ${feature}`)
     for (const [recipe, suite, rest] of readFileSync(join(features, file), 'utf8').matchAll(
       /`(spec|unit) (tests\/[^`]*)`/g,

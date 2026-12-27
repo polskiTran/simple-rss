@@ -59,7 +59,7 @@ Starts a private Vite on `127.0.0.1:5199` with no proxy and its own dependency c
 
 Never drive 5173, 5174 or 8080. Those are the developer's own `pnpm dev` (Vite takes 5174 when 5173 is busy), with their real Feeds and session. Vite's proxy forwards anything unmocked to 8080, which is why this instance has none.
 
-**A real installation.** Builds the client apart from `dist/` and starts the real server on `127.0.0.1:5198` with a new temporary database, so nothing you do there matters. Feeds, articles and OpenRouter are the fixtures in `tests/support/installation-service.ts`: no request leaves the machine.
+**A real installation.** Builds the client apart from `dist/` and starts the real server on port 5198 with a new temporary database, so nothing you do there matters. Feeds, articles and OpenRouter are the fixtures in `tests/support/installation-service.ts`: no request leaves the machine.
 
 ```bash
 node .claude/skills/verify-simple-rss/scripts/verify.mjs live
@@ -144,7 +144,7 @@ node .claude/skills/verify-simple-rss/scripts/verify.mjs compare --tags before,a
 
 `sheet` prints `identical:` when two captures match byte for byte. That means your change is not live or does not reach that screen. Stop and find out why before reading anything into the images.
 
-**Journeys.** One for each feature file. Each starts its own real service, does what a reader would, reloads, and reads the database. It builds the client first, takes about a minute for all of them, and captures every step in `.temp/verify/journeys/<feature>/`. Look at them.
+**Journeys.** One for each feature file. Each starts its own real service, does what a reader would, and checks what lasted: after a reload, in the database, or both. It builds the client first, apart from `dist/`, runs up to three at once, takes about a minute for all of them, and captures every step in `.temp/verify/journeys/<feature>/`. Look at them. Rerun a failure alone with `--feature` before you believe it.
 
 ```bash
 node .claude/skills/verify-simple-rss/scripts/verify.mjs journey --feature saving,reader
