@@ -1,0 +1,16 @@
+diff --git a/dist/markdown.js b/dist/markdown.js
+--- a/dist/markdown.js
++++ b/dist/markdown.js
+@@ -111,11 +111,7 @@ function formatMath(latex, block) {
+         .replace(/\n\s*\n/g, '\n')
+         .replace(tag, '< ')
+         .replace(/\](?=[(:[])/g, '] ');
+-    // Preserve significant spaces in text and literal arguments.
+-    if (safeLatex !== latex && LITERAL_MATH_COMMAND.test(latex)) {
+-        return block ? `\n${formatFencedCode(latex)}\n` : formatCodeSpan(latex);
+-    }
+-    return block ? `\n$$\n${safeLatex}\n$$\n` : `$${safeLatex}$`;
++    return block ? `\n$$\n${safeLatex}\n$$\n` : `$$${safeLatex}$$`;
+ }
+ function formatEmbed(url) {
+     return `\n![](${formatMarkdownLinkDestination(url)})\n`;

@@ -40,6 +40,9 @@ const SERIALIZER_OPTIONS = {
   strong: '*' as const,
 }
 
+const LINE_BREAK_TAG = /^<br\s*\/?>$/i
+const RAISED_OR_LOWERED_TEXT_START = /^<su[pb]>$/i
+
 const CODE_LANGUAGE = /^[\w+#.-]+$/u
 
 export interface ReaderMarkdownPolicyOptions {
@@ -149,6 +152,10 @@ function policyPhrase(node: PhrasingContent, context: ReaderMarkdownPolicyOption
       return [{ type: 'inlineCode', value: node.value }]
     case 'inlineMath':
       return [{ type: 'inlineMath', value: node.value }]
+    case 'html':
+      return LINE_BREAK_TAG.test(node.value) || RAISED_OR_LOWERED_TEXT_START.test(node.value)
+        ? [{ type: 'text', value: ' ' }]
+        : []
     case 'emphasis': {
       const children = policyPhrasing(node.children, context)
       return children.length === 0 ? [] : [{ type: 'emphasis', children }]
