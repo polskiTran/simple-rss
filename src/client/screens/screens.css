@@ -625,7 +625,7 @@
     overflow-y: hidden;
   }
 
-  & .katex-display > .katex > .katex-html:has(> .tag) {
+  & .katex-display > .katex > .katex-html:has(> .katex-tag) {
     width: max-content;
     min-width: 100%;
     padding-inline: 3.5em;
