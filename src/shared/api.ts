@@ -449,7 +449,7 @@ export function digestParamsOf({ from, through }: DigestStart): URLSearchParams 
 export const digestRequestSchema = z.object({
   from: dateKeySchema.optional(),
   through: dateKeySchema.optional(),
-}) satisfies z.ZodType<DigestStart, z.ZodTypeDef, unknown>
+}) satisfies z.ZodType<DigestStart, unknown>
 
 export const digestCalendarSchema = z.object({
   today: dateKeySchema,

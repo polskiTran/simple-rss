@@ -75,7 +75,7 @@ async function ask<T>(
   retrieval: Retrieval,
   key: string,
   url: string,
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
+  schema: z.ZodType<T, unknown>,
 ): Promise<Answer<T>> {
   const answer = await retrieval.retrieveBytes({ operation: 'model-check', url, key })
   if (!answer.ok) return { ok: false, status: answer.status }
@@ -117,7 +117,7 @@ export interface ModelQuestion<T> {
   readonly deadlineMs?: number
   readonly answerName: string
   readonly answerJsonSchema: JsonValue
-  readonly answerSchema: z.ZodType<T, z.ZodTypeDef, unknown>
+  readonly answerSchema: z.ZodType<T, unknown>
   readonly signal: AbortSignal
 }
 

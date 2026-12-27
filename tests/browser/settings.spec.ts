@@ -121,6 +121,18 @@ for (const { name, viewport } of [
   })
 }
 
+test('asks nothing the content policy refuses', async ({ page, installation }) => {
+  await page.addInitScript(() => {
+    document.addEventListener('securitypolicyviolation', (event) => {
+      sessionStorage.setItem('refused', `${event.violatedDirective} ${event.blockedURI}`)
+    })
+  })
+  await claim(page, installation.url)
+  await goTo(page, 'Settings')
+  await expect(page.getByRole('group', { name: 'Theme' })).toBeVisible()
+  expect(await page.evaluate(() => sessionStorage.getItem('refused'))).toBeNull()
+})
+
 test.describe('Appearance on reload', () => {
   test.use({ colorScheme: 'light' })
 

@@ -190,7 +190,7 @@ const historyStateSchema = z.object({
   origin: z.unknown().optional(),
   beneath: z.string().optional(),
   scrollY: z.number().optional(),
-  kept: z.record(z.unknown()).optional(),
+  kept: z.record(z.string(), z.unknown()).optional(),
 })
 
 function historyState() {
@@ -213,13 +213,10 @@ function keptChanged() {
   for (const listener of keptListeners) listener()
 }
 
-export function useKept<T extends string | number | boolean>(
-  name: string,
-  schema: z.ZodType<T, z.ZodTypeDef, unknown>,
-) {
+export function useKept<S extends z.ZodType<string | number | boolean>>(name: string, schema: S) {
   const value = useSyncExternalStore(subscribeKept, () => schema.safeParse(historyState().kept?.[name]).data)
   const keep = useCallback(
-    (next: T | undefined) => {
+    (next: z.output<S> | undefined) => {
       const here = historyState()
       window.history.replaceState({ ...here, kept: { ...here.kept, [name]: next } }, '')
       keptChanged()
