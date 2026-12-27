@@ -1,7 +1,7 @@
 import { use, useEffect, useEffectEvent, useState, useTransition } from 'react'
 import type { SubscriptionSummary } from '../../shared/api.js'
 import { RHYTHM_LABELS, RHYTHMS, rhythmOf } from '../../shared/rhythm.js'
-import { refreshFeed } from '../api.js'
+import { type FailureKind, refreshFeed } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
 import { counted } from '../day-names.js'
 import { retryFailure, unavailableNote } from '../feed-language.js'
@@ -12,6 +12,7 @@ import {
   Ledger,
   LedgerRow,
   Legend,
+  LoadFailure,
   Notice,
   Section,
   Skeleton,
@@ -23,10 +24,12 @@ const POLL_INTERVAL_MS = 2_000
 const POLL_ROUNDS = 30
 
 export function FeedsScreen({
+  failure,
   onOpenFeed,
   onSubscribed,
   onReload,
 }: {
+  readonly failure: FailureKind | undefined
   onOpenFeed(feedId: number): void
   onSubscribed(feedId: number): void
   onReload(): void
@@ -36,16 +39,17 @@ export function FeedsScreen({
   const [round, setRound] = useState(0)
   const [notice, setNotice] = useState('')
   const waiting = list?.some((feed) => feed.availability.state === 'unchecked') ?? false
+  const asking = waiting && round < POLL_ROUNDS
   const poll = useEffectEvent(() => {
     setRound((done) => done + 1)
     onReload()
   })
 
   useEffect(() => {
-    if (!waiting || round >= POLL_ROUNDS) return
+    if (!asking) return
     const timer = window.setTimeout(poll, POLL_INTERVAL_MS)
     return () => window.clearTimeout(timer)
-  }, [waiting, round, list])
+  }, [asking, round, list])
 
   const retry = async (feedId: number) => {
     try {
@@ -86,7 +90,13 @@ export function FeedsScreen({
           },
         ]}
       />
-      {list === undefined ? (
+      {list === undefined && failure ? (
+        <Ledger>
+          <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>
+            <LoadFailure subject="The Feeds" kind={failure} onRetry={onReload} />
+          </LedgerRow>
+        </Ledger>
+      ) : list === undefined ? (
         <>
           <h1 className="visually-hidden">Feeds</h1>
           <Skeleton shape="rows" of="feeds" label="Loading the Feeds" />
@@ -98,7 +108,9 @@ export function FeedsScreen({
           <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>No Feeds yet.</LedgerRow>
         </Ledger>
       )}
-      <Notice aria-live="polite">{notice}</Notice>
+      <Notice aria-live="polite">
+        {list && failure && !asking ? <LoadFailure subject="The Feeds" kind={failure} onRetry={onReload} /> : notice}
+      </Notice>
 
       {tiers.map(({ rhythm, members }) => (
         <Section key={rhythm} id={`rhythm-${rhythm}`} label={RHYTHM_LABELS[rhythm]} rhythm={rhythm}>

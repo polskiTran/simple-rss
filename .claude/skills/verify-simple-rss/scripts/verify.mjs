@@ -7,6 +7,7 @@ import { availableParallelism, freemem } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
 import { promisify } from 'node:util'
+import { installation, LIVE, openLive, SIGNED_IN, stored } from './live.mjs'
 
 const SCRIPTS = import.meta.dirname
 const ROOT = resolve(SCRIPTS, '../../../..')
@@ -15,6 +16,9 @@ const RUN = join(EVIDENCE, '.run')
 const PID_FILE = join(RUN, 'vite.pid')
 const LOG_FILE = join(RUN, 'vite.log')
 const ORIGIN = 'http://127.0.0.1:5199'
+const LIVE_PORT = '5198'
+const LIVE_PID_FILE = join(LIVE, 'service.pid')
+const LIVE_LOG = join(LIVE, 'service.log')
 const DEV_STORE_KEY = 'break-ui:data'
 const TALLEST_FULL_PX = 8000
 const ACCESS_PARAM = 'verify-access'
@@ -37,18 +41,18 @@ const TARGETS = {
 }
 
 const SCREENS = {
-  digest: { path: '/', ready: '.x-day' },
+  digest: { path: '/', ready: '.x-day:not(.x-skeleton)' },
   columns: { path: '/', stored: { 'digest-layout': 'columns' }, ready: '.x-card' },
-  lane: { path: '/', stored: { firehose: 'lane' }, ready: '.x-day' },
-  stories: { path: '/', stored: { 'digest-layout': 'stories' }, ready: '.x-topic' },
-  feeds: { path: '/feeds', ready: '.x-day' },
-  saved: { path: '/saved', ready: '.x-day' },
-  feed: { path: '/feeds/1', ready: '.x-day', needsData: true },
+  lane: { path: '/', stored: { firehose: 'lane' }, ready: '.x-day:not(.x-skeleton)' },
+  stories: { path: '/', stored: { 'digest-layout': 'stories' }, ready: '.x-topic:not(.x-skeleton .x-topic)' },
+  feeds: { path: '/feeds', ready: '.x-day:not(.x-skeleton)' },
+  saved: { path: '/saved', ready: '.x-day:not(.x-skeleton)' },
+  feed: { path: '/feeds/1', ready: '.x-day:not(.x-skeleton)', needsData: true },
   settings: { path: '/settings', ready: '.x-select:not(.x-skeleton)' },
   'settings-stories': { path: '/settings/stories', ready: '.x-control' },
   'settings-export': { path: '/settings/export', ready: '.x-underlined' },
   'settings-account': { path: '/settings/account', ready: '.x-control' },
-  search: { path: '/search?q=hi', ready: '.x-day' },
+  search: { path: '/search?q=hi', ready: '.x-day:not(.x-skeleton)' },
   'search-feed': { path: '/search?q=hi&feed=1', ready: '.x-search-query + [role=status]:not(:empty)', needsData: true },
   reader: { path: '/', open: 'a[href^="/reader/"]', ready: '.x-reader-body p', needsData: true },
   setup: { path: `/?${ACCESS_PARAM}=unclaimed`, ready: '.x-gate-body' },
@@ -113,14 +117,25 @@ function options(args) {
   return parsed
 }
 
-function ownVite() {
-  if (!existsSync(PID_FILE)) return undefined
-  const pid = Number(readFileSync(PID_FILE, 'utf8'))
+function ownProcess(pidFile, script) {
+  if (!existsSync(pidFile)) return undefined
+  const pid = Number(readFileSync(pidFile, 'utf8'))
   try {
-    return readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes('vite.verify.config') ? pid : undefined
+    return readFileSync(`/proc/${pid}/cmdline`, 'utf8').includes(script) ? pid : undefined
   } catch {
     return undefined
   }
+}
+
+const ownVite = () => ownProcess(PID_FILE, join(SCRIPTS, 'vite.verify.config.mjs'))
+const ownLive = () => ownProcess(LIVE_PID_FILE, join(SCRIPTS, 'live-service.ts'))
+
+async function stop(own) {
+  const pid = own()
+  if (!pid) return
+  process.kill(-pid, 'SIGTERM')
+  for (let wait = 0; wait < 100 && own(); wait += 1) await new Promise((done) => setTimeout(done, 100))
+  if (own()) throw new Error(`pid ${pid} has not stopped`)
 }
 
 async function up() {
@@ -164,13 +179,90 @@ async function up() {
 }
 
 async function down() {
-  const pid = ownVite()
-  if (pid) {
-    process.kill(-pid, 'SIGTERM')
-    for (let wait = 0; wait < 50 && ownVite(); wait += 1) await new Promise((done) => setTimeout(done, 100))
-  }
+  await Promise.all([ownVite, ownLive].map(stop))
   rmSync(RUN, { recursive: true, force: true })
   console.log(`down. evidence kept in ${EVIDENCE}`)
+}
+
+async function live(args) {
+  const { fresh } = options(args)
+  await stop(ownLive)
+  rmSync(LIVE, { recursive: true, force: true })
+  mkdirSync(LIVE, { recursive: true })
+  const log = openSync(LIVE_LOG, 'a')
+  const inRoot = { cwd: ROOT, stdio: ['ignore', log, log] }
+  try {
+    execFileSync(
+      process.execPath,
+      [join(ROOT, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', join(LIVE, 'client')],
+      inRoot,
+    )
+    const service = spawn(
+      process.execPath,
+      ['--import=tsx', join(SCRIPTS, 'live-service.ts'), LIVE, LIVE_PORT, fresh === 'true' ? 'fresh' : 'signed-in'],
+      { ...inRoot, detached: true },
+    )
+    service.unref()
+    writeFileSync(LIVE_PID_FILE, String(service.pid))
+    for (let wait = 0; wait < 600 && ownLive() && !existsSync(join(LIVE, 'installation.json')); wait += 1)
+      await new Promise((done) => setTimeout(done, 100))
+    if (!ownLive()) throw new Error('the service stopped')
+    if (!existsSync(join(LIVE, 'installation.json'))) throw new Error('the service did not finish seeding in 60s')
+
+    const { page, close, installation: running } = await openLive()
+    try {
+      if (fresh === 'true') await page.getByLabel('Setup secret').waitFor()
+      else {
+        await page.getByLabel('Password', { exact: true }).fill(running.password)
+        await page.getByRole('button', { name: 'Sign in' }).click()
+        await page.waitForSelector(SCREENS.digest.ready)
+        await page.context().storageState({ path: SIGNED_IN })
+      }
+    } finally {
+      await close()
+    }
+  } catch (error) {
+    console.error(`not ready: ${error.message.split('\n')[0]}`)
+    console.error(readFileSync(LIVE_LOG, 'utf8').slice(-2000))
+    await stop(ownLive)
+    process.exit(1)
+  }
+  console.log(`ready, pid ${ownLive()}, ${fresh === 'true' ? 'unclaimed' : 'signed in'}`)
+  console.log(JSON.stringify(installation(), null, 2))
+}
+
+function rows([query]) {
+  if (!query) throw new Error('usage: verify.mjs rows "SELECT ..."')
+  if (!ownLive()) throw new Error('no live installation of ours. Run: verify.mjs live')
+  console.log(JSON.stringify(stored(query), null, 2))
+}
+
+async function journey(args) {
+  const { feature, tag = 'journeys' } = options(args)
+  const run = (command, given, env) =>
+    new Promise((done) => {
+      const child = spawn(command, given, { cwd: ROOT, stdio: 'inherit', env: { ...process.env, ...env } })
+      child.on('close', done)
+    })
+  const client = join(RUN, 'journey-client')
+  if ((await run('pnpm', ['exec', 'vite', 'build', '--outDir', client])) !== 0)
+    throw new Error('the client does not build')
+  const captures = join(EVIDENCE, tag)
+  const only = feature ? ['-g', `journey of (${feature.replaceAll(',', '|')}) `] : []
+  process.exitCode = await run(
+    'pnpm',
+    [
+      'exec',
+      'playwright',
+      'test',
+      'tests/browser/journeys.spec.ts',
+      '--workers',
+      String(Math.min(3, AT_ONCE)),
+      ...only,
+    ],
+    { JOURNEY_CAPTURES: captures, BROWSER_TEST_CLIENT: client },
+  )
+  console.log(`captures: ${captures}`)
 }
 
 async function starts(engine) {
@@ -188,16 +280,23 @@ async function doctor() {
   const check = (name, ok, detail) => checks.push({ name, ok, detail })
   const git = (...args) => execFileSync('git', args, { cwd: ROOT, encoding: 'utf8' }).trim()
 
-  const pid = ownVite()
-  check('instance is ours', Boolean(pid), pid ? `pid ${pid}` : 'run: verify.mjs up')
-  const entry = await fetch(`${ORIGIN}/main.tsx`).catch(() => undefined)
-  check('serves this checkout', entry?.ok === true, ORIGIN)
-  const api = await fetch(`${ORIGIN}/api/meta`).catch(() => undefined)
-  const json = api?.headers.get('content-type')?.includes('json')
-  check('cannot reach a real server', api !== undefined && !json, 'no proxy, so /api answers without JSON')
+  if (existsSync(PID_FILE) || !existsSync(LIVE)) {
+    const pid = ownVite()
+    check('instance is ours', Boolean(pid), pid ? `pid ${pid}` : 'run: verify.mjs up')
+    const entry = await fetch(`${ORIGIN}/main.tsx`).catch(() => undefined)
+    check('serves this checkout', entry?.ok === true, ORIGIN)
+    const api = await fetch(`${ORIGIN}/api/meta`).catch(() => undefined)
+    const json = api?.headers.get('content-type')?.includes('json')
+    check('cannot reach a real server', api !== undefined && !json, 'no proxy, so /api answers without JSON')
+  }
   const memory = readFileSync('/proc/meminfo', 'utf8').match(/MemAvailable:\s+(\d+)/)
   const freeMb = memory ? Math.round(Number(memory[1]) / 1024) : 0
   check('memory for a browser', freeMb >= MIN_FREE_MB, `${freeMb}MB available`)
+
+  if (existsSync(LIVE)) {
+    const answer = await fetch(`http://127.0.0.1:${LIVE_PORT}/api/auth/status`).catch(() => undefined)
+    check('live installation is ours and answers', Boolean(ownLive()) && answer?.ok === true, `port ${LIVE_PORT}`)
+  }
 
   const [chromium, webkit] = await Promise.all(['chromium', 'webkit'].map(starts))
   check('chromium starts', chromium, 'if not: pnpm exec playwright install --with-deps chromium')
@@ -737,6 +836,12 @@ async function recipes() {
   let checked = 0
   const dead = []
   for (const file of readdirSync(features)) {
+    const feature = file.replace('.md', '')
+    if (
+      feature !== 'README' &&
+      !spec.some((title) => title.includes('journeys.spec.ts') && title.includes(` journey of ${feature} `))
+    )
+      dead.push(`${file}: tests/browser/journeys.spec.ts has no journey of ${feature}`)
     for (const [recipe, suite, rest] of readFileSync(join(features, file), 'utf8').matchAll(
       /`(spec|unit) (tests\/[^`]*)`/g,
     )) {
@@ -756,9 +861,11 @@ async function recipes() {
 }
 
 const [command, ...args] = process.argv.slice(2)
-const commands = { up, down, doctor, sweep, pass, sheet, compare, recipes }
+const commands = { up, live, rows, journey, down, doctor, sweep, pass, sheet, compare, recipes }
 if (!commands[command]) {
-  console.error('usage: verify.mjs up | doctor | sweep | pass | sheet | compare | recipes | down')
+  console.error(
+    'usage: verify.mjs up | live | rows | journey | doctor | sweep | pass | sheet | compare | recipes | down',
+  )
   process.exit(2)
 }
 await commands[command](args)

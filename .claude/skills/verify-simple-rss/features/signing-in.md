@@ -20,6 +20,7 @@ Preconditions:
 
 - The baseline holds. Specs boot an unclaimed service.
 
+- **Journey.** Run `verify journey --feature signing-in`. It passes: it claims, reloads, refuses a wrong password on a second device, signs that one in and out, and leaves the first signed in. Look at its captures.
 - **Render.** Run `verify sweep --tag gate --screens setup,sign-in,unanswered`. No findings at any target.
 - **Claim.** Run `spec tests/browser/authentication.spec.ts`. All pass, including the session cookie and requests from another origin.
 - **Sign in.** Run `spec tests/browser/screens.spec.ts -g "signing out leads to its own sign-in screen"`. It passes, with a wrong password first.

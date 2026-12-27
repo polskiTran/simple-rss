@@ -8,7 +8,7 @@ A saved Feed Item sits on a pink wash and shows Saved beside its time, everywher
 - `save-wash` sweeps the wash in from the left over 240ms, and back over 180ms, following the pressed state before the server answers. It fades instead under reduced motion.
 - `save-name` names a row's toggle `Save <title>` or `Saved <title>`. The Reader View's action is plain Save or Saved.
 - `save-library` shows no wash in the Library, and hides Saved until hover or focus. Unsaving there greys the row and leaves Save to undo it.
-- `library-order` groups the Library by the month each Feed Item was saved, newest first. The Order in its action cell turns it to oldest first or groups it by Feed, and Show older saves pages on.
+- `library-order` groups the Library by the month each Feed Item was saved, newest first. The Order in its action cell turns it to oldest first or groups it by Feed, and Show older saves pages on. A Feed no longer subscribed keeps its name there, in grey and without a link.
 - `save-phone` saves only from the Reader View at 760px and narrower. A saved row there shows its time; an unsaved one hides it.
 - `save-failure` puts the pressed state back when a save or an unsave fails, at any width, and shows a line that stays in view until Dismiss, even when the failure lands after leaving the Reader View.
 
@@ -25,6 +25,7 @@ Preconditions:
 
 - The baseline holds. Saving paths boot their own service, because a save is a real write.
 
+- **Journey.** Run `verify journey --feature saving`. It passes: it saves a row, reloads, finds it in the Library, and unsaves it there. Look at its captures.
 - **Save and persist.** Run `spec tests/browser/library.spec.ts -g "saves from the Digest"`. It passes across a reload.
 - **Reveal.** Run `spec tests/browser/library.spec.ts -g "shows Save on hover or keyboard focus only"`. It passes for pointer and keyboard.
 - **Library.** Run `unit tests/client/saved.test.tsx`. All pass: an unsaved row kept in place, months, Order, paging, and the empty and failed states.
@@ -37,9 +38,8 @@ Preconditions:
 
 ## Gotchas
 
-- `verify` cannot prove a save. The mock's write is not stored, and it never fails, so only a spec counts.
+- A sweep cannot prove a save. The mock's write is not stored, and it never fails.
 - A mouse click also focuses the button, so `:focus-within` would keep Save visible. The rule uses `:focus-visible`. No test clicks with a mouse and then moves the pointer away, so check that by hand.
-- No test saves from Search results. Check it by hand.
 - A search scoped to the Library still shows the wash. Only the Library screen drops it.
 - The sweep screenshots a settled page. The wash's sweep is motion, so judge it in a spec or by hand.
 - The `verify` screen key for the Library is still `saved`, after its route `/saved`.

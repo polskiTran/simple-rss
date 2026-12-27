@@ -11,6 +11,7 @@ export const USER_PASSWORD = 'a-calm-reading-password'
 export interface BootOptions extends Omit<ServiceOptions, 'config' | 'port' | 'retrieval' | 'logger'> {
   readonly dataDir: string
   readonly logger: Logger
+  readonly port?: number
   readonly env?: Readonly<Record<string, string>>
   readonly upstream: UpstreamFixtures
   readonly retrieval?: Retrieval | undefined
@@ -26,6 +27,7 @@ export async function bootService({
   env,
   upstream,
   retrieval,
+  port = 0,
   ...options
 }: BootOptions): Promise<BootedService> {
   const config = loadConfig({ DATA_DIR: dataDir, SETUP_SECRET, PUBLIC_ORIGIN: 'https://reader.test', ...env })
@@ -38,6 +40,6 @@ export async function bootService({
       canonicalOrigin: new URL(config.publicOrigin),
       allowBenchmarkAddresses: config.reservedFetchMode === 'benchmark',
     })
-  const service = await startService({ ...options, config, port: 0, retrieval: boundary })
+  const service = await startService({ ...options, config, port, retrieval: boundary })
   return { ...service, config, retrieval: boundary }
 }

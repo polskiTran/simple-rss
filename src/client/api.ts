@@ -109,7 +109,9 @@ interface ApiRequestOptions extends RequestInit {
 
 type Schema<T> = z.ZodType<T, z.ZodTypeDef, unknown>
 
-export function failureKind(cause: unknown): 'unreachable' | 'unavailable' {
+export type FailureKind = 'unreachable' | 'unavailable'
+
+export function failureKind(cause: unknown): FailureKind {
   const timedOut = cause instanceof DOMException && cause.name === 'TimeoutError'
   return cause instanceof TypeError || timedOut ? 'unreachable' : 'unavailable'
 }

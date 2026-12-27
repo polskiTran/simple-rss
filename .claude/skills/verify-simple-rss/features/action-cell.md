@@ -20,7 +20,8 @@ Preconditions:
 
 - The baseline holds.
 
-- **Fits.** Run `verify sweep --tag cell --cell open`. No findings at any target, apart from the [known ones](./README.md#known-findings).
+- **Journey.** Run `verify journey --feature action-cell`. It passes: it opens and closes by key on all six screens, and keeps an Order across a reload. Look at its captures.
+- **Fits.** Run `verify sweep --tag cell --cell open`. No findings at any target.
 - **Keys and presses.** Run `spec tests/browser/action-cell.spec.ts`. All pass.
 - **In a field.** Run `unit tests/client/digest.test.tsx -t "opens its options on ."`. It passes.
 - **Reduced motion.** Run `spec tests/browser/design-invariants.spec.ts -g "opens the action cell instantaneously"`. It passes.

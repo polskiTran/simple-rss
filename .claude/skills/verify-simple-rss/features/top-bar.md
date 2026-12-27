@@ -22,6 +22,7 @@ Preconditions:
 
 - The baseline holds.
 
+- **Journey.** Run `verify journey --feature top-bar`. It passes: it goes to all four places with the bar held still, and searches Feeds from Feeds. Look at its captures.
 - **Still.** Run `verify sweep --tag bar`. Every sweep runs this check; the tag only names the folder. No `top bar moves` finding. Each target's `bar` values in `metrics.json` match exactly across every screen swept.
 - **Inside the screen.** Run `spec tests/browser/top-bar.spec.ts`. It passes, including 320px.
 - **Slash.** Run `spec tests/browser/search.spec.ts -g "takes slash focus"`. It passes.

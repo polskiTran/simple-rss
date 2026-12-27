@@ -1,4 +1,4 @@
-import { act, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { CreateSubscriptionResponse, FeedPreviewResponse } from '../../src/shared/api.js'
@@ -352,6 +352,31 @@ describe('the Feeds list', () => {
   })
 })
 
+describe('a Feeds list that does not load', () => {
+  it('says so in place of its skeleton, and shows the list once Retry is answered', async () => {
+    const api = stubApi().on('GET /api/feeds', { status: 503 })
+    openFeeds()
+    const user = userEvent.setup()
+
+    expect(await screen.findByText(/The Feeds didn’t load\./)).toBeDefined()
+    expect(screen.queryByText('Loading the Feeds')).toBeNull()
+
+    api.on('GET /api/feeds', { body: { subscriptions: [FEED] } })
+    await user.click(screen.getByRole('button', { name: 'Retry' }))
+    expect(await screen.findByRole('link', { name: FEED.title })).toBeDefined()
+    expect(screen.queryByText(/didn’t load/)).toBeNull()
+  })
+
+  it('says the Feeds can’t be reached when nothing answers', async () => {
+    stubApi().on('GET /api/feeds', () => {
+      throw new TypeError('fetch failed')
+    })
+    openFeeds()
+
+    expect(await screen.findByText(/The Feeds can’t be reached\./)).toBeDefined()
+  })
+})
+
 describe('Feed Availability', () => {
   it('says nothing about a Subscription whose checking works', async () => {
     stubApi().on('GET /api/feeds', { body: { subscriptions: [FEED] } })
@@ -383,6 +408,31 @@ describe('Feed Availability', () => {
     const asked = api.requestsTo('GET /api/feeds').length
     await act(() => vi.advanceTimersByTimeAsync(10_000))
     expect(api.requestsTo('GET /api/feeds')).toHaveLength(asked)
+  })
+
+  it('keeps the list, and an open cell, when asking again fails, and says so only once it stops asking', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
+    const api = stubApi().on('GET /api/feeds', { body: { subscriptions: [UNCHECKED_FEED] } })
+    openFeeds()
+    expect(await screen.findByText('Waiting for first check')).toBeDefined()
+    screen.getByRole('button', { name: 'Feeds options' }).click()
+    expect(await screen.findByRole('dialog', { name: 'Feeds options' })).toBeDefined()
+
+    api.on('GET /api/feeds', { status: 503 })
+    for (let poll = 0; poll < 2; poll += 1) await act(() => vi.advanceTimersByTimeAsync(2_000))
+    expect(api.requestsTo('GET /api/feeds').length).toBeGreaterThan(2)
+    expect(screen.getByText('Waiting for first check')).toBeDefined()
+    expect(screen.getByRole('dialog', { name: 'Feeds options' })).toBeDefined()
+    expect(screen.queryByText(/didn’t load/)).toBeNull()
+
+    for (let poll = 0; poll < 30; poll += 1) await act(() => vi.advanceTimersByTimeAsync(2_000))
+    expect(await screen.findByText(/The Feeds didn’t load\./)).toBeDefined()
+    expect(screen.getByText('Waiting for first check')).toBeDefined()
+
+    api.on('GET /api/feeds', { body: { subscriptions: [FEED] } })
+    fireEvent.click(screen.getByText('Retry'))
+    await waitFor(() => expect(screen.queryByText('Waiting for first check')).toBeNull())
+    expect(screen.queryByText(/didn’t load/)).toBeNull()
   })
 
   it('surfaces a calm note with the failure category, last success, and a retry action', async () => {

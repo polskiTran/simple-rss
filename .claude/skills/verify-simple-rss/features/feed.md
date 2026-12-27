@@ -10,6 +10,7 @@ One Feed opened from Feeds, a search or a Feed Item's attribution. The wall labe
 - `feed-edit` sets a custom name and description in place without moving the Feed Items, and clearing them restores the Feed's own.
 - `feed-cell` refreshes now, sets the Polling interval and the Reading Source, and asks before unsubscribing. Unsubscribing leaves for Feeds; the Feed's saved Feed Items stay in the Library.
 - `feed-search` scopes the search line to this Feed.
+- `feed-missing` says a Feed isn’t among your Subscriptions when its address names one that is gone. A failed load offers Retry.
 - `feed-loading` holds the identity, the Cadence and the rows with placeholders until the Feed and its Feed Items arrive.
 
 ## How to get to it (user POV)
@@ -23,6 +24,7 @@ Preconditions:
 
 - The baseline holds. Editing, polling and unsubscribing paths boot their own service.
 
+- **Journey.** Run `verify journey --feature feed`. It passes: it renames, retimes and refreshes a Feed, reloads, then unsubscribes with a saved Feed Item left in the Library. Look at its captures.
 - **Render.** Run `verify sweep --tag feed --screens feed`. No findings at any target.
 - **Cell.** Run `verify sweep --tag feed-cell --screens feed --targets d1180,p320 --cell open`. No findings.
 - **Open.** Run `unit tests/client/feed.test.tsx -t "opening one Feed"`. All pass, including a day picked on the Cadence.

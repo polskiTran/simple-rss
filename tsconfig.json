@@ -26,6 +26,7 @@
     "vite.config.ts",
     "vitest.config.ts",
     "vitest.smoke.config.ts",
-    "playwright.config.ts"
+    "playwright.config.ts",
+    ".claude/skills/verify-simple-rss/scripts/live-service.ts"
   ]
 }

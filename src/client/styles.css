@@ -102,6 +102,10 @@
   background: transparent;
 }
 
+.article-body [data-streamdown='code-block-body'] span[style*='--shiki-dark:'] {
+  color: color-mix(in oklab, light-dark(var(--sdm-c), var(--shiki-dark)) 50%, var(--x-ink));
+}
+
 .article-body [data-streamdown='inline-code'] {
   border-radius: 0;
 }

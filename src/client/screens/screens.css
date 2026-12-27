@@ -842,6 +842,7 @@
 }
 
 .x-feed-head {
+  overflow-wrap: anywhere;
   display: flex;
   flex-wrap: wrap;
   align-items: baseline;
@@ -962,15 +963,15 @@
   }
 
   & .x-t {
-    grid-column: 1 / 5;
+    grid-column: 1 / 4;
   }
 
   & .x-f {
-    grid-column: 5 / 7;
+    grid-column: 4 / 6;
   }
 
   & .x-d {
-    grid-column: 7 / 8;
+    grid-column: 6 / 8;
   }
 }
 

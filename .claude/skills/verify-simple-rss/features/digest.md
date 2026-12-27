@@ -25,6 +25,7 @@ Preconditions:
 
 - The baseline holds. Fold paths boot their own service and make one Feed a Firehose with forty Feed Items.
 
+- **Journey.** Run `verify journey --feature digest`. It passes: it shows older days, goes to a day by the calendar, and keeps Columns across a reload. Look at its captures.
 - **Render.** Run `verify sweep --tag digest --screens digest,columns,lane`. No findings at any target.
 - **Cell.** Run `verify sweep --tag digest-cell --screens digest --targets d1180,p320 --cell open`. No findings; the calendar, Layout and Firehose arms fit.
 - **Fold in place.** Run `spec tests/browser/digest.spec.ts -g "a Firehose Feed’s day"`. All pass, including the Columns card frame by frame.
@@ -33,6 +34,7 @@ Preconditions:
 - **Coming back.** Run `spec tests/browser/digest.spec.ts -g "comes back"`. All pass, including a Feed Item that Show older days brought.
 - **Phone.** Run `spec tests/browser/digest.spec.ts -g "the Digest on a phone|an unbroken title"`. All pass.
 - **First frame.** Run `spec tests/browser/digest.spec.ts -g "at the top from its first frame"`. It passes.
+- **Lane.** Run `spec tests/browser/design-invariants.spec.ts -g "the Lane at"`. All widths pass: the Lane starts clear of the times.
 - **Legend.** Run `spec tests/browser/digest.spec.ts -g "never lets Tab hide"`. It passes.
 - **Empty and failed.** Run `unit tests/client/digest.test.tsx -t "leads to Add a Feed|on their way|names a server failure plainly|ran out of time"`. All pass.
 - **Proof.** Look at `digest/d1180/digest.png`, `digest/d1180/columns.full.png`, `digest/d1180/lane.png` and `digest/p320/digest.png`, and keep the spec log.

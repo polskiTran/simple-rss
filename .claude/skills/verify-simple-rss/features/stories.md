@@ -24,6 +24,7 @@ Preconditions:
 
 - The baseline holds. Specs sort with the fake OpenRouter in `tests/support/fake-openrouter.ts`, never the real one.
 
+- **Journey.** Run `verify journey --feature stories`. It passes: it asks for a key, takes one, shows a sorting, and keeps a save made while reading. Look at its captures.
 - **Worst case.** Run `verify sweep --tag stories --screens stories`. No findings at any target.
 - **Ordinary day.** Run `verify sweep --tag stories-typical --screens stories --data typical`. No findings. Judge the look from these shots, not from the worst case.
 - **States.** Run `verify sweep --tag stories-state --screens stories --data typical --targets d1440,p390 --param stories=no-key`. Repeat with `no-feeds`, `nothing`, `first-run`, `key-refused`, `out-of-credits`, `model-unavailable`, `no-answer`, `unusable-answer`, `unavailable`, `unreachable` and `loading`.
