@@ -1,6 +1,6 @@
 import { hasOwn } from '../../shared/record.js'
 import type { HighlighterCore } from 'shiki/core'
-import type { CodeHighlighterPlugin, ThemeInput } from 'streamdown'
+import type { CodeHighlighterPlugin } from 'streamdown/core'
 
 const GRAMMARS = {
   bash: () => import('shiki/langs/bash.mjs'),
@@ -45,7 +45,7 @@ const ALIASES = {
   zsh: 'bash',
 } as const satisfies Readonly<Record<string, Grammar>>
 
-const THEMES: [light: ThemeInput, dark: ThemeInput] = ['vitesse-light', 'vitesse-dark']
+const THEMES: [light: string, dark: string] = ['vitesse-light', 'vitesse-dark']
 
 function grammarFor(language: string): Grammar | undefined {
   const name = language.trim().toLowerCase()

@@ -2,7 +2,7 @@ import { createMathPlugin } from '@streamdown/math'
 import type { Element, Root, RootContent } from 'hast'
 import 'katex/dist/katex.min.css'
 import { type ComponentProps, type MouseEvent, useState } from 'react'
-import { Streamdown, type Components, type PluginConfig, defaultRehypePlugins } from 'streamdown'
+import { Streamdown, type Components, type PluginConfig, defaultRehypePlugins } from 'streamdown/core'
 import { READER_IMAGE_PATH } from '../../shared/api.js'
 import { articleCode } from './article-code.js'
 
@@ -26,8 +26,7 @@ const PLUGINS: PluginConfig = {
   math: createMathPlugin({ singleDollarTextMath: false }),
 }
 
-const { raw, ...keptRehypePlugins } = defaultRehypePlugins
-const REHYPE_PLUGINS = [...Object.values(keptRehypePlugins), shiftHeadings, joinFootnotes]
+const REHYPE_PLUGINS = [...Object.values(defaultRehypePlugins), shiftHeadings]
 
 function shiftHeadings() {
   return (tree: Root): void => {
@@ -39,17 +38,6 @@ function shiftHeadings() {
 }
 
 const CLOBBER_PREFIX = 'user-content-'
-
-function joinFootnotes() {
-  return (tree: Root): void => {
-    visitElements(tree, (element) => {
-      const { id } = element.properties
-      if (typeof id === 'string' && id.startsWith(CLOBBER_PREFIX.repeat(2))) {
-        element.properties.id = id.slice(CLOBBER_PREFIX.length)
-      }
-    })
-  }
-}
 
 function visitElements(node: Root | RootContent, visit: (element: Element) => void): void {
   if (node.type === 'element') visit(node)

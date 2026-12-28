@@ -1,6 +1,5 @@
 import { defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
-import { clientAliases } from './vite.config.js'
 
 export default defineConfig({
   test: {
@@ -14,7 +13,6 @@ export default defineConfig({
       },
       {
         plugins: [react()],
-        resolve: { alias: clientAliases },
         test: {
           name: 'client',
           environment: 'jsdom',
