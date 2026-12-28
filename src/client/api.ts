@@ -107,7 +107,7 @@ interface ApiRequestOptions extends RequestInit {
   readonly timeoutMs?: number
 }
 
-type Schema<T> = z.ZodType<T, z.ZodTypeDef, unknown>
+type Schema<T> = z.ZodType<T, unknown>
 
 export type FailureKind = 'unreachable' | 'unavailable'
 

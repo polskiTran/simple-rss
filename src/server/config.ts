@@ -21,13 +21,13 @@ const publicOrigin = z
       return
     }
     if (url.protocol !== 'http:' && url.protocol !== 'https:') {
-      context.addIssue({ code: z.ZodIssueCode.custom, message: 'must use HTTP or HTTPS' })
+      context.addIssue({ code: 'custom', message: 'must use HTTP or HTTPS' })
     }
     if (url.username !== '' || url.password !== '') {
-      context.addIssue({ code: z.ZodIssueCode.custom, message: 'must not contain credentials' })
+      context.addIssue({ code: 'custom', message: 'must not contain credentials' })
     }
     if (url.pathname !== '/' || url.search !== '' || url.hash !== '') {
-      context.addIssue({ code: z.ZodIssueCode.custom, message: 'must be an origin without a path, query, or fragment' })
+      context.addIssue({ code: 'custom', message: 'must be an origin without a path, query, or fragment' })
     }
   })
   .transform((value) => new URL(value).origin)
