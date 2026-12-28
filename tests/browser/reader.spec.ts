@@ -87,10 +87,10 @@ test.describe('Reader View', () => {
 
     const equation = page.locator('.article-body .katex-display')
     const equationLayout = await equation.evaluate((element) => {
-      const bases = [...element.querySelectorAll('.katex-html > .base')]
+      const bases = [...element.querySelectorAll('.katex-html > .katex-base')]
       return {
         scrolls: element.scrollWidth > element.clientWidth,
-        clear: element.querySelector('.tag')!.getBoundingClientRect().left,
+        clear: element.querySelector('.katex-tag')!.getBoundingClientRect().left,
         formulaEnds: Math.max(...bases.map((base) => base.getBoundingClientRect().right)),
       }
     })
