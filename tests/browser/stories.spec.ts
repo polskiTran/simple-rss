@@ -321,6 +321,44 @@ test.describe('Stories', () => {
     }
   })
 
+  test('ends a row where Search ends in a wide window, and at the window’s edge in a narrow one', async ({
+    page,
+    installation,
+  }) => {
+    await page.setViewportSize({ width: 2000, height: 900 })
+    await openStories(page, installation)
+    const row = rowOf(page, 'Valley note 3')
+    const ends = async (width: number) => {
+      await page.setViewportSize({ width, height: 900 })
+      const [search, settings, words, save] = await Promise.all([
+        boxOf(page.getByRole('searchbox')),
+        boxOf(page.getByRole('link', { name: 'Settings' })),
+        boxOf(row),
+        boxOf(row.locator('.x-save')),
+      ])
+      return {
+        search: search.right,
+        settings: settings.right,
+        row: words.right,
+        width: words.right - words.x,
+        save: save.right,
+      }
+    }
+
+    for (const width of [1920, 2000, 2560]) {
+      const wide = await ends(width)
+      expect(Math.abs(wide.row - wide.search), `${width}`).toBeLessThan(8)
+      expect(wide.save).toBeCloseTo(wide.row, 0)
+    }
+
+    const middle = await ends(1440)
+    expect(middle.width).toBeGreaterThanOrEqual(880)
+    expect(middle.row).toBeLessThan(middle.settings - 200)
+
+    const narrow = await ends(1025)
+    expect(narrow.row).toBeCloseTo(narrow.settings, 0)
+  })
+
   test('keeps Save in one place whatever day a row names', async ({ page, installation }) => {
     await openStories(page, installation)
     await page

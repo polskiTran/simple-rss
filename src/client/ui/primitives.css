@@ -492,14 +492,21 @@
 }
 
 .x-topic {
+  --x-column: calc((100% + var(--x-unit)) / 10);
   scroll-margin-top: var(--x-unit);
 
+  & .x-rows {
+    grid-template-columns: minmax(0, 1fr) 3rem;
+    column-gap: var(--x-unit);
+    width: min(100%, max(6 * var(--x-column), round(up, 56rem, var(--x-column))) - var(--x-unit));
+  }
+
   & .x-t {
-    grid-column: 1 / 10;
+    grid-column: 1;
   }
 
   & .x-d {
-    grid-column: 10 / 11;
+    grid-column: 2;
   }
 
   & .x-title {
@@ -549,7 +556,7 @@
 }
 
 .x-story-head {
-  grid-column: 1 / 10;
+  grid-column: 1;
   padding: var(--x-quarter) 0;
   overflow-wrap: anywhere;
   text-wrap: pretty;
