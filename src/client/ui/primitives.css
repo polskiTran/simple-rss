@@ -491,13 +491,33 @@
   color: var(--x-grey);
 }
 
-.x-f:has(> .x-also-in) {
-  white-space: normal;
-  overflow-wrap: anywhere;
-}
-
 .x-topic {
   scroll-margin-top: var(--x-unit);
+
+  & .x-t {
+    grid-column: 1 / 10;
+  }
+
+  & .x-d {
+    grid-column: 10 / 11;
+  }
+
+  & .x-title {
+    margin-inline-end: var(--x-three-quarters);
+    unicode-bidi: isolate;
+  }
+
+  & .x-time {
+    white-space: nowrap;
+  }
+
+  & .x-save {
+    margin-inline-end: 0;
+  }
+
+  & :is(.x-title, .x-gist) {
+    --x-bone-share: calc(2 / 3);
+  }
 }
 
 .x-topic-head {
@@ -524,25 +544,24 @@
   }
 }
 
-.x-topic .x-time {
-  display: inline-block;
-  min-width: 7.5em;
-}
-
 .x .x-topic-name {
   font-weight: 500;
 }
 
-.x .x-story-sentence {
-  grid-column: 1 / 7;
+.x-story-head {
+  grid-column: 1 / 10;
   padding: var(--x-quarter) 0;
   overflow-wrap: anywhere;
   text-wrap: pretty;
 }
 
+.x .x-story-sentence {
+  display: inline;
+  margin-inline-end: var(--x-three-quarters);
+}
+
 .x-story-coverage {
-  grid-column: 7 / 11;
-  padding: var(--x-quarter) 0;
+  display: inline-block;
 }
 
 .x-story-nested .x-t {
@@ -644,6 +663,10 @@
 .x-legend[data-plain] {
   & .x-legend-title {
     grid-column: 3 / 10;
+
+    &:last-child {
+      grid-column: 3 / 13;
+    }
   }
 
   & .x-legend-time {
@@ -779,7 +802,7 @@
 .x-bone {
   display: inline-block;
   vertical-align: middle;
-  width: var(--x-bone);
+  width: calc(var(--x-bone) * var(--x-bone-share, 1));
   max-width: 100%;
   height: 0.7em;
   --x-shimmer-ground: var(--x-tone-deep);
@@ -1005,8 +1028,14 @@
     color: var(--x-ink);
   }
 
-  .x :is(.x-story-sentence, .x-story-coverage) {
+  .x .x-story-head {
     grid-column: 1 / -1;
+    display: grid;
+    row-gap: var(--x-half);
+  }
+
+  .x .x-story-sentence {
+    margin-inline-end: 0;
   }
 
   .x .x-topic .x-row {
@@ -1015,67 +1044,41 @@
     row-gap: 0;
     padding-block: var(--x-quarter);
 
-    & .x-t {
-      flex: 0 0 100%;
-      padding: 0;
-    }
-
-    & .x-f {
-      white-space: normal;
-    }
-
-    & .x-d {
+    & :is(.x-t, .x-attribution, .x-d) {
       display: contents;
     }
 
-    & .x-time {
-      min-width: 0;
-      color: var(--x-grey);
+    & :is(.x-title, .x-gist) {
+      --x-bone-share: 1;
+      flex: 0 0 100%;
+      margin: 0;
+    }
+
+    & .x-attribution-feeds {
+      overflow: hidden;
+      overflow-wrap: normal;
+      text-overflow: ellipsis;
+      text-wrap: wrap;
+
+      &:has(> .x-also-in) {
+        overflow-wrap: anywhere;
+      }
+    }
+
+    & :is(.x-attribution-feeds, .x-time, .x-save) {
+      order: 1;
+    }
+
+    & .x-attribution-comma {
+      display: none;
     }
 
     & .x-save {
-      order: 1;
-      margin: 0;
       margin-inline-start: auto;
     }
   }
 
   .x .x-story-nested .x-row {
     margin-inline-start: calc(var(--x-unit) * 2);
-  }
-}
-
-@media (min-width: 761px) and (max-width: 1024px) {
-  .x-topic ~ .x-legend {
-    & .x-legend-title {
-      grid-column: 3 / 8;
-    }
-
-    & .x-legend-feed {
-      grid-column: 8 / 10;
-    }
-
-    & .x-legend-time {
-      grid-column: 10 / 13;
-    }
-  }
-
-  .x-topic {
-    & .x-t,
-    & .x-story-sentence {
-      grid-column: 1 / 6;
-    }
-
-    & .x-f {
-      grid-column: 6 / 8;
-    }
-
-    & .x-d {
-      grid-column: 8 / 11;
-    }
-
-    & .x-story-coverage {
-      grid-column: 6 / 11;
-    }
   }
 }

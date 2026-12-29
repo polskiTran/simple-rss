@@ -361,7 +361,7 @@ function probe() {
     overflow: document.documentElement.scrollWidth - edge,
     pastEdge: [...new Set(pastEdge)].slice(0, 6),
     brokenWords: [...new Set(brokenWords)].slice(0, 6),
-    cutOff: [...document.querySelectorAll('.x-f:has(> .x-also-in)')]
+    cutOff: [...document.querySelectorAll('.x-attribution-feeds:has(> .x-also-in)')]
       .filter((feeds) => feeds.scrollWidth > feeds.clientWidth)
       .map((feeds) => feeds.textContent),
     bar,

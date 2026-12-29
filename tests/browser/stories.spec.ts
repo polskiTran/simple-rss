@@ -1,8 +1,21 @@
 import type { Locator, Page } from '@playwright/test'
-import { expect, goTo, openCell, openStories, saveFromReader, STORIES_SENTENCE, test } from './installation.js'
+import type { Stories, StoryEntry } from '../../src/shared/api.js'
+import { dayBefore } from '../../src/client/day-names.js'
+import {
+  expect,
+  goTo,
+  type Installation,
+  openCell,
+  openStories,
+  saveFromReader,
+  STORIES_SENTENCE,
+  test,
+} from './installation.js'
+
+type Arranged = Extract<Stories, { kind: 'arranged' }>
 
 const topics = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents()
-const titles = (page: Page) => page.locator('.x-story .x-t a').allTextContents()
+const titles = (page: Page) => page.locator('.x-story .x-title').allTextContents()
 const scrolled = (page: Page) => page.evaluate(() => window.scrollY)
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
 const title = (page: Page, name: string) => page.getByRole('main').getByRole('link', { name, exact: true })
@@ -32,6 +45,71 @@ async function openDeep(page: Page, name: string): Promise<number> {
   await title(page, name).click()
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   return left
+}
+
+const GIST = 'Argues that rivers rise.'
+
+async function openStoriesWith(
+  page: Page,
+  installation: Installation,
+  change: (entry: StoryEntry, today: Arranged['today']) => Partial<StoryEntry>,
+): Promise<void> {
+  await page.route('**/api/stories', async (route) => {
+    const response = await route.fetch()
+    const stories: Stories = await response.json()
+    if (stories.kind === 'unconfigured') return route.fulfill({ response })
+    const changed = (entries: readonly StoryEntry[]) =>
+      entries.map((entry) => ({ ...entry, ...change(entry, stories.today) }))
+    await route.fulfill({
+      response,
+      json: {
+        ...stories,
+        notYetSorted: changed(stories.notYetSorted),
+        topics: stories.topics.map((topic) => ({
+          ...topic,
+          stories: topic.stories.map((story) => ({ ...story, entries: changed(story.entries) })),
+        })),
+      },
+    })
+  })
+  await openStories(page, installation)
+}
+
+async function boxOf(locator: Locator) {
+  const box = await locator.boundingBox()
+  if (!box) throw new Error('it is not drawn')
+  return { ...box, right: box.x + box.width, bottom: box.y + box.height, middle: box.y + box.height / 2 }
+}
+
+const rowOf = (page: Page, name: string) => page.locator('.x-row', { has: link(page, name) })
+const timeIn = (row: Locator) => row.getByText(/^(Yesterday )?\d\d:\d\d$/)
+
+async function partsOf(row: Locator) {
+  const [title, feed, time, gist] = await Promise.all([
+    boxOf(row.getByRole('link').first()),
+    boxOf(row.getByRole('link', { name: 'Herald' })),
+    boxOf(timeIn(row)),
+    boxOf(row.getByText(GIST)),
+  ])
+  return { title, feed, time, gist }
+}
+
+async function headOf(page: Page) {
+  const story = page.locator('.x-story', { has: page.getByRole('heading', { name: STORIES_SENTENCE }) }).first()
+  const [sentence, coverage] = await Promise.all([
+    boxOf(story.getByText(STORIES_SENTENCE)),
+    boxOf(story.getByText('2 publishers, 2 Feed Items')),
+  ])
+  return { sentence, coverage }
+}
+
+function expectOnOneLine(one: { readonly middle: number }, other: { readonly middle: number }): void {
+  expect(Math.abs(one.middle - other.middle)).toBeLessThanOrEqual(1)
+}
+
+function expectOneUnitAfter(next: { readonly x: number }, before: { readonly right: number }): void {
+  expect(next.x - before.right).toBeGreaterThan(9)
+  expect(next.x - before.right).toBeLessThan(15)
 }
 
 test.describe('Stories', () => {
@@ -150,7 +228,7 @@ test.describe('Stories', () => {
   test('sets a Story’s sentence nearer its own rows than the next Story', async ({ page, installation }) => {
     await openStories(page, installation)
     const gaps = await page
-      .locator('.x-story:has(> h3):not(:last-child)')
+      .locator('.x-story:has(h3):not(:last-child)')
       .first()
       .evaluate((story) => {
         const top = (element: Element | null | undefined) => element?.getBoundingClientRect().top ?? Number.NaN
@@ -162,6 +240,85 @@ test.describe('Stories', () => {
       })
     expect(gaps.inside).toBe(24)
     expect(gaps.after).toBeGreaterThanOrEqual(gaps.inside * 1.5)
+  })
+
+  test('sets the Feed and time after the title on its line, over the Gist, and Save at the end of the row', async ({
+    page,
+    installation,
+  }) => {
+    await openStoriesWith(page, installation, () => ({ gist: GIST }))
+    const row = rowOf(page, 'Valley note 3')
+    const { title, feed, time, gist } = await partsOf(row)
+
+    expectOnOneLine(feed, title)
+    expectOnOneLine(time, title)
+    expectOneUnitAfter(feed, title)
+    expect(time.x).toBeGreaterThan(feed.right)
+    expect(time.x - feed.right).toBeLessThan(12)
+    expect(gist.middle).toBeGreaterThan(title.bottom)
+    expect(gist.x).toBe(title.x)
+    await expect(row).toContainText(/Valley Herald, (Yesterday )?\d\d:\d\d/)
+
+    const save = await boxOf(row.getByRole('button', { name: 'Save Valley note 3' }))
+    expect(save.right).toBeCloseTo((await boxOf(row)).right, 0)
+  })
+
+  test('sets how many publishers a Story covers after its sentence, on its line', async ({ page, installation }) => {
+    await openStories(page, installation)
+    const { sentence, coverage } = await headOf(page)
+    expectOnOneLine(coverage, sentence)
+    expectOneUnitAfter(coverage, sentence)
+  })
+
+  test('sets the Feed and time after a title written right to left', async ({ page, installation }) => {
+    await openStoriesWith(page, installation, () => ({ title: 'الجزء الأول', feedTitle: 'مدونة التصميم' }))
+    const row = page.locator('.x-topic .x-row').first()
+    const [title, feed, time] = await Promise.all([
+      boxOf(row.getByRole('link', { name: 'الجزء الأول' })),
+      boxOf(row.getByRole('link', { name: 'مدونة التصميم' })),
+      boxOf(timeIn(row)),
+    ])
+    expectOneUnitAfter(feed, title)
+    expect(time.x).toBeGreaterThan(feed.right)
+  })
+
+  test('wraps a long Feed name under the title it follows, and never breaks a time', async ({ page, installation }) => {
+    await page.setViewportSize({ width: 800, height: 700 })
+    const long = 'Field Notes from the Very Long Named Engineering Blog of a Company '.repeat(3).trim()
+    await openStoriesWith(page, installation, ({ title }, today) => ({
+      title: `${title} ${'about the water '.repeat(Number(title.replace(/\D/g, '')))}`.trim(),
+      feedTitle: long,
+      date: dayBefore(today),
+      displayTime: '18:36',
+    }))
+    const rows = await page.locator('.x-topic .x-row').evaluateAll((all) =>
+      all.map((row) => {
+        const [title, feed] = [...row.querySelectorAll('a')].map((link) => [...link.getClientRects()])
+        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+        const times: number[] = []
+        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+          if (node.textContent !== 'Yesterday 18:36') continue
+          const range = document.createRange()
+          range.selectNodeContents(node)
+          times.push(range.getClientRects().length)
+        }
+        const start = title?.[0]?.left ?? Number.NaN
+        const edge = row.querySelector('button')?.getBoundingClientRect().left ?? Number.NaN
+        return {
+          times,
+          lines: feed?.length ?? 0,
+          strays: feed?.filter(({ left, right }, line) => right > edge || (line > 0 && left !== start)).length,
+          indent: feed?.[0] && feed[0].top > (title?.at(-1)?.bottom ?? 0) ? feed[0].left - start : 0,
+        }
+      }),
+    )
+    expect(rows).toHaveLength(24)
+    for (const { times, lines, strays, indent } of rows) {
+      expect(times).toEqual([1])
+      expect(lines).toBeGreaterThan(1)
+      expect(strays).toBe(0)
+      expect(indent).toBe(0)
+    }
   })
 
   test('keeps Save in one place whatever day a row names', async ({ page, installation }) => {
@@ -237,6 +394,23 @@ test.describe('Stories on a phone', () => {
     await page.evaluate(() => window.scrollBy(0, 150))
     await expect.poll(() => head.evaluate((pinned) => pinned.getBoundingClientRect().top)).toBeCloseTo(0, 0)
     await expect(head).toBeInViewport()
+  })
+
+  test('sets the Feed and time under the Gist, and how many publishers under the sentence', async ({
+    page,
+    installation,
+  }) => {
+    await openStoriesWith(page, installation, () => ({ gist: GIST }))
+    const { title, feed, time, gist } = await partsOf(rowOf(page, 'Valley note 3'))
+    expect(gist.y).toBeGreaterThanOrEqual(title.bottom)
+    expect(feed.y).toBeGreaterThanOrEqual(gist.bottom)
+    expect(feed.x).toBe(title.x)
+    expectOnOneLine(time, feed)
+    expect(time.x - feed.right).toBeCloseTo(12, 0)
+
+    const { sentence, coverage } = await headOf(page)
+    expect(coverage.y).toBeGreaterThanOrEqual(sentence.bottom)
+    expect(coverage.x).toBe(sentence.x)
   })
 
   test('lands a chosen heading clear of a pinned save failure', async ({ page, installation }) => {

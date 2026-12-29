@@ -219,7 +219,7 @@ describe('the arrangement', () => {
     await arrangement()
 
     expect(main().querySelector('.x-legend')?.textContent).toBe(
-      'TopicTitle, with a line by gemini-helium, sorted at 16:50FeedTime',
+      'TopicTitle, with a line by gemini-helium, sorted at 16:50',
     )
   })
 
@@ -270,7 +270,7 @@ describe('the arrangement', () => {
     expect(gistOf('Weir, part one')).toBe('Begins at the weir.')
     expect(gistOf('Bridge plan')).toBe('Draws the bridge.')
     expect(gistOf('Bridge plan again')).toBe('Draws it larger.')
-    expect(rowOf('Bridge plan, corrected').textContent).toBe('Bridge plan, correctedHarbour PostSave07:15')
+    expect(rowOf('Bridge plan, corrected').textContent).toBe('Bridge plan, corrected Harbour Post, 07:15Save')
     expect(within(main()).getAllByRole('heading', { level: 3 })).toHaveLength(2)
   })
 
@@ -294,7 +294,7 @@ describe('the arrangement', () => {
 
     await screen.findByRole('link', { name: 'Carried widely' })
     expect(rowOf('Carried widely').textContent).toBe(
-      'Carried widelyField Notes, also in Harbour Post and WireSaveYesterday 18:56',
+      'Carried widely Field Notes, also in Harbour Post and Wire, Yesterday 18:56Save',
     )
   })
 

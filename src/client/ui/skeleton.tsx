@@ -98,17 +98,19 @@ export function Skeleton(props: SkeletonProps) {
                 <div className="x-story" key={width}>
                   <div className="x-row">
                     <span className="x-t">
-                      <Bone width={width} />
+                      <span className="x-title">
+                        <Bone width={width} />
+                      </span>{' '}
+                      <span className="x-attribution">
+                        <span className="x-attribution-feeds">
+                          <Bone width={FEEDS[index % FEEDS.length] ?? width} />
+                        </span>{' '}
+                        <span className="x-time">
+                          <Bone width="2.75em" />
+                        </span>
+                      </span>
                       <span className="x-gist">
                         <Bone width={TITLES[(index + 4) % TITLES.length] ?? width} />
-                      </span>
-                    </span>
-                    <span className="x-f">
-                      <Bone width={FEEDS[index % FEEDS.length] ?? width} />
-                    </span>
-                    <span className="x-d">
-                      <span className="x-time">
-                        <Bone width="2.75em" />
                       </span>
                     </span>
                   </div>

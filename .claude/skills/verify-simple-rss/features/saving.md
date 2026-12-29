@@ -1,6 +1,6 @@
 # Saving
 
-A saved Feed Item sits on a pink wash and shows Saved beside its time, everywhere except the Library. Save appears beside the time on hover or keyboard focus. On a phone, rows never show Save: saving lives in the Reader View. Saved still shows on saved rows outside the Library.
+A saved Feed Item sits on a pink wash and shows Saved, everywhere except the Library. Save appears in the same place on hover or keyboard focus: beside the time, or at the end of the row in Stories. On a phone, rows never show Save: saving lives in the Reader View. Saved still shows on saved rows outside the Library.
 
 ## Sub-features
 

@@ -8,8 +8,8 @@ import {
   ActionCell,
   ActionLink,
   type CellChoice,
+  EntryRow,
   FeedLink,
-  ItemRow,
   Ledger,
   LedgerRow,
   Legend,
@@ -290,8 +290,6 @@ function Arrangement({
             {sorted}
           </>
         }
-        feed="Feed"
-        time="Time"
       />
     </div>
   )
@@ -332,14 +330,14 @@ function Entry({
 }) {
   const rhythmOf = useRhythmOf()
   return (
-    <ItemRow
+    <EntryRow
       item={entry}
-      gist={withGist ? entry.gist : null}
       feed={
         <FeedLink feedId={entry.feedId} title={entry.feedTitle} rhythm={rhythmOf(entry.feedId)} onOpen={onOpenFeed} />
       }
       alsoIn={entry.alsoIn.map(({ feedTitle }) => feedTitle)}
       time={entryTime(entry.date, entry.displayTime, today)}
+      gist={withGist ? entry.gist : null}
       onOpen={() => onOpenItem(entry)}
     />
   )
