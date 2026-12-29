@@ -9,11 +9,15 @@
   --x-cell-shade: light-dark(oklch(0.5 0.14 355 / 0.45), oklch(0.3 0.1 355 / 0.65));
   --x-cell-carve: inset 1.5px 2px 4px var(--x-cell-shade), inset -1.5px -2px 3px var(--x-cell-lit);
   --x-cell-radius: 44px;
+  --x-cell-away: calc(var(--x-unit) * 10);
   position: fixed;
   inset: 0;
   z-index: 30;
   pointer-events: none;
   -webkit-tap-highlight-color: transparent;
+  transition:
+    translate var(--duration-enter) var(--ease-out),
+    opacity var(--duration-exit) var(--ease-out);
 
   &[data-phase='open'] {
     z-index: 60;
@@ -113,6 +117,15 @@
 
   [data-phase='open'] & {
     visibility: visible;
+  }
+}
+
+.x-cell[data-away]:not(:has(> .x-cell-layer > .x-cell-star:focus-visible)) {
+  translate: 0 var(--x-cell-away);
+  opacity: 0;
+
+  & .x-cell-star {
+    pointer-events: none;
   }
 }
 
@@ -378,6 +391,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .x-cell {
+    --x-cell-away: 0;
+  }
+
   .x-page > :not(.x-cell),
   .x-cell-frost,
   .x-cell-arm,

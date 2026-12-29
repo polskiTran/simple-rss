@@ -78,6 +78,7 @@ interface CellBase {
   readonly note?: string | undefined
   readonly revision?: string | undefined
   readonly opens?: boolean
+  readonly leavesWhileReading?: boolean
 }
 
 type CellArms =
@@ -290,6 +291,33 @@ function useOpening(key: string, opens: boolean, closingFor: number) {
   return { phase, open: phase === 'open', setOpen }
 }
 
+const TURN = 6
+const NEAR_TOP = 8
+const NEAR_END = 180
+
+function useReadingDown(watched: boolean): boolean {
+  const [down, setDown] = useState(false)
+  useEffect(() => {
+    if (!watched) return
+    let anchor = window.scrollY
+    const follow = () => {
+      const at = window.scrollY
+      const left = document.documentElement.scrollHeight - window.innerHeight - at
+      const nearEdge = at < NEAR_TOP || left < NEAR_END
+      const travel = at - anchor
+      if (!nearEdge && Math.abs(travel) <= TURN) return
+      anchor = at
+      setDown(!nearEdge && travel > 0)
+    }
+    window.addEventListener('scroll', follow, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', follow)
+      setDown(false)
+    }
+  }, [watched])
+  return watched && down
+}
+
 function placed(layout: CellLayout, glides: boolean): CSSProperties {
   return {
     transform: `translate(${layout.x}px, ${layout.y}px) scale(${layout.scale})`,
@@ -315,6 +343,7 @@ function Bloom({ cell }: { readonly cell: Cell }) {
     cell.opens ?? false,
     reduced ? 0 : MOTION.travel.duration,
   )
+  const away = useReadingDown((cell.leavesWhileReading ?? false) && phone && phase === 'closed')
   const [hovered, setHovered] = useState(false)
   const [pressed, setPressed] = useState(false)
 
@@ -345,7 +374,13 @@ function Bloom({ cell }: { readonly cell: Cell }) {
   const place = placed(layout, !drawn && !reduced)
 
   return (
-    <div ref={setHost} className="x-cell" data-phase={phase} data-material={drawn ? 'candy' : 'flat'}>
+    <div
+      ref={setHost}
+      className="x-cell"
+      data-phase={phase}
+      data-material={drawn ? 'candy' : 'flat'}
+      data-away={away ? '' : undefined}
+    >
       <div ref={layer} className="x-cell-layer" aria-hidden="true" style={place}>
         {present.map((arm) => (
           <div key={arm} ref={frost(arm)} className="x-cell-frost" style={boxed(opened.boxes[arm])} />

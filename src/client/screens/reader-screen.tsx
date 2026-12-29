@@ -361,6 +361,7 @@ function OpenReader({
     >
       <ActionCell
         name="Reader View"
+        leavesWhileReading
         actions={[
           { kind: 'action', label: save.shown ? 'Saved' : 'Save', pressed: save.shown, onPress: save.toggle },
           ...links,
@@ -500,7 +501,9 @@ function ReaderFailure({ children }: { readonly children: ReactNode }) {
 function ReaderHeading({ item, whole }: { readonly item: ReaderGlimpse; readonly whole: boolean }) {
   return (
     <>
-      <h1 className="x-reader-title">{item.title}</h1>
+      <h1 className="x-reader-title">
+        <span>{item.title}</span>
+      </h1>
       {item.summary && !item.summaryRepeatsFeedContent ? (
         <p className="x-reader-excerpt" data-whole={whole ? '' : undefined}>
           {item.summary}

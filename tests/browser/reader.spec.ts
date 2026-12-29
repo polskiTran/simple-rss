@@ -28,6 +28,22 @@ const LONG_FEED_NAME = 'Field Notes from the Very Long Named Engineering Blog of
 
 const rendererChunk = /article-renderer|article-markdown/
 
+const next = (page: Page) => page.getByRole('link', { name: /^Next/ })
+
+async function openWithNext(page: Page, installation: Installation, nextTitle = 'Dry again'): Promise<void> {
+  await page.route(/\/api\/digest\?/, async (route) => {
+    const response = await route.fetch()
+    const body = (await response.text()).replaceAll('"Dry again"', JSON.stringify(nextTitle))
+    await route.fulfill({ response, body })
+  })
+  await subscribe(page, installation)
+  await addFeed(page, installation.ledgerFeedUrl)
+  await section(page, 'Digest').click()
+  await title(page, 'First light').click()
+  await expect(page.getByRole('heading', { name: 'Field methods' })).toBeAttached()
+  await expect(next(page)).toContainText(nextTitle)
+}
+
 test.describe('Reader View', () => {
   test.use({ viewport: { width: 1280, height: 800 } })
 
@@ -120,6 +136,19 @@ test.describe('Reader View', () => {
     await expect(page.getByRole('heading', { level: 2, name: 'Today' })).toBeVisible()
   })
 
+  test('sets Next after the article, out of view until the end of it', async ({ page, installation }) => {
+    await openWithNext(page, installation)
+    await expect(next(page)).not.toBeInViewport()
+
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
+    await expect(next(page)).toBeInViewport()
+    const [article, following] = await Promise.all([
+      page.locator('.article-body').boundingBox(),
+      next(page).boundingBox(),
+    ])
+    expect(following?.y).toBeGreaterThan((article?.y ?? Number.NaN) + (article?.height ?? Number.NaN))
+  })
+
   test('brings its Markdown renderer down with the first article, not with the app', async ({ page, installation }) => {
     const renderer: string[] = []
     page.on('request', (request) => {
@@ -161,6 +190,100 @@ test.describe('Reader View', () => {
     await expect(page.getByRole('heading', { name: 'Field methods' })).toBeVisible()
   })
 })
+
+test.describe('Reader View in a window wider than its text', () => {
+  test.use({ viewport: { width: 1920, height: 1000 } })
+
+  for (const size of ['Small', 'Medium', 'Large']) {
+    test(`sets a larger title over the text on the same edges, level with Back, in ${size}`, async ({
+      page,
+      installation,
+    }) => {
+      await subscribe(page, installation)
+      await section(page, 'Digest').click()
+      await title(page, 'First light').click()
+      const cell = await openCell(page, 'Reader View')
+      await cell.getByRole('button', { name: size, exact: true }).click()
+      await page.evaluate(() => document.fonts.ready)
+
+      const { heading, text, column, back } = await page.locator('.x-reader').evaluate((reader) => {
+        const boxOf = (selector: string) => {
+          const element = reader.querySelector(selector)
+          if (!element) throw new Error(`${selector} is not drawn`)
+          const { left, right } = element.getBoundingClientRect()
+          const words = document.createTreeWalker(element, NodeFilter.SHOW_TEXT).nextNode()?.parentElement ?? element
+          const mark = document.createElement('span')
+          mark.style.display = 'inline-block'
+          words.prepend(mark)
+          const baseline = mark.getBoundingClientRect().bottom
+          mark.remove()
+          return { left, right, baseline, size: Number.parseFloat(getComputedStyle(words).fontSize) }
+        }
+        return {
+          heading: boxOf('h1'),
+          text: boxOf('.article-body'),
+          column: boxOf('.x-reader-main'),
+          back: boxOf('.x-back'),
+        }
+      })
+      expect(text.right).toBeLessThan(column.right)
+      expect(heading.left).toBe(text.left)
+      expect(Math.abs(heading.right - text.right)).toBeLessThan(0.5)
+      expect(heading.size / text.size).toBeCloseTo(1.4)
+      expect(Math.abs(heading.baseline - back.baseline)).toBeLessThanOrEqual(1)
+    })
+  }
+})
+
+for (const width of [1280, 390]) {
+  test.describe(`the end of the Reader View at ${width}px`, () => {
+    test.use({ viewport: { width, height: 800 } })
+
+    test('keeps Next at the bottom of the window under a short article', async ({ page, installation }) => {
+      await page.route('**/api/items/*/reader', async (route) => {
+        const response = await route.fetch()
+        await route.fulfill({ response, json: { ...(await response.json()), markdown: '## Field methods' } })
+      })
+      await openWithNext(page, installation)
+      expect(await page.evaluate(() => window.scrollY)).toBe(0)
+      const box = await next(page).boundingBox()
+      expect((box?.y ?? 0) + (box?.height ?? 0)).toBe(800)
+    })
+
+    for (const [kind, nextTitle] of [
+      ['long', 'The morning the valley flooded and every one of us walked the ridge path home '.repeat(3).trim()],
+      ['unbroken', 'Antidisestablish'.repeat(12)],
+    ] as const) {
+      test(`shows the whole of ${kind} next title`, async ({ page, installation }) => {
+        await openWithNext(page, installation, nextTitle)
+        const { lines, edges, box } = await next(page).evaluate((link, words) => {
+          const walker = document.createTreeWalker(link, NodeFilter.SHOW_TEXT)
+          while (walker.nextNode()) if (walker.currentNode.textContent === words) break
+          const range = document.createRange()
+          range.selectNodeContents(walker.currentNode)
+          const drawn = [...range.getClientRects()]
+          const { left, right, top, bottom } = link.getBoundingClientRect()
+          return {
+            lines: new Set(drawn.map((line) => line.top)).size,
+            edges: {
+              left: Math.min(...drawn.map((line) => line.left)),
+              right: Math.max(...drawn.map((line) => line.right)),
+              top: Math.min(...drawn.map((line) => line.top)),
+              bottom: Math.max(...drawn.map((line) => line.bottom)),
+            },
+            box: { left, right, top, bottom },
+          }
+        }, nextTitle)
+        expect(lines).toBeGreaterThan(1)
+        expect(edges.left).toBeGreaterThanOrEqual(box.left)
+        expect(edges.right).toBeLessThanOrEqual(box.right)
+        expect(edges.top).toBeGreaterThanOrEqual(box.top)
+        expect(edges.bottom).toBeLessThanOrEqual(box.bottom)
+        await expectNoHorizontalOverflow(page)
+      })
+    }
+  })
+}
 
 test.describe('Reader View at phone width', () => {
   test.use({ viewport: { width: 390, height: 844 } })
