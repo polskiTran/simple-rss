@@ -93,7 +93,9 @@ describe('service lifecycle', () => {
     const stopped = service.stop()
 
     expect((await inFlight).status).toBe(200)
+    const answeredAt = Date.now()
     await stopped
+    expect(Date.now() - answeredAt).toBeLessThan(2_000)
   })
 
   it('finishes a background poll already in flight before closing the database', async () => {

@@ -143,6 +143,12 @@ describe('searching retained reading metadata', () => {
     const [titleMatch] = (await search(user, 'chronology')).results
     expect(titleMatch?.snippet).toBeNull()
 
+    const [titleMatchBesideASummary] = (await search(user, 'walk')).results
+    expect(titleMatchBesideASummary).toMatchObject({
+      summary: 'Notes on tidal patterns along the estuary',
+      snippet: null,
+    })
+
     const noSummaryResults = (await search(user, 'field notes')).results
     const chronologyByFeed = noSummaryResults.find((result) => result.title.text === 'Morning chronology')
     expect(chronologyByFeed?.snippet).toBeNull()

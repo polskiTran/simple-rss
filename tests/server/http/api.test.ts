@@ -102,6 +102,13 @@ describe('API boundary', () => {
     expect(response.headers.get('referrer-policy')).toBe('no-referrer')
   })
 
+  it('asks for HTTPS even on a plain HTTP request, which is what a proxy forwards', async () => {
+    const service = await startTestService()
+
+    expect(service.url).toMatch(/^http:/)
+    expect((await service.fetch('/health/live')).headers.get('strict-transport-security')).toContain('max-age=')
+  })
+
   it('logs the path of a completed request without its query string', async () => {
     const service = await startTestService()
     const user = await claimedDevice(service)
