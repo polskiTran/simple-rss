@@ -42,13 +42,6 @@
       "source": "emilkowalski/skills",
       "sourceType": "github"
     },
-    "baseline-ui": {
-      "commit": "62ac2c76e189f040b8088e45be3ff4508b04f1b1",
-      "computedHash": "a7336b9eab7479fb012abc59030fcd9736a31fc6c7cffc0dd9f90b36e34861aa",
-      "skillPath": "skills/baseline-ui/SKILL.md",
-      "source": "ibelick/skills",
-      "sourceType": "github"
-    },
     "better-accessibility": {
       "commit": "672ae44ace6aaed65b86cbb1e2fd6fbea0e79578",
       "computedHash": "1da0d428695e5bc317101ee09624fea07d56a72db6ca9eee9fe166b57de6c52d",
