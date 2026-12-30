@@ -276,6 +276,19 @@ describe('Feed preview', () => {
     expect(await preview(user, PAGE_URL)).toMatchObject({ feeds: [{ feedUrl: moved, subscribed: true }] })
   })
 
+  it('previews no Feed Home Page when a Feed names the address it was reached by', async () => {
+    const service = await startTestService()
+    const moved = 'https://old.example/feed'
+    service.upstream
+      .stub(FEED_URL, { headers: RSS_HEADERS, body: rss('Field Notes').replace(PAGE_URL, moved) })
+      .stub(moved, { status: 301, headers: { location: FEED_URL, 'content-type': 'text/plain' } })
+      .stub(PAGE_URL, { headers: HTML_HEADERS, body: page(declares('application/rss+xml', moved)) })
+    const user = await claimedDevice(service)
+
+    expect(await preview(user, moved)).toMatchObject({ feed: { feedUrl: moved, homePageUrl: null } })
+    expect(await preview(user, PAGE_URL)).toMatchObject({ feeds: [{ feedUrl: moved, homePageUrl: null }] })
+  })
+
   it('records nothing, whatever it previews', async () => {
     const service = await startTestService()
     const other = 'https://other.example/feed'

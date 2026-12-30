@@ -215,6 +215,33 @@ describe('Subscriptions', () => {
     })
   })
 
+  it('reads no Feed Home Page from a polled Feed that names its entered or last stored address', async () => {
+    const service = await startTestService()
+    const movedUrl = 'https://moved.example/journal.xml'
+    const naming = (homePage: string) => ({
+      headers: { 'content-type': 'application/rss+xml' },
+      body: RSS.replace('<link>https://journal.example/</link>', `<link>${homePage}</link>`),
+    })
+    const movedTo = (location: string) => ({ status: 301, headers: { location, 'content-type': 'text/plain' } })
+    const user = await claimedDevice(service)
+    const pollThenRead = async () => {
+      service.clock.advance(3 * 60 * 60_000)
+      await service.wakeScheduler()
+      return (await (await user.get('/api/feeds')).json()).subscriptions[0]
+    }
+    service.upstream
+      .stub(ENTERED_URL, movedTo(RESOLVED_URL))
+      .stub(RESOLVED_URL, naming('https://journal.example/'))
+      .stub(movedUrl, naming(RESOLVED_URL))
+    expect((await user.post('/api/subscriptions', { url: ENTERED_URL })).status).toBe(201)
+
+    service.upstream.stub(RESOLVED_URL, naming(ENTERED_URL))
+    expect(await pollThenRead()).toMatchObject({ resolvedUrl: RESOLVED_URL, homePageUrl: null })
+
+    service.upstream.stub(RESOLVED_URL, movedTo(movedUrl))
+    expect(await pollThenRead()).toMatchObject({ resolvedUrl: movedUrl, homePageUrl: null })
+  })
+
   it('merges a long-lived Feed that moved behind another Feed without touching items or saves', async () => {
     const service = await startTestService()
     const otherUrl = 'https://elsewhere.example/feed'

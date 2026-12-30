@@ -117,6 +117,20 @@ describe('history retention', () => {
     expect(await digestTitles(user)).toEqual(['Yearly letter'])
   })
 
+  it('keeps a Feed Item the Feed still exposes when the installation wakes after the retention period', async () => {
+    const service = await startTestService()
+    const user = await claimedDevice(service)
+    await subscribed(user, service, rss(item('a', 'Yearly letter', '2026-01-05T08:00:00.000Z')))
+    const stored = () => service.database.$client.prepare('SELECT id, first_seen_at FROM feed_items').all()
+    const before = stored()
+
+    service.clock.advance(91 * DAY_MS)
+    await service.wakeScheduler()
+
+    expect(before).toHaveLength(1)
+    expect(stored()).toEqual(before)
+  })
+
   it('never prunes the Library, however old and whatever happened to the Feed', async () => {
     const service = await startTestService()
     const user = await claimedDevice(service)

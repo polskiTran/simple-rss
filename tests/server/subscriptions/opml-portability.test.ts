@@ -298,6 +298,20 @@ describe('OPML export', () => {
     expect(body).toContain(`<outline type="rss" text="Field Notes" title="Field Notes" xmlUrl="${RSS_URL}"/>`)
   })
 
+  it('lists a redirected Feed under the address that answers, not the one the User entered', async () => {
+    const service = await startTestService()
+    stubHealthyFeeds(service)
+    const enteredUrl = 'https://old.example/feed'
+    service.upstream.stub(enteredUrl, { status: 301, headers: { location: RSS_URL, 'content-type': 'text/plain' } })
+    const user = await claimedDevice(service)
+    expect((await user.post('/api/subscriptions', { url: enteredUrl })).status).toBe(201)
+
+    const exported = await (await user.get('/api/subscriptions/export')).text()
+
+    expect(exported).toContain(`xmlUrl="${RSS_URL}"`)
+    expect(exported).not.toContain(enteredUrl)
+  })
+
   it('round trips: importing its own export changes nothing', async () => {
     const service = await startTestService()
     stubHealthyFeeds(service)

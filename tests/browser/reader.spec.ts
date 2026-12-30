@@ -166,6 +166,34 @@ test.describe('Reader View', () => {
     expect(new Set(renderer).size).toBe(renderer.length)
   })
 
+  for (const intent of ['hover', 'focus'] as const) {
+    test(`starts the renderer download on ${intent}, before the article opens`, async ({ page, installation }) => {
+      await subscribe(page, installation)
+      await section(page, 'Digest').click()
+      await expect(title(page, 'First light')).toBeVisible()
+
+      const requested = page.waitForRequest(rendererChunk)
+      await title(page, 'First light')[intent]()
+      await requested
+    })
+  }
+
+  test('keeps fonts out of its stylesheets, where the content policy refuses them', async ({ page, installation }) => {
+    await subscribe(page, installation)
+    await section(page, 'Digest').click()
+    await title(page, 'First light').click()
+    await expect(page.locator('.article-body .katex')).toHaveCount(2)
+
+    const fonts = await page.evaluate(() =>
+      [...document.styleSheets]
+        .flatMap((sheet) => [...sheet.cssRules])
+        .filter((rule) => rule instanceof CSSFontFaceRule)
+        .map((rule) => rule.cssText),
+    )
+    expect(fonts.filter((font) => font.includes('KaTeX')).length).toBeGreaterThan(0)
+    expect(fonts.filter((font) => font.includes('data:'))).toEqual([])
+  })
+
   test('starts the renderer download before the Reader response settles', async ({ page, installation }) => {
     await subscribe(page, installation)
     await section(page, 'Digest').click()

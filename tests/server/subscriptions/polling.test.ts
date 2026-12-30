@@ -160,6 +160,32 @@ describe('background polling', () => {
     })
   })
 
+  it('keeps the validators a 304 leaves out, and drops the ones a new document leaves out', async () => {
+    const service = await startTestService()
+    const user = await claimedDevice(service)
+    const url = 'https://one.example/feed'
+    const xml = rss('Field Notes', [{ guid: 'entry-1', title: 'First light' }])
+    const validators = { etag: '"v1"', 'last-modified': 'Fri, 08 Aug 2026 07:00:00 GMT' }
+    const conditional = { 'if-none-match': '"v1"', 'if-modified-since': 'Fri, 08 Aug 2026 07:00:00 GMT' }
+    const poll = async () => {
+      service.clock.advance(3 * HOUR_MS)
+      await service.wakeScheduler()
+      return service.upstream.requestsTo(url).at(-1)?.headers
+    }
+    await subscribed(user, service, url, xml, validators)
+
+    service.upstream.stub(url, { status: 304, headers: {} })
+    expect(await poll()).toMatchObject(conditional)
+
+    service.upstream.stub(url, { headers: FEED_HEADERS, body: xml })
+    expect(await poll()).toMatchObject(conditional)
+
+    const unconditional = await poll()
+    expect(service.upstream.requestsTo(url)).toHaveLength(4)
+    expect(unconditional).not.toHaveProperty('if-none-match')
+    expect(unconditional).not.toHaveProperty('if-modified-since')
+  })
+
   it('changes one Subscription’s Polling Interval and recomputes the next due time predictably', async () => {
     const service = await startTestService()
     const user = await claimedDevice(service)

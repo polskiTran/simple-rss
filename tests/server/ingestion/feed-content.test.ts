@@ -476,9 +476,13 @@ describe('Feed Content conversion limits', () => {
   })
 
   it.each([
-    ['input', `<p>Readable prefix.</p>${'<!-- padding -->'.repeat(40_000)}<p>Beyond the limit.</p>`],
+    ['input', `<p>Readable prefix.</p><!-- ${'padding '.repeat(80_000)} --><p>Beyond the limit.</p>`],
     ['depth', `<p>Readable prefix.</p>${'<div>'.repeat(100)}<p>Beyond the limit.</p>${'</div>'.repeat(100)}`],
     ['nodes', `<p>Readable prefix.</p>${'<p>x</p>'.repeat(25_000)}<p>Beyond the limit.</p>`],
+    [
+      'table length',
+      `<p>Readable prefix.</p><table>${'<tr><td>x</td></tr>'.repeat(600)}</table><p>Beyond the limit.</p>`,
+    ],
     [
       'table width',
       `<p>Readable prefix.</p><table><tr>${'<td>x</td>'.repeat(2_000)}</tr></table><p>Beyond the limit.</p>`,

@@ -21,6 +21,21 @@ describe('applyReaderMarkdownPolicy image destinations', () => {
   })
 })
 
+describe('applyReaderMarkdownPolicy', () => {
+  it('drops what it does not name: raw HTML blocks, definitions and image references', () => {
+    const markdown =
+      'Before ![figure][one].\n\n<div onclick="steal()">block</div>\n\n[one]: https://a.example/f.png\n\nAfter.'
+
+    expect(applyReaderMarkdownPolicy(markdown, { images: 'preserve' })).toBe('Before .\n\nAfter.')
+  })
+
+  it('never pads table cells, so one wide cell cannot widen every row', () => {
+    const table = `| a | b |\n| - | - |\n| ${'wide '.repeat(200).trim()} | 1 |\n| 2 | 3 |`
+
+    expect(applyReaderMarkdownPolicy(table, { images: 'preserve' })).toBe(table)
+  })
+})
+
 describe('readerMarkdownText', () => {
   it('keeps words and punctuation together across emphasis, links and code', () => {
     expect(readerMarkdownText('un*believ*able, [the notes](https://a.example/n), and `run()`.')).toBe(
