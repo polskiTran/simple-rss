@@ -522,13 +522,13 @@ describe('primitive boundary', () => {
   it('keeps screen options inside ActionCell rather than ledger rows', async () => {
     const root = resolve(process.cwd(), 'src/client/screens')
     const files = (await readdir(root)).filter((file) => file.endsWith('.tsx'))
-    const optionsAllowed = new Set(['settings-screen.tsx', 'add-feed.tsx'])
+    const optionsAllowed = new Set(['settings-screen.tsx', 'add-feed.tsx', 'feed-screen.tsx'])
     const strayOptions: string[] = []
     const missingCell: string[] = []
     for (const file of files) {
       const source = await readFile(resolve(root, file), 'utf8')
       if (!optionsAllowed.has(file) && /<Options(?=[\s/>])/.test(source)) strayOptions.push(file)
-      if (file.endsWith('-screen.tsx') && file !== 'settings-screen.tsx' && !/<ActionCell(?=[\s/>])/.test(source)) {
+      if (file.endsWith('-screen.tsx') && !/<ActionCell(?=[\s/>])/.test(source)) {
         missingCell.push(file)
       }
     }

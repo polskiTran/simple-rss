@@ -106,7 +106,7 @@ export async function expectOnScreen(locator: Locator): Promise<void> {
   }).toPass()
 }
 
-export type CellName = 'Digest' | 'Library' | 'Feeds' | 'Feed' | 'Reader View' | 'Search'
+export type CellName = 'Digest' | 'Library' | 'Feeds' | 'Feed' | 'Reader View' | 'Search' | 'Settings'
 
 export async function openCell(page: Page, name: CellName): Promise<Locator> {
   const cell = page.getByRole('dialog', { name: `${name} options` })
@@ -119,6 +119,18 @@ export async function openFeeds(page: Page): Promise<Locator> {
   await goTo(page, 'Feeds')
   await expect(page.getByText('Loading the Feeds')).toHaveCount(0)
   return openCell(page, 'Feeds')
+}
+
+export async function openAddFeed(page: Page): Promise<Locator> {
+  await goTo(page, 'Feeds')
+  await expect(page.getByText('Loading the Feeds')).toHaveCount(0)
+  const field = page.getByRole('textbox', { name: 'Add a Feed' })
+  if ((await field.count()) === 0) {
+    const cell = await openCell(page, 'Feeds')
+    await cell.getByRole('button', { name: 'Add a Feed', exact: true }).click()
+  }
+  await expect(field).toBeVisible()
+  return field
 }
 
 export async function saveFromReader(page: Page): Promise<void> {
@@ -138,8 +150,8 @@ export async function unsubscribe(page: Page, title: string): Promise<void> {
 }
 
 export async function addFeed(page: Page, url: string): Promise<void> {
-  const cell = await openFeeds(page)
-  await cell.getByRole('textbox', { name: 'Add a Feed' }).fill(url)
+  const field = await openAddFeed(page)
+  await field.fill(url)
   await page.getByRole('button', { name: /^Subscribe to / }).click()
   await page.waitForURL(/\/feeds\/\d+$/)
 }

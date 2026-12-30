@@ -1,4 +1,4 @@
-import { useEffect, useId, useState, useTransition } from 'react'
+import { useEffect, useId, useRef, useState, useTransition } from 'react'
 import {
   CADENCE_STRIP_DAYS,
   type DateKey,
@@ -33,7 +33,6 @@ import {
   ActionRow,
   BackLink,
   CadenceGrid,
-  cellChoice,
   Confirmation,
   ExternalLink,
   InlineStatus,
@@ -44,6 +43,7 @@ import {
   LoadFailure,
   Notice,
   OlderDays,
+  Options,
   Section,
   Skeleton,
   TextArea,
@@ -77,11 +77,14 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
   const items = valueInView(itemsState)
   const [notice, setNotice] = useState('')
   const [refreshing, startRefresh] = useTransition()
-  const [changing, startChange] = useTransition()
+  const [copiedUrl, setCopiedUrl] = useState(false)
+  const copyTimer = useRef<number>(undefined)
   const [wanted, setWanted] = useState<DateKey>()
   const [editing, setEditing] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [unsubscribing, startUnsubscribing] = useTransition()
+
+  useEffect(() => () => window.clearTimeout(copyTimer.current), [])
 
   useEffect(() => {
     if (wanted === undefined || pages.older === 'loading' || pages.older === 'failed') return
@@ -94,13 +97,9 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
       (state.kind === 'unavailable' || state.kind === 'unreachable') &&
       state.error instanceof ApiError &&
       state.error.status === 404
-    const busyCell = (
-      <ActionCell name="Feed" actions={[{ kind: 'action', label: 'Refresh now', busy: true, onPress: () => {} }]} />
-    )
     if (state.kind === 'loading') {
       return (
         <div>
-          {busyCell}
           <Ledger>
             <div className="x-feed-group x-feed-identity">
               <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
@@ -136,7 +135,6 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
     }
     return (
       <div>
-        {busyCell}
         <Ledger>
           <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
             <h1 className="visually-hidden">Feed</h1>{' '}
@@ -160,16 +158,11 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
     pages.loadMore({ from: items.nextFrom, through: date })
   }
 
-  const change = (work: () => Promise<Partial<FeedDetail>>, failure: string) => {
-    if (changing) return
-    setNotice('')
-    startChange(async () => {
-      try {
-        const changed = await work()
-        set((current) => ({ ...current, ...changed }))
-      } catch {
-        setNotice(failure)
-      }
+  const copyFeedUrl = () => {
+    void navigator.clipboard?.writeText(detail.resolvedUrl).then(() => {
+      setCopiedUrl(true)
+      window.clearTimeout(copyTimer.current)
+      copyTimer.current = window.setTimeout(() => setCopiedUrl(false), 2_000)
     })
   }
 
@@ -216,27 +209,42 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
           {
             kind: 'action',
             label: refreshing ? 'Refreshing' : 'Refresh now',
+            shortLabel: refreshing ? 'Checking' : 'Refresh',
+            icon: 'refresh',
             busy: refreshing,
             onPress: refresh,
           },
-          { kind: 'action', label: 'Edit', closes: true, onPress: () => setEditing(true) },
-          { kind: 'action', label: 'Unsubscribe', closes: true, onPress: () => setConfirming(true) },
-        ]}
-        view={[
-          cellChoice(
-            'Polling interval',
-            POLLING_INTERVAL_MINUTES.map((minutes) => ({ value: String(minutes), label: INTERVALS[minutes] })),
-            String(detail.schedule.pollingIntervalMinutes),
-            (chosen) => {
-              const minutes = POLLING_INTERVAL_MINUTES.find((offered) => String(offered) === chosen)
-              if (minutes !== undefined) change(() => intervalOf(feedId, minutes), 'The interval couldn’t be changed.')
-            },
-          ),
-          cellChoice('Reading Source', READING_SOURCE_OPTIONS, detail.readingSource, (source: ReadingSource) =>
-            change(() => updateReadingSource(feedId, source), 'The Reading Source couldn’t be changed.'),
-          ),
+          {
+            kind: 'action',
+            label: copiedUrl ? 'Copied' : 'Copy feed URL',
+            shortLabel: copiedUrl ? 'Copied' : 'Feed URL',
+            icon: 'link',
+            doneIcon: 'check',
+            done: copiedUrl,
+            onPress: copyFeedUrl,
+          },
+          {
+            kind: 'action',
+            label: 'Edit',
+            shortLabel: 'Edit',
+            icon: 'edit',
+            closes: true,
+            onPress: () => setEditing(true),
+          },
+          {
+            kind: 'action',
+            label: 'Unsubscribe',
+            shortLabel: 'Leave',
+            icon: 'unsubscribe',
+            closes: true,
+            destructive: true,
+            onPress: () => setConfirming(true),
+          },
         ]}
       />
+      <span className="visually-hidden" role="status">
+        {copiedUrl ? 'Feed URL copied.' : ''}
+      </span>
       <Ledger>
         <div className="x-feed-group x-feed-identity">
           {editing ? (
@@ -353,21 +361,38 @@ function IdentityForm({
   const id = useId()
   const [title, setTitle] = useState(detail.customTitle ?? '')
   const [description, setDescription] = useState(detail.customDescription ?? '')
+  const [polling, setPolling] = useState<PollingIntervalMinutes>(detail.schedule.pollingIntervalMinutes)
+  const [readingSource, setReadingSource] = useState<ReadingSource>(detail.readingSource)
   const [saving, startSaving] = useTransition()
   const [failure, setFailure] = useState('')
-  const changed = overrideOf(title) !== detail.customTitle || overrideOf(description) !== detail.customDescription
+  const detailsChanged =
+    overrideOf(title) !== detail.customTitle || overrideOf(description) !== detail.customDescription
+  const pollingChanged = polling !== detail.schedule.pollingIntervalMinutes
+  const sourceChanged = readingSource !== detail.readingSource
+  const changed = detailsChanged || pollingChanged || sourceChanged
 
   const save = () => {
     if (saving) return
     setFailure('')
     startSaving(async () => {
       try {
-        onSaved(
-          await updateFeedDetails(detail.feedId, {
-            customTitle: overrideOf(title),
-            customDescription: overrideOf(description),
-          }),
-        )
+        let updated: Partial<FeedDetail> = {}
+        if (detailsChanged) {
+          updated = {
+            ...updated,
+            ...(await updateFeedDetails(detail.feedId, {
+              customTitle: overrideOf(title),
+              customDescription: overrideOf(description),
+            })),
+          }
+        }
+        if (pollingChanged) {
+          updated = { ...updated, ...(await intervalOf(detail.feedId, polling)) }
+        }
+        if (sourceChanged) {
+          updated = { ...updated, ...(await updateReadingSource(detail.feedId, readingSource)) }
+        }
+        onSaved(updated)
         onDone()
       } catch {
         setFailure('The changes couldn’t be saved.')
@@ -377,7 +402,7 @@ function IdentityForm({
 
   return (
     <form
-      aria-label="Edit name and description"
+      aria-label="Edit Feed settings"
       onSubmit={(event) => {
         event.preventDefault()
         if (changed) save()
@@ -398,8 +423,30 @@ function IdentityForm({
           onChange={(event) => setTitle(event.target.value)}
         />
       </LedgerRow>
+      <LedgerRow label={<label htmlFor={`${id}-description`}>Description</label>}>
+        <TextArea
+          id={`${id}-description`}
+          rows={1}
+          value={description}
+          placeholder={detail.reportedDescription ?? undefined}
+          maxLength={MAX_FEED_DESCRIPTION_LENGTH}
+          onChange={(event) => setDescription(event.target.value)}
+        />
+      </LedgerRow>
+      <LedgerRow label="Polling interval">
+        <Options
+          label="Polling interval"
+          look="words"
+          options={POLLING_INTERVAL_MINUTES.map((minutes) => ({ value: String(minutes), label: INTERVALS[minutes] }))}
+          value={String(polling)}
+          onChange={(chosen) => {
+            const minutes = POLLING_INTERVAL_MINUTES.find((offered) => String(offered) === chosen)
+            if (minutes !== undefined) setPolling(minutes)
+          }}
+        />
+      </LedgerRow>
       <LedgerRow
-        label={<label htmlFor={`${id}-description`}>Description</label>}
+        label="Reading Source"
         actions={
           <ActionRow>
             <Action type="submit" busy={saving} disabled={!changed}>
@@ -411,13 +458,12 @@ function IdentityForm({
           </ActionRow>
         }
       >
-        <TextArea
-          id={`${id}-description`}
-          rows={1}
-          value={description}
-          placeholder={detail.reportedDescription ?? undefined}
-          maxLength={MAX_FEED_DESCRIPTION_LENGTH}
-          onChange={(event) => setDescription(event.target.value)}
+        <Options
+          label="Reading Source"
+          look="words"
+          options={READING_SOURCE_OPTIONS}
+          value={readingSource}
+          onChange={setReadingSource}
         />
         <InlineStatus message={failure} />
       </LedgerRow>

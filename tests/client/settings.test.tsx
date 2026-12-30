@@ -3,6 +3,7 @@ import { userEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { ApiErrorCode, ModelAccess } from '../../src/shared/api.js'
 import { App } from '../../src/client/app.js'
+import { openCell } from './cell.js'
 import { stubApi } from './stub-api.js'
 
 afterEach(() => {
@@ -15,6 +16,20 @@ function openSettings(path = '/settings') {
   window.history.replaceState(null, '', path)
   render(<App />)
 }
+
+describe('the Settings colophon', () => {
+  it('opens from the action star with the author and source link', async () => {
+    stubApi()
+    openSettings()
+    const user = userEvent.setup()
+
+    const cell = await openCell(user, 'Settings')
+    expect(within(cell).getByText('Made with intention by')).toBeDefined()
+    expect(within(cell).getByText('Tiep')).toBeDefined()
+    const source = within(cell).getByRole('link', { name: 'Source on GitHub' })
+    expect(source.getAttribute('href')).toBe('https://github.com/polskiTran/simple-rss')
+  })
+})
 
 describe('the Settings timezone', () => {
   it('shows the installation timezone the server holds', async () => {

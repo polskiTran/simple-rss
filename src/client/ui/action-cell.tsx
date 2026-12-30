@@ -15,7 +15,6 @@ import {
   useSyncExternalStore,
 } from 'react'
 import { editable } from '../editable.js'
-import { useMediaQuery, usePhone } from './media.js'
 import {
   ARMS,
   type Arm,
@@ -27,11 +26,16 @@ import {
   type Shape,
   type Size,
 } from './cell-geometry.js'
+import { CellIcon, type CellIconName, MorphCellIcon } from './cell-icons.js'
 import { MOTION, type Phase, type Reveal, useCandy } from './cell-stage.js'
+import { useMediaQuery, usePhone } from './media.js'
 
 interface CellOption<Value extends string> {
   readonly value: Value
   readonly label: string
+  readonly shortLabel?: string
+  readonly icon?: CellIconName
+  readonly scaleOnly?: boolean
   readonly disabled?: boolean
 }
 
@@ -46,29 +50,61 @@ type CellButtonAction =
   | {
       readonly kind: 'action'
       readonly label: string
+      readonly shortLabel?: string
+      readonly icon: CellIconName
+      readonly activeIcon?: CellIconName
       readonly pressed: boolean
       readonly busy?: boolean
       readonly closes?: never
+      readonly destructive?: boolean
       onPress(): void
     }
   | {
       readonly kind: 'action'
       readonly label: string
+      readonly shortLabel?: string
+      readonly icon: CellIconName
+      readonly doneIcon?: CellIconName
+      readonly done?: boolean
       readonly pressed?: never
       readonly busy?: boolean
       readonly closes?: boolean
+      readonly destructive?: boolean
       onPress(): void
     }
 
 export type CellAction =
   | CellButtonAction
-  | { readonly kind: 'link'; readonly label: string; readonly href: string }
-  | { readonly kind: 'form'; readonly node: ReactNode }
+  | {
+      readonly kind: 'link'
+      readonly label: string
+      readonly shortLabel?: string
+      readonly icon: CellIconName
+      readonly href: string
+    }
+  | {
+      readonly kind: 'file'
+      readonly label: string
+      readonly shortLabel?: string
+      readonly icon: CellIconName
+      readonly accept: string
+      readonly busy?: boolean
+      readonly closes?: boolean
+      onFile(file: File): void
+    }
 
 export interface CellTime {
   readonly label: string
   readonly summary: string
+  readonly quickReturn?: { readonly label: string; onPress(): void } | undefined
   readonly node: ReactNode
+}
+
+export interface CellColophon {
+  readonly byline: string
+  readonly author: string
+  readonly sourceLabel: string
+  readonly sourceHref: string
 }
 
 type NonEmpty<T> = readonly [T, ...T[]]
@@ -86,16 +122,25 @@ type CellArms =
       readonly actions: NonEmpty<CellAction>
       readonly view?: NonEmpty<CellChoice>
       readonly time?: CellTime | undefined
+      readonly colophon?: never
     }
   | {
       readonly actions?: NonEmpty<CellAction>
       readonly view: NonEmpty<CellChoice>
       readonly time?: CellTime | undefined
+      readonly colophon?: never
     }
   | {
       readonly actions?: NonEmpty<CellAction>
       readonly view?: NonEmpty<CellChoice>
       readonly time: CellTime
+      readonly colophon?: never
+    }
+  | {
+      readonly actions?: never
+      readonly view?: never
+      readonly time?: never
+      readonly colophon: CellColophon
     }
 
 export type Cell = CellBase & CellArms
@@ -146,7 +191,7 @@ export function ActionCellHost() {
 function armName(arm: Arm, cell: Cell): string {
   switch (arm) {
     case 'actions':
-      return 'Actions'
+      return cell.colophon ? 'About' : 'Actions'
     case 'time':
       return cell.time?.label ?? 'Time'
     case 'view':
@@ -347,7 +392,7 @@ function Bloom({ cell }: { readonly cell: Cell }) {
   const [hovered, setHovered] = useState(false)
   const [pressed, setPressed] = useState(false)
 
-  const hasActions = (cell.actions?.length ?? 0) > 0
+  const hasActions = (cell.actions?.length ?? 0) > 0 || cell.colophon !== undefined
   const hasTime = cell.time !== undefined
   const hasView = (cell.view?.length ?? 0) > 0
   const present = useMemo(
@@ -474,24 +519,65 @@ function ArmContent({ arm, cell, onClose }: { readonly arm: Arm; readonly cell: 
       )
     case 'time':
       return cell.time ? (
-        <div className="x-cell-form">
-          <p className="x-cell-heading">
+        <div className="x-cell-time">
+          <div className="x-cell-heading">
             <span>{cell.time.label}</span>
-            <span>{cell.time.summary}</span>
-          </p>
+            {cell.time.quickReturn ? (
+              <Button
+                className="x-cell-opt x-cell-return"
+                onClick={() => {
+                  cell.time?.quickReturn?.onPress()
+                  onClose()
+                }}
+              >
+                <CellIcon name="return-today" size={13} />
+                <span>{cell.time.quickReturn.label}</span>
+              </Button>
+            ) : (
+              <span>{cell.time.summary}</span>
+            )}
+          </div>
           {cell.time.node}
         </div>
       ) : null
     case 'actions':
+      if (cell.colophon) return <ColophonView colophon={cell.colophon} />
       return (
-        <div className="x-cell-list">
+        <div className="x-cell-pads" data-count={cell.actions?.length ?? 0}>
           {cell.actions?.map((action, index) => (
             // biome-ignore lint/suspicious/noArrayIndexKey: an action's label changes with its state (Save to Saved), and a new key would drop the focus the press left on it.
-            <ActionItem key={index} action={action} onClose={onClose} />
+            <ActionPad key={index} action={action} onClose={onClose} />
           ))}
         </div>
       )
   }
+}
+
+function ColophonView({ colophon }: { readonly colophon: CellColophon }) {
+  return (
+    <div className="x-cell-colophon">
+      <p className="x-cell-colophon-line">
+        <span className="x-cell-colophon-by">{colophon.byline}</span>{' '}
+        <span className="x-cell-colophon-author">{colophon.author}</span>
+      </p>
+      <div className="x-cell-colophon-foot">
+        <a
+          className="x-cell-opt x-cell-colophon-link"
+          href={colophon.sourceHref}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          <CellIcon name="code" size={14} />
+          <span className="x-cell-colophon-label">
+            <span>{colophon.sourceLabel}</span>
+            <span className="x-cell-colophon-arrow">
+              <CellIcon name="arrow-up-right" size={13} />
+            </span>
+          </span>
+        </a>
+      </div>
+    </div>
+  )
 }
 
 function ChoiceRow({ choice }: { readonly choice: CellChoice }) {
@@ -502,7 +588,7 @@ function ChoiceRow({ choice }: { readonly choice: CellChoice }) {
         {choice.label}
       </span>
       <ToggleGroup
-        className="x-cell-options"
+        className="x-cell-track"
         aria-labelledby={id}
         value={[choice.value]}
         onValueChange={([picked]) => {
@@ -512,12 +598,19 @@ function ChoiceRow({ choice }: { readonly choice: CellChoice }) {
         {choice.options.map((option) => (
           <Toggle
             key={option.value}
-            className="x-cell-opt"
+            className="x-cell-seg"
+            data-scale={option.scaleOnly ? '' : undefined}
             value={option.value}
+            aria-label={option.label}
             disabled={option.disabled ?? false}
             aria-disabled={option.disabled ? true : undefined}
           >
-            {option.label}
+            {option.icon ? <CellIcon name={option.icon} size={15} /> : null}
+            {option.scaleOnly ? null : (
+              <span className="x-cell-seg-cap" aria-hidden="true">
+                {option.shortLabel ?? option.label}
+              </span>
+            )}
           </Toggle>
         ))}
       </ToggleGroup>
@@ -525,12 +618,26 @@ function ChoiceRow({ choice }: { readonly choice: CellChoice }) {
   )
 }
 
-function ActionItem({ action, onClose }: { readonly action: CellAction; onClose(): void }) {
+function ActionPadGlyph({ action }: { readonly action: CellAction }) {
+  if (action.kind === 'action' && action.pressed === undefined && action.doneIcon) {
+    return <MorphCellIcon done={Boolean(action.done)} idle={action.icon} finished={action.doneIcon} size={19} />
+  }
+  const name = action.kind === 'action' && action.pressed && action.activeIcon ? action.activeIcon : action.icon
+  const spin =
+    action.kind === 'action' && Boolean(action.busy) && (action.icon === 'refresh' || action.icon === 'retry')
+  return <CellIcon name={name} size={19} spin={spin} />
+}
+
+function ActionPad({ action, onClose }: { readonly action: CellAction; onClose(): void }) {
+  const caption = action.shortLabel ?? action.label
   switch (action.kind) {
     case 'action':
       return (
         <Button
-          className="x-cell-opt"
+          className="x-cell-pad"
+          data-destructive={action.destructive ? '' : undefined}
+          data-done={action.pressed === undefined && action.done ? '' : undefined}
+          aria-label={action.label}
           aria-pressed={action.pressed}
           aria-busy={action.busy || undefined}
           disabled={action.busy ?? false}
@@ -540,16 +647,59 @@ function ActionItem({ action, onClose }: { readonly action: CellAction; onClose(
             if (action.closes) onClose()
           }}
         >
-          {action.label}
+          <span className="x-cell-pad-glyph">
+            <ActionPadGlyph action={action} />
+          </span>
+          <span className="x-cell-pad-cap" aria-hidden="true">
+            {caption}
+          </span>
         </Button>
       )
     case 'link':
       return (
-        <a className="x-cell-opt" href={action.href} target="_blank" rel="noopener noreferrer">
-          {action.label}
+        <a
+          className="x-cell-pad"
+          href={action.href}
+          target="_blank"
+          rel="noopener noreferrer"
+          aria-label={action.label}
+        >
+          <span className="x-cell-pad-corner" aria-hidden="true">
+            <CellIcon name="arrow-up-right" size={10} />
+          </span>
+          <span className="x-cell-pad-glyph">
+            <ActionPadGlyph action={action} />
+          </span>
+          <span className="x-cell-pad-cap" aria-hidden="true">
+            {caption}
+          </span>
         </a>
       )
-    case 'form':
-      return <div className="x-cell-form">{action.node}</div>
+    case 'file':
+      return (
+        <label className="x-cell-pad" aria-busy={action.busy || undefined}>
+          <span className="x-cell-pad-glyph">
+            <ActionPadGlyph action={action} />
+          </span>
+          <span className="x-cell-pad-cap" aria-hidden="true">
+            {caption}
+          </span>
+          <input
+            className="visually-hidden"
+            type="file"
+            aria-label={action.label}
+            accept={action.accept}
+            disabled={action.busy ?? false}
+            onChange={(event) => {
+              const [file] = event.target.files ?? []
+              event.target.value = ''
+              if (file) {
+                action.onFile(file)
+                if (action.closes) onClose()
+              }
+            }}
+          />
+        </label>
+      )
   }
 }

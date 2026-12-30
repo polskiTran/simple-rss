@@ -6,8 +6,8 @@ import {
   expectNoHorizontalOverflow,
   expectOnScreen,
   goTo,
+  openAddFeed,
   openCell,
-  openFeeds,
   pressInFeed,
   test,
   type Installation,
@@ -21,8 +21,8 @@ async function subscribe(page: Page, installation: Installation): Promise<void> 
 
 async function subscribeFromSite(page: Page, installation: Installation): Promise<void> {
   await claim(page, installation.url)
-  const cell = await openFeeds(page)
-  await cell.getByRole('textbox', { name: 'Add a Feed' }).fill(installation.siteUrl)
+  const field = await openAddFeed(page)
+  await field.fill(installation.siteUrl)
 
   const choices = page.getByRole('group', { name: 'Feeds named by publisher.example' })
   await expect(choices.getByRole('button', { name: 'Field Notes' })).toHaveAttribute('aria-pressed', 'true')
@@ -66,12 +66,13 @@ async function expectOpenFeed(page: Page): Promise<void> {
   await expect(page.getByRole('region', { name: 'Today' }).getByRole('link', { name: 'First light' })).toBeVisible()
   await expectNoHorizontalOverflow(page)
 
-  const cell = await openCell(page, 'Feed')
-  const interval = cell.getByRole('group', { name: 'Polling interval' })
+  await pressInFeed(page, 'Edit')
+  const interval = page.getByRole('group', { name: 'Polling interval' })
   await expect(interval.getByRole('button', { name: '2 hours', exact: true })).toHaveAttribute('aria-pressed', 'true')
   await interval.getByRole('button', { name: '6 hours', exact: true }).click()
-  await expect(interval.getByRole('button', { name: '6 hours', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('button', { name: 'Save changes' }).click()
 
+  const cell = await openCell(page, 'Feed')
   await cell.getByRole('button', { name: 'Refresh now' }).click()
   await expect(page.getByText('Refreshed. The Feed shows 1 Feed Item.')).toBeVisible()
   await cell.getByRole('button', { name: 'Refresh now' }).click()
@@ -89,7 +90,8 @@ test.describe('desktop Feeds and Feed', () => {
     await subscribe(page, installation)
     await openFeed(page)
 
-    const choice = (await openCell(page, 'Feed')).getByRole('group', { name: 'Reading Source' })
+    await pressInFeed(page, 'Edit')
+    const choice = page.getByRole('group', { name: 'Reading Source' })
     const original = choice.getByRole('button', { name: 'Original webpage' })
     await expect(original).toHaveAttribute('aria-pressed', 'true')
     await original.focus()
@@ -97,33 +99,24 @@ test.describe('desktop Feeds and Feed', () => {
     await page.keyboard.press('Space')
 
     await expect(choice.getByRole('button', { name: 'Feed content' })).toHaveAttribute('aria-pressed', 'true')
-    await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Save changes' }).click()
     await openFeed(page)
+    await pressInFeed(page, 'Edit')
     await expect(
-      (await openCell(page, 'Feed')).getByRole('group', { name: 'Reading Source' }).getByRole('button', {
+      page.getByRole('group', { name: 'Reading Source' }).getByRole('button', {
         name: 'Feed content',
       }),
     ).toHaveAttribute('aria-pressed', 'true')
   })
 
-  test('sets a custom name and description in place without shifting Feed Items, and clearing restores them', async ({
-    page,
-    installation,
-  }) => {
+  test('sets a custom name and description in place, and clearing restores them', async ({ page, installation }) => {
     await subscribe(page, installation)
     await openFeed(page)
     await expect(page.getByText('Notes from the field.')).toBeVisible()
-    const itemsTopBefore = await page
-      .getByRole('region', { name: 'Today' })
-      .evaluate((el) => el.getBoundingClientRect().top)
     await pressInFeed(page, 'Edit')
 
     const name = page.getByRole('textbox', { name: 'Name' })
     const description = page.getByRole('textbox', { name: 'Description' })
-    const itemsTopEditing = await page
-      .getByRole('region', { name: 'Today' })
-      .evaluate((el) => el.getBoundingClientRect().top)
-    expect(Math.abs(itemsTopEditing - itemsTopBefore)).toBeLessThanOrEqual(4)
     const [nameBox, descBox] = await Promise.all([name.boundingBox(), description.boundingBox()])
     expect((descBox?.y ?? 0) - ((nameBox?.y ?? 0) + (nameBox?.height ?? 0))).toBeGreaterThanOrEqual(4)
 
@@ -176,14 +169,15 @@ test.describe('phone Feeds and Feed', () => {
 test.describe('an opened Feed on the narrowest phone', () => {
   test.use({ viewport: { width: 320, height: 640 } })
 
-  test('fits its options, its actions and its Cadence inside the screen', async ({ page, installation }) => {
+  test('fits its actions and its Cadence inside the screen', async ({ page, installation }) => {
     await subscribe(page, installation)
     await expect(page.getByRole('group', { name: '26 weeks of Cadence for Field Notes' })).toBeVisible()
 
     const cell = await openCell(page, 'Feed')
+    await expectOnScreen(cell.getByRole('button', { name: 'Refresh now', exact: true }))
+    await expectOnScreen(cell.getByRole('button', { name: 'Copy feed URL', exact: true }))
+    await expectOnScreen(cell.getByRole('button', { name: 'Edit', exact: true }))
     await expectOnScreen(cell.getByRole('button', { name: 'Unsubscribe', exact: true }))
-    await expectOnScreen(cell.getByRole('button', { name: '1 day', exact: true }))
-    await expectOnScreen(cell.getByRole('button', { name: 'Feed content', exact: true }))
     await expectNoHorizontalOverflow(page)
   })
 })

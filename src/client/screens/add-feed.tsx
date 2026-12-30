@@ -1,102 +1,89 @@
-import { useId, useState, useTransition } from 'react'
-import type { CreateSubscriptionResponse, FeedPreview, OpmlImportReport } from '../../shared/api.js'
+import { useId } from 'react'
+import type { CreateSubscriptionResponse, FeedPreview } from '../../shared/api.js'
 import { RHYTHM_LABELS, rhythmOf } from '../../shared/rhythm.js'
-import { importOpml } from '../api.js'
-import { ago, counted } from '../day-names.js'
-import { importFailure, useFeedLookup } from '../feed-lookup.js'
-import { Action, FileAction, InlineStatus, LedgerRow, Options, TextField } from '../ui/index.js'
+import { ago } from '../day-names.js'
+import { useFeedLookup } from '../feed-lookup.js'
+import { Action, ActionRow, LedgerRow, Options, TextField } from '../ui/index.js'
 
 const PREVIEW_TITLES = 4
 
 export function AddFeedRows({
   onSubscribed,
-  onImported,
+  onCancel,
 }: {
   onSubscribed(created: CreateSubscriptionResponse): void
-  onImported(): void
+  onCancel?: () => void
 }) {
   const adding = useFeedLookup({ active: true, onSubscribed })
   const { lookup, answer, failure } = adding
-  const [importing, startImporting] = useTransition()
-  const [imported, setImported] = useState('')
   const addressId = useId()
 
-  const importFile = (file: File) => {
-    if (importing) return
-    setImported('')
-    startImporting(async () => {
-      try {
-        const report = await importOpml(await file.text())
-        setImported(importNote(report))
-        onImported()
-      } catch (cause) {
-        setImported(importFailure(cause))
-      }
-    })
-  }
-
   return (
-    <>
-      <LedgerRow label={<label htmlFor={addressId}>Add a Feed</label>}>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault()
-            adding.proceed()
-          }}
-        >
-          <TextField
-            id={addressId}
-            type="text"
-            inputMode="url"
-            placeholder="Site or Feed address"
-            autoComplete="off"
-            spellCheck={false}
-            enterKeyHint="go"
-            readOnly={adding.subscribing}
-            value={adding.address}
-            onChange={(event) => adding.changeAddress(event.target.value)}
-          />
-        </form>
-        <div className="x-add" aria-live="polite">
-          {lookup.kind === 'reading' ? <p className="x-grey">Reading {lookup.host}</p> : null}
-          {adding.refusal ? <p>{adding.refusal}</p> : null}
-          {failure?.retry ? <Action onClick={adding.proceed}>Retry</Action> : null}
-          {answer ? (
-            <>
-              {answer.feeds.length > 1 ? (
-                <Options
-                  label={`Feeds named by ${answer.host}`}
-                  look="lines"
-                  options={answer.feeds.map((feed) => ({ value: feed.feedUrl, label: feed.title }))}
-                  value={answer.chosen.feedUrl}
-                  onChange={(feedUrl) => {
-                    const feed = answer.feeds.find((offered) => offered.feedUrl === feedUrl)
-                    if (feed) adding.choose(feed)
-                  }}
-                />
-              ) : null}
-              <Preview feed={answer.chosen} named={answer.feeds.length === 1} />
-              <Action busy={adding.subscribing} disabled={answer.chosen.subscribed} onClick={adding.proceed}>
-                {answer.chosen.subscribed
-                  ? 'Already among your Subscriptions'
-                  : adding.subscribing
-                    ? 'Subscribing'
-                    : `Subscribe to ${answer.chosen.title}`}
-              </Action>
-            </>
-          ) : null}
-        </div>
-      </LedgerRow>
-      <LedgerRow label="Import">
-        <FileAction
-          label={importing ? 'Importing' : 'Import an OPML file'}
-          busy={importing}
-          accept=".opml,.xml,text/x-opml,text/xml,application/xml"
-          onFile={importFile}
+    <LedgerRow
+      label={<label htmlFor={addressId}>Add a Feed</label>}
+      actions={
+        onCancel ? (
+          <ActionRow>
+            <Action tone="grey" disabled={adding.subscribing} onClick={onCancel}>
+              Cancel
+            </Action>
+          </ActionRow>
+        ) : undefined
+      }
+    >
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          adding.proceed()
+        }}
+        onKeyDown={(event) => {
+          if (event.key === 'Escape' && onCancel && !adding.subscribing) onCancel()
+        }}
+      >
+        <TextField
+          id={addressId}
+          type="text"
+          inputMode="url"
+          placeholder="Site or Feed address"
+          autoComplete="off"
+          spellCheck={false}
+          enterKeyHint="go"
+          autoFocus
+          readOnly={adding.subscribing}
+          value={adding.address}
+          onChange={(event) => adding.changeAddress(event.target.value)}
         />
-        <InlineStatus grey message={imported} />
-      </LedgerRow>
-    </>
+      </form>
+      <div className="x-add" aria-live="polite">
+        {lookup.kind === 'reading' ? <p className="x-grey">Reading {lookup.host}</p> : null}
+        {adding.refusal ? <p>{adding.refusal}</p> : null}
+        {failure?.retry ? <Action onClick={adding.proceed}>Retry</Action> : null}
+        {answer ? (
+          <>
+            {answer.feeds.length > 1 ? (
+              <Options
+                label={`Feeds named by ${answer.host}`}
+                look="lines"
+                options={answer.feeds.map((feed) => ({ value: feed.feedUrl, label: feed.title }))}
+                value={answer.chosen.feedUrl}
+                onChange={(feedUrl) => {
+                  const feed = answer.feeds.find((offered) => offered.feedUrl === feedUrl)
+                  if (feed) adding.choose(feed)
+                }}
+              />
+            ) : null}
+            <Preview feed={answer.chosen} named={answer.feeds.length === 1} />
+            <Action busy={adding.subscribing} disabled={answer.chosen.subscribed} onClick={adding.proceed}>
+              {answer.chosen.subscribed
+                ? 'Already among your Subscriptions'
+                : adding.subscribing
+                  ? 'Subscribing'
+                  : `Subscribe to ${answer.chosen.title}`}
+            </Action>
+          </>
+        ) : null}
+      </div>
+    </LedgerRow>
   )
 }
 
@@ -116,12 +103,4 @@ function Preview({ feed, named }: { readonly feed: FeedPreview; readonly named: 
       ))}
     </div>
   )
-}
-
-function importNote({ added, alreadySubscribed, unusable }: OpmlImportReport): string {
-  if (added === 0 && alreadySubscribed === 0 && unusable.length === 0) return 'That OPML file lists no Feeds.'
-  const parts = [`Added ${counted(added, 'Feed')}`]
-  if (alreadySubscribed > 0) parts.push(`${alreadySubscribed.toLocaleString('en-GB')} already followed`)
-  if (unusable.length > 0) parts.push(`${unusable.length.toLocaleString('en-GB')} not usable`)
-  return `${parts.join(', ')}.`
 }

@@ -96,6 +96,22 @@ const TEXT_SIZE_LABELS = { small: 'Small', medium: 'Medium', large: 'Large' } as
   string
 >
 
+const TEXT_SIZE_ICONS = {
+  small: 'text-small',
+  medium: 'text-medium',
+  large: 'text-large',
+} as const satisfies Record<(typeof TEXT_SIZE.options)[number], 'text-small' | 'text-medium' | 'text-large'>
+
+const READING_SOURCE_SHORT = {
+  'original-webpage': 'Webpage',
+  'feed-content': 'Feed',
+} as const satisfies Record<ReadingSource, string>
+
+const READING_SOURCE_ICONS = {
+  'original-webpage': 'source-web',
+  'feed-content': 'source-feed',
+} as const satisfies Record<ReadingSource, 'source-web' | 'source-feed'>
+
 const TEXT_SIZES = ['small', 'medium', 'large'] as const satisfies readonly (typeof TEXT_SIZE.options)[number][]
 
 const COPY_RESET_MS = 2_000
@@ -150,7 +166,6 @@ export function ReaderScreen({
     }
     return (
       <div className="x-reader x-grid" aria-busy={!failed} data-text={textSize}>
-        <ActionCell name="Reader View" actions={[{ kind: 'action', label: 'Save', busy: true, onPress: () => {} }]} />
         <div className="x-reader-label">
           <div className="x-reader-group">
             <BackLink origin={origin} onBack={onBack} />
@@ -333,13 +348,15 @@ function OpenReader({
 
   const { discussionUrl, link } = item
   const links: CellAction[] = [
-    ...(discussionUrl ? [{ kind: 'link', label: 'Discussion', href: discussionUrl } as const] : []),
     ...(link
       ? [
-          { kind: 'link', label: 'Open the Original webpage', href: link } as const,
           {
             kind: 'action',
             label: copied === 'link' ? 'Copied' : 'Copy link',
+            shortLabel: copied === 'link' ? 'Copied' : 'Link',
+            icon: 'link',
+            doneIcon: 'check',
+            done: copied === 'link',
             onPress: () => copy('link', link),
           } as const,
         ]
@@ -347,10 +364,52 @@ function OpenReader({
     {
       kind: 'action',
       label: copied === 'article' ? 'Copied' : 'Copy for agent',
+      shortLabel: copied === 'article' ? 'Copied' : 'Agent',
+      icon: 'agent',
+      doneIcon: 'check',
+      done: copied === 'article',
       busy: forAgent === undefined,
       onPress: () => forAgent && copy('article', forAgent),
     },
+    ...(link
+      ? [
+          {
+            kind: 'link',
+            label: 'Open the Original webpage',
+            shortLabel: 'Web',
+            icon: 'external',
+            href: link,
+          } as const,
+        ]
+      : []),
+    ...(discussionUrl
+      ? [{ kind: 'link', label: 'Discussion', shortLabel: 'Discuss', icon: 'discussion', href: discussionUrl } as const]
+      : []),
   ]
+  const textSizeChoice = cellChoice(
+    'Text size',
+    TEXT_SIZES.map((size) => ({
+      value: size,
+      label: TEXT_SIZE_LABELS[size],
+      icon: TEXT_SIZE_ICONS[size],
+      scaleOnly: true,
+    })),
+    textSize,
+    TEXT_SIZE.choose,
+  )
+  const readingSourceChoice =
+    item.link && item.feedContent
+      ? cellChoice(
+          'Reading Source',
+          READING_SOURCE_OPTIONS.map((option) => ({
+            ...option,
+            shortLabel: READING_SOURCE_SHORT[option.value],
+            icon: READING_SOURCE_ICONS[option.value],
+          })),
+          source,
+          setChosen,
+        )
+      : undefined
   return (
     <article
       className="x-reader x-grid"
@@ -363,26 +422,17 @@ function OpenReader({
         name="Reader View"
         leavesWhileReading
         actions={[
-          { kind: 'action', label: save.shown ? 'Saved' : 'Save', pressed: save.shown, onPress: save.toggle },
+          {
+            kind: 'action',
+            label: save.shown ? 'Saved' : 'Save',
+            icon: 'bookmark',
+            activeIcon: 'bookmark-filled',
+            pressed: save.shown,
+            onPress: save.toggle,
+          },
           ...links,
         ]}
-        view={[
-          cellChoice(
-            'Reading Source',
-            READING_SOURCE_OPTIONS.map((option) => ({
-              ...option,
-              disabled: option.value === 'feed-content' ? !item.feedContent : !item.link,
-            })),
-            source,
-            setChosen,
-          ),
-          cellChoice(
-            'Text size',
-            TEXT_SIZES.map((size) => ({ value: size, label: TEXT_SIZE_LABELS[size] })),
-            textSize,
-            TEXT_SIZE.choose,
-          ),
-        ]}
+        view={readingSourceChoice ? [readingSourceChoice, textSizeChoice] : [textSizeChoice]}
       />
       <span className="visually-hidden" role="status">
         {copied ? COPIED_NOTES[copied] : ''}
@@ -448,7 +498,6 @@ function GlimpsedReader({
   const textSize = useStoredChoice(TEXT_SIZE)
   return (
     <article className="x-reader x-grid" aria-busy data-entering="whole" data-text={textSize}>
-      <ActionCell name="Reader View" actions={[{ kind: 'action', label: 'Save', busy: true, onPress: () => {} }]} />
       <div className="x-reader-label">
         <div className="x-reader-group">
           <BackLink origin={origin} onBack={onBack} />

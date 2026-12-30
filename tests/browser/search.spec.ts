@@ -1,5 +1,5 @@
 import type { Page } from '@playwright/test'
-import { addFeed, claim, expect, goTo, openFeeds, test, type Installation } from './installation.js'
+import { addFeed, claim, expect, goTo, openAddFeed, test, type Installation } from './installation.js'
 
 async function openDigest(page: Page, installation: Installation): Promise<void> {
   await claim(page, installation.url)
@@ -30,7 +30,7 @@ test.describe('the search line', () => {
     await page.keyboard.press('/')
     await expect(field).toBeFocused()
 
-    const address = (await openFeeds(page)).getByRole('textbox', { name: 'Add a Feed' })
+    const address = await openAddFeed(page)
     await address.focus()
     await page.keyboard.press('/')
     await expect(address).toBeFocused()

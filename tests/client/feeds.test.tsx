@@ -37,8 +37,11 @@ type User = ReturnType<typeof userEvent.setup>
 
 async function address(user: User) {
   await screen.findByText(/^No Feeds yet\.$|Subscriptions?$/)
-  const cell = screen.queryByRole('dialog', { name: 'Feeds options' }) ?? (await openCell(user, 'Feeds'))
-  return within(cell).getByRole<HTMLInputElement>('textbox', { name: 'Add a Feed' })
+  const existing = screen.queryByRole<HTMLInputElement>('textbox', { name: 'Add a Feed' })
+  if (existing) return existing
+  const cell = await openCell(user, 'Feeds')
+  await user.click(within(cell).getByRole('button', { name: 'Add a Feed' }))
+  return screen.getByRole<HTMLInputElement>('textbox', { name: 'Add a Feed' })
 }
 
 async function lookUp(user: User, line: string) {
@@ -52,7 +55,9 @@ async function addByAddress(user: User, line: string) {
 }
 
 async function importFile(user: User, file: File) {
-  await user.upload(await screen.findByLabelText('Import an OPML file'), file)
+  await screen.findByText(/^No Feeds yet\.$|Subscriptions?$/)
+  const cell = await openCell(user, 'Feeds')
+  await user.upload(within(cell).getByLabelText('Import an OPML file'), file)
 }
 
 function openFeeds() {

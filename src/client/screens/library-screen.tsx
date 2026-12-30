@@ -23,9 +23,9 @@ import { usePagedResource, valueInView } from '../use-resource.js'
 import type { ReaderGlimpse } from './reader-screen.js'
 
 const ORDERS = [
-  { value: 'newest', label: 'Newest saved' },
-  { value: 'oldest', label: 'Oldest saved' },
-  { value: 'feed', label: 'By Feed' },
+  { value: 'newest', label: 'Newest saved', shortLabel: 'Newest', icon: 'order-newest' },
+  { value: 'oldest', label: 'Oldest saved', shortLabel: 'Oldest', icon: 'order-oldest' },
+  { value: 'feed', label: 'By Feed', shortLabel: 'By Feed', icon: 'order-feed' },
 ] as const
 const orderSchema = z.enum(['newest', 'oldest', 'feed'])
 type Order = z.infer<typeof orderSchema>

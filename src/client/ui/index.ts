@@ -1,4 +1,14 @@
-export { ActionCell, ActionCellHost, type Cell, type CellAction, type CellChoice, cellChoice } from './action-cell.js'
+export {
+  ActionCell,
+  ActionCellHost,
+  type Cell,
+  type CellAction,
+  type CellChoice,
+  type CellColophon,
+  type CellTime,
+  cellChoice,
+} from './action-cell.js'
+export type { CellIconName } from './cell-icons.js'
 export { Action, ActionLink, ActionRow, FileAction, LinkAction } from './action.js'
 export { CadenceGrid, DayCalendar } from './calendar.js'
 export { Options } from './choice.js'

@@ -31,7 +31,7 @@ A fade on every step through Feed Items interrupts reading. The action cell open
 
 Save belongs with the Feed Item it affects. A layout choice affects the whole view and belongs in the action cell. Its pink star and recessed controls in `@src/client/ui/cell.css` stand apart from the flat ledger. Both use the primitives in `@src/client/ui/index.ts`.
 
-Permanent rows of options pushed the first Feed Item down on every visit, so they moved into the action cell at the cost of an extra press. In Settings the choices are the content. There they stay on pages of labelled fields, because forms that opened between rows pushed other settings out of view.
+Permanent rows of options pushed the first Feed Item down on every visit, so they moved into the action cell at the cost of an extra press. Controls inside the cell pair icons with short captions so readers scan by shape rather than prose, while sustained forms open on the ledger to avoid mobile keyboard collisions and cramped previews. In Settings the choices are the content; they stay on pages of labelled fields because forms that opened between rows pushed other settings out of view, and the star stays in the corner so every loaded signed-in screen shares the same landmark.
 
 Base UI supplies keyboard and focus behaviour. Native controls stay where a phone's own picker is better, as with timezones and files.
 

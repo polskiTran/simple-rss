@@ -247,7 +247,7 @@ test.describe('design invariants on mobile 375px', () => {
     await expect
       .poll(async () => {
         const heights = await cell
-          .locator('.x-cell-opt')
+          .locator(':is(.x-cell-opt, .x-cell-pad, .x-cell-seg)')
           .evaluateAll((els) => els.map((e) => e.getBoundingClientRect().height))
         return Math.min(...heights)
       })

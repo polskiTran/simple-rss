@@ -12,7 +12,7 @@
 - **Reading Source** `spec tests/browser/subscriptions.spec.ts -g "changes the Reading Source by keyboard"`
 - **Manage** `unit tests/client/feed.test.tsx -t "managing one Feed"`
 - **Edit** `spec tests/browser/subscriptions.spec.ts tests/browser/screens.spec.ts -g "sets a custom name and description|renames and unsubscribes|with Save changes after the Description"`
-- **Phone** `spec tests/browser/subscriptions.spec.ts -g "keeps the whole Cadence selectable|leaves the way back from a Feed|fits its options, its actions and its Cadence"`
+- **Phone** `spec tests/browser/subscriptions.spec.ts -g "keeps the whole Cadence selectable|leaves the way back from a Feed|fits its actions and its Cadence"`
 - **Loading** `spec tests/browser/loading.spec.ts -g "lands each screen"`
 
 ## Watch for

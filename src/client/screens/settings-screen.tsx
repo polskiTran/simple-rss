@@ -20,6 +20,7 @@ import { SETTINGS_PAGES, type SettingsPage, settingsPath } from '../routing.js'
 import { timezoneFailure, timezoneOptions } from '../timezone.js'
 import {
   Action,
+  ActionCell,
   ActionLink,
   ActionRow,
   CodeField,
@@ -61,6 +62,15 @@ export function SettingsScreen({ page, onPage, onAccessChanged, onReadingChanged
 
   return (
     <div className="x-grid x-settings">
+      <ActionCell
+        name="Settings"
+        colophon={{
+          byline: 'Made with intention by',
+          author: 'Tiep',
+          sourceLabel: 'Source on GitHub',
+          sourceHref: 'https://github.com/polskiTran/simple-rss',
+        }}
+      />
       <h1 className="visually-hidden">Settings</h1>
       <nav className="x-settings-pages" aria-label="Settings">
         <ul className="x-settings-list">

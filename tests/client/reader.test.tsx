@@ -125,9 +125,7 @@ describe('Reader View', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Dawn' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Original webpage', hidden: true }).getAttribute('aria-pressed')).toBe(
-      'true',
-    )
+    expect(screen.queryByRole('group', { name: 'Reading Source', hidden: true })).toBeNull()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(1)
   })
 
@@ -157,7 +155,7 @@ describe('Reader View', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Feed methods' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Feed content', hidden: true }).getAttribute('aria-pressed')).toBe('true')
+    expect(screen.queryByRole('group', { name: 'Reading Source', hidden: true })).toBeNull()
     expect(screen.queryByText(/couldn’t be read/)).toBeNull()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(0)
   })

@@ -8,6 +8,7 @@ import {
   claim,
   expect,
   goTo,
+  openAddFeed,
   openCell,
   openFeeds,
   OPENROUTER_KEY,
@@ -97,8 +98,8 @@ test.describe('journey of feeds-list', () => {
   }) => {
     const capture = captures()
     await claim(page, installation.url)
-    const cell = await openFeeds(page)
-    await cell.getByRole('textbox', { name: 'Add a Feed' }).fill(installation.siteUrl)
+    const field = await openAddFeed(page)
+    await field.fill(installation.siteUrl)
     await expect(page.getByRole('button', { name: 'Subscribe to Field Notes' })).toBeVisible()
     await capture(page, 'preview')
     await page.getByRole('button', { name: 'Subscribe to Field Notes' }).click()
@@ -113,7 +114,7 @@ test.describe('journey of feeds-list', () => {
       mimeType: 'text/x-opml',
       buffer: Buffer.from(`<opml version="2.0"><body>${outlines}</body></opml>`),
     })
-    await expect(importing.getByText('Added 1 Feed, 1 already followed.')).toBeVisible()
+    await expect(page.getByText('Added 1 Feed, 1 already followed.')).toBeVisible()
     await capture(page, 'imported')
 
     await page.reload()
@@ -138,11 +139,13 @@ test.describe('journey of feed', () => {
 
     await pressInFeed(page, 'Edit')
     await page.getByRole('textbox', { name: 'Name' }).fill('Morning Notes')
+    await page
+      .getByRole('group', { name: 'Polling interval' })
+      .getByRole('button', { name: '6 hours', exact: true })
+      .click()
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Morning Notes' })).toBeVisible()
     const cell = await openCell(page, 'Feed')
-    await cell.getByRole('button', { name: '6 hours', exact: true }).click()
-    await expect(cell.getByRole('button', { name: '6 hours', exact: true })).toHaveAttribute('aria-pressed', 'true')
     await cell.getByRole('button', { name: 'Refresh now' }).click()
     await expect(page.getByText('Refreshed. The Feed shows 1 Feed Item.')).toBeVisible()
     await capture(page, 'managed')
@@ -432,6 +435,10 @@ test.describe('journey of action-cell', () => {
     )
     await page.keyboard.press('Escape')
     await goTo(page, 'Settings')
-    await expect(page.getByRole('button', { name: /options$/ })).toHaveCount(0)
+    await page.keyboard.press('.')
+    const settingsCell = page.getByRole('dialog', { name: 'Settings options' })
+    await expect(settingsCell.getByText('Made with intention by')).toBeVisible()
+    await expect(settingsCell.getByRole('link', { name: 'Source on GitHub' })).toBeVisible()
+    await page.keyboard.press('Escape')
   })
 })

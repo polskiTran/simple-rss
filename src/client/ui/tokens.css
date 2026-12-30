@@ -9,6 +9,8 @@
   --x-phone-label: 5.5rem;
   --x-cadence-gap: 3px;
   --x-size: 0.8125rem;
+  --x-size-seg: 0.75rem;
+  --x-size-cap: 0.6875rem;
   --x-line: 1.125rem;
   --x-size-field: 16px;
   --x-line-field: 21px;
@@ -30,6 +32,7 @@
   --duration-press: 140ms;
   --duration-enter: 240ms;
   --duration-exit: 180ms;
+  --duration-spin: 700ms;
   --delay-waiting: 400ms;
   --duration-shimmer: 2400ms;
   --duration-cell-dim: 320ms;

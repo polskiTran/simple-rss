@@ -161,7 +161,7 @@ describe('opening one Feed', () => {
 })
 
 describe('managing one Feed', () => {
-  it('changes the Polling Interval to another preset', async () => {
+  it('changes the Polling Interval to another preset through Edit', async () => {
     const api = feedApi().on('PUT /api/feeds/1/interval', {
       body: { pollingIntervalMinutes: 360, nextPollAt: '2026-08-08T15:00:00.000Z' },
     })
@@ -169,14 +169,33 @@ describe('managing one Feed', () => {
     const user = userEvent.setup()
 
     await screen.findByText('journal.example')
-    const choice = within(await openCell(user, 'Feed')).getByRole('group', { name: 'Polling interval' })
+    await user.click(within(await openCell(user, 'Feed')).getByRole('button', { name: 'Edit' }))
+    const choice = screen.getByRole('group', { name: 'Polling interval' })
     expect(within(choice).getByRole('button', { name: '2 hours' }).getAttribute('aria-pressed')).toBe('true')
     await user.click(within(choice).getByRole('button', { name: '6 hours' }))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     await waitFor(() =>
-      expect(within(choice).getByRole('button', { name: '6 hours' }).getAttribute('aria-pressed')).toBe('true'),
+      expect(api.requestsTo('PUT /api/feeds/1/interval')).toMatchObject([{ body: { pollingIntervalMinutes: 360 } }]),
     )
-    expect(api.requestsTo('PUT /api/feeds/1/interval')).toMatchObject([{ body: { pollingIntervalMinutes: 360 } }])
+    await user.click(within(await openCell(user, 'Feed')).getByRole('button', { name: 'Edit' }))
+    expect(
+      within(screen.getByRole('group', { name: 'Polling interval' }))
+        .getByRole('button', { name: '6 hours' })
+        .getAttribute('aria-pressed'),
+    ).toBe('true')
+  })
+
+  it('copies the Feed URL from the action cell', async () => {
+    feedApi()
+    openFeed()
+    const user = userEvent.setup()
+
+    await screen.findByText('journal.example')
+    await chooseInCell(user, 'Feed', 'Copy feed URL')
+
+    expect(await navigator.clipboard.readText()).toBe(DETAIL.resolvedUrl)
+    expect(screen.getByText('Feed URL copied.')).toBeDefined()
   })
 
   it('refreshes by hand and shows what the attempt observed', async () => {

@@ -80,10 +80,20 @@ export function DigestScreen({ held, storiesActions, ...paged }: DigestScreenPro
   )
 }
 
+const LAYOUT_ICONS = {
+  index: 'layout-index',
+  columns: 'layout-columns',
+  stories: 'layout-stories',
+} as const satisfies Record<DigestLayout, 'layout-index' | 'layout-columns' | 'layout-stories'>
+
 function layoutChoice(layout: DigestLayout) {
   return cellChoice(
     'Layout',
-    DIGEST_LAYOUT.options.map((option) => ({ value: option, label: LAYOUT_LABELS[option] })),
+    DIGEST_LAYOUT.options.map((option) => ({
+      value: option,
+      label: LAYOUT_LABELS[option],
+      icon: LAYOUT_ICONS[option],
+    })),
     layout,
     DIGEST_LAYOUT.choose,
   )
@@ -171,6 +181,7 @@ function PagedDigest({ layout, start, onStart, onOpenItem, onOpenFeed, onShowFee
       time={{
         label: 'Day',
         summary: shownDay && today ? dayTitle(shownDay, today) : '',
+        quickReturn: start.from ? { label: 'Today', onPress: () => onStart({}) } : undefined,
         node:
           days && today ? (
             <DayCalendar
@@ -189,8 +200,8 @@ function PagedDigest({ layout, start, onStart, onOpenItem, onOpenFeed, onShowFee
         cellChoice(
           'Firehose',
           [
-            { value: 'fold', label: 'Fold' },
-            { value: 'lane', label: 'Lane' },
+            { value: 'fold', label: 'Fold', icon: 'firehose-fold' },
+            { value: 'lane', label: 'Lane', icon: 'firehose-lane' },
           ],
           treatment,
           FIREHOSE_TREATMENT.choose,

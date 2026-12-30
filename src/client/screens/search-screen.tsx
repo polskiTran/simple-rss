@@ -30,6 +30,13 @@ import {
 import { useResource, valueInView } from '../use-resource.js'
 import type { ReaderGlimpse } from './reader-screen.js'
 
+const SCOPE_ICONS = {
+  everywhere: 'scope-everywhere',
+  saved: 'scope-library',
+  subscriptions: 'scope-feeds',
+  feed: 'scope-feed',
+} as const satisfies Record<SearchScope['kind'], 'scope-everywhere' | 'scope-library' | 'scope-feeds' | 'scope-feed'>
+
 const SCOPE_LABELS = {
   everywhere: 'Everywhere',
   saved: 'Library',
@@ -89,8 +96,16 @@ export function SearchScreen({
           cellChoice(
             'Search in',
             [
-              { value: 'scoped', label: answer?.scope === 'feed' ? answer.feed.title : SCOPE_LABELS[scoped.kind] },
-              { value: 'everywhere', label: SCOPE_LABELS.everywhere },
+              {
+                value: 'scoped',
+                label: answer?.scope === 'feed' ? answer.feed.title : SCOPE_LABELS[scoped.kind],
+                icon: SCOPE_ICONS[scoped.kind],
+              },
+              {
+                value: 'everywhere',
+                label: SCOPE_LABELS.everywhere,
+                icon: 'scope-everywhere',
+              },
             ],
             scope.kind === 'everywhere' ? 'everywhere' : 'scoped',
             (chosen) => onScope(chosen === 'everywhere' ? { kind: 'everywhere' } : scoped),
@@ -103,8 +118,8 @@ export function SearchScreen({
           cellChoice(
             'Order',
             [
-              { value: 'best', label: 'Best match' },
-              { value: 'newest', label: 'Newest' },
+              { value: 'best', label: 'Best match', shortLabel: 'Best', icon: 'order-best' },
+              { value: 'newest', label: 'Newest', icon: 'order-newest' },
             ],
             sort,
             onSort,
