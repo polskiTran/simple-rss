@@ -26,9 +26,10 @@ channel.postMessage({ kind: 'ready' })
 
 port.on('message', (value) => {
   const request = readerWorkerRequestSchema.parse(value)
-  port.postMessage({ id: request.id, kind: 'started' } satisfies ReaderWorkerReply)
   const directive = pending
   pending = undefined
+  if (directive?.kind === 'hold-before-start') hold(directive.state)
+  port.postMessage({ id: request.id, kind: 'started' } satisfies ReaderWorkerReply)
   if (directive?.kind === 'crash') throw new Error('Reader worker fixture crash requested')
   if (directive?.kind === 'hold') hold(directive.state)
   void run(request)

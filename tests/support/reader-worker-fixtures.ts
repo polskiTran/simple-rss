@@ -21,10 +21,18 @@ export class ReaderWorkerFixtures {
     }
   }
 
-  async holdNext(): Promise<{ entered: Promise<void>; release: () => void }> {
+  holdNext(): Promise<{ entered: Promise<void>; release: () => void }> {
+    return this.#holdNext('hold')
+  }
+
+  holdNextBeforeItStarts(): Promise<{ entered: Promise<void>; release: () => void }> {
+    return this.#holdNext('hold-before-start')
+  }
+
+  async #holdNext(kind: 'hold' | 'hold-before-start'): Promise<{ entered: Promise<void>; release: () => void }> {
     const held = new Int32Array(new SharedArrayBuffer(Int32Array.BYTES_PER_ELEMENT))
     const entered = waitForValue(held, 1)
-    await this.#arm({ kind: 'hold', state: held.buffer })
+    await this.#arm({ kind, state: held.buffer })
     return {
       entered,
       release: () => {
@@ -48,7 +56,7 @@ export class ReaderWorkerFixtures {
 }
 
 export const readerWorkerFixtureDirectiveSchema = z.discriminatedUnion('kind', [
-  z.object({ kind: z.literal('hold'), state: z.instanceof(SharedArrayBuffer) }),
+  z.object({ kind: z.enum(['hold', 'hold-before-start']), state: z.instanceof(SharedArrayBuffer) }),
   z.object({ kind: z.literal('crash') }),
 ])
 

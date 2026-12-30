@@ -217,6 +217,28 @@ describe('the key during a pass', () => {
 
     expect(keys).toEqual([...Array<string>(GISTS_AT_ONCE).fill(STORIES_KEY), OTHER_KEY, OTHER_KEY])
   })
+
+  it('uses the replacement key for the standard retry when the key changes during flex', async () => {
+    const { service, openRouter, saveKey, subscribe } = await startStories()
+    const held = Promise.withResolvers<void>()
+    const keys: string[] = []
+    openRouter.issue(OTHER_KEY).answers(({ service_tier: tier }, key) => {
+      keys.push(key)
+      return tier === 'flex'
+        ? { ...openRouterError(503, 'No capacity'), heldUntil: held.promise }
+        : gistAnswer('Argues.')
+    })
+    await subscribe('journal', items(1))
+
+    const pass = service.wakeStories()
+    await expect.poll(() => keys.length).toBe(1)
+    await saveKey(OTHER_KEY)
+    held.resolve()
+    await pass
+
+    expect(keys).toEqual([STORIES_KEY, OTHER_KEY])
+    expect(storedGists(service)).toMatchObject([{ outcome: 'written' }])
+  })
 })
 
 describe('an account failure', () => {

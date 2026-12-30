@@ -138,6 +138,21 @@ describe('extractArticle', () => {
     expect(markdown).not.toContain('katex.min.js')
   })
 
+  it('finds the article by the text its JSON-LD declares', async () => {
+    const body = 'The body that the publisher declares. '.repeat(30)
+    const declared = JSON.stringify({ '@context': 'https://schema.org', '@type': 'Article', articleBody: body })
+    const { article } = await extractArticle({
+      bytes: new TextEncoder().encode(
+        `<!doctype html><html><head><title>T</title><script type="application/ld+json">${declared}</script></head><body><div><span>A teaser beside it.</span></div><div>${body}</div></body></html>`,
+      ),
+      url: URL,
+      signImageUrl,
+    })
+
+    expect(article?.markdown).toContain('The body that the publisher declares.')
+    expect(article?.markdown).not.toContain('A teaser beside it.')
+  })
+
   it('answers no article when a page has nothing to extract, still carrying its timings', async () => {
     const outcome = await extractArticle({
       bytes: new TextEncoder().encode('<!doctype html><html><head></head><body></body></html>'),

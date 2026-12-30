@@ -120,6 +120,23 @@ describe('Subscriptions', () => {
     }
   })
 
+  it.each(['<!DOCTYPE rss>', '<!ENTITY publisher "Journal">'])(
+    'refuses a Feed declaring %s as unsupported',
+    async (declaration) => {
+      const service = await startTestService()
+      service.upstream.stub(ENTERED_URL, {
+        headers: { 'content-type': 'application/rss+xml' },
+        body: RSS.replace('<rss ', `${declaration}\n<rss `),
+      })
+      const user = await claimedDevice(service)
+
+      const response = await user.post('/api/subscriptions', { url: ENTERED_URL })
+
+      expect(response.status).toBe(422)
+      expect(await response.json()).toMatchObject({ error: { code: 'unsupported_feed' } })
+    },
+  )
+
   it('preserves the exact entered URL and answers its canonical form as a duplicate without retrieving it', async () => {
     const service = await startTestService()
     service.upstream.stub(ENTERED_URL, { headers: { 'content-type': 'application/rss+xml' }, body: RSS })

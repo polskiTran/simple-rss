@@ -23,8 +23,6 @@ const IRRELEVANT_DOM_SELECTOR = [
   'embed',
 ].join(', ')
 
-type ArticleDocument = ReturnType<typeof parseHTML>['document']
-
 export interface ExtractedArticle {
   readonly markdown: string
   readonly readingTimeMinutes: number
@@ -52,7 +50,7 @@ export async function extractArticle(input: ExtractArticleInput): Promise<Extrac
   const timings: { -readonly [Phase in keyof ExtractionTimings]: ExtractionTimings[Phase] } = {}
   try {
     const domStartedAt = performance.now()
-    const document = articleDocument(decodePage(input.bytes, input.charset), input.url)
+    const { document } = parseHTML(decodePage(input.bytes, input.charset))
     for (const element of document.querySelectorAll(IRRELEVANT_DOM_SELECTOR)) element.remove()
     const fastProfile =
       input.bytes.byteLength > FULL_CLEANUP_MAX_BYTES ||
@@ -85,20 +83,4 @@ export async function extractArticle(input: ExtractArticleInput): Promise<Extrac
   } catch {
     return { article: undefined, timings }
   }
-}
-
-function articleDocument(html: string, url: string): ArticleDocument {
-  const { document } = parseHTML(html)
-  Object.defineProperty(document, 'styleSheets', {
-    configurable: true,
-    value: document.styleSheets ?? [],
-  })
-  if (document.defaultView && !document.defaultView.getComputedStyle) {
-    Object.defineProperty(document.defaultView, 'getComputedStyle', {
-      configurable: true,
-      value: () => ({ display: '' }),
-    })
-  }
-  Object.defineProperty(document, 'URL', { configurable: true, value: url })
-  return document
 }

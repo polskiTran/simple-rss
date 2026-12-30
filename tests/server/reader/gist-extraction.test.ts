@@ -77,6 +77,19 @@ describe('extraction for a Gist', () => {
     expect(storedGists(service)).toHaveLength(3)
   })
 
+  it('is not charged for the time before the worker starts on it', async () => {
+    const { service, readerWorker } = await start()
+    const held = await readerWorker.holdNextBeforeItStarts()
+    const pass = service.wakeStories()
+    await held.entered
+
+    await new Promise((resolve) => setTimeout(resolve, GIST_EXTRACTION_LIMIT_MS + 300))
+    held.release()
+    await pass
+
+    expect(service.logs.map(({ message }) => message)).not.toContain('reader.gist_extraction_overran')
+  })
+
   it('has a limit that the Reader does not share', async () => {
     const { readerWorker, read } = await start()
     const held = await readerWorker.holdNext()
