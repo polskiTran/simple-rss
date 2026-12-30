@@ -223,6 +223,27 @@ describe('validateDestination', () => {
     })
   })
 
+  it.each([
+    ['https://reader.example.com', 'http://reader.example.com/api/meta'],
+    ['http://reader.example.com', 'https://reader.example.com/api/meta'],
+  ])('refuses the installation at %s under the other web scheme', async (origin, candidate) => {
+    await expect(
+      validateDestination(candidate, {
+        resolve: resolver({ 'reader.example.com': ['93.184.216.34'] }),
+        canonicalOrigin: new URL(origin),
+      }),
+    ).resolves.toMatchObject({ ok: false, code: 'blocked_destination', reason: 'destination is this installation' })
+  })
+
+  it('lets the default web ports through when the installation answers on another port', async () => {
+    await expect(
+      validateDestination('http://reader.example.com/feed.xml', {
+        resolve: resolver({ 'reader.example.com': ['93.184.216.34'] }),
+        canonicalOrigin: new URL('https://reader.example.com:8443'),
+      }),
+    ).resolves.toMatchObject({ ok: true })
+  })
+
   it('refuses a trailing-dot spelling of the installation hostname', async () => {
     await expect(
       validateDestination('https://reader.example.com./api/meta', {

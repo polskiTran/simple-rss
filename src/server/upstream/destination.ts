@@ -118,8 +118,14 @@ function isBlockedName(hostname: string): boolean {
 function isSelf(url: URL, canonicalOrigin: URL): boolean {
   return (
     normaliseHostname(url.hostname) === normaliseHostname(canonicalOrigin.hostname) &&
-    effectivePort(url) === effectivePort(canonicalOrigin)
+    isSameService(effectivePort(url), effectivePort(canonicalOrigin))
   )
+}
+
+const DEFAULT_WEB_PORTS: ReadonlySet<string> = new Set(['80', '443'])
+
+function isSameService(port: string, canonicalPort: string): boolean {
+  return port === canonicalPort || (DEFAULT_WEB_PORTS.has(port) && DEFAULT_WEB_PORTS.has(canonicalPort))
 }
 
 function effectivePort(url: URL): string {
