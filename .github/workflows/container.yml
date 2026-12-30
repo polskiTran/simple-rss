@@ -11,6 +11,7 @@ on:
     paths: &image-inputs
       - Dockerfile
       - .dockerignore
+      - .node-version
       - package.json
       - pnpm-lock.yaml
       - pnpm-workspace.yaml
@@ -34,7 +35,7 @@ jobs:
       - uses: pnpm/action-setup@v6
       - uses: actions/setup-node@v7
         with:
-          node-version: 22
+          node-version-file: .node-version
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm test:smoke

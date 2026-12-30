@@ -258,7 +258,7 @@ describe('createNetworkHttpClient', () => {
         closed = true
       })
       socket.on('data', (chunk) => {
-        receivedBytes += chunk.byteLength
+        receivedBytes += Buffer.byteLength(chunk)
         if (stalled) return
         stalled = socket
         socket.pause()

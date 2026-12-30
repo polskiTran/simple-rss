@@ -279,7 +279,9 @@ export class ReaderExtractor {
         const reply = readerWorkerReplySchema.safeParse(value)
         this.#onMessage(worker, reply.success ? reply.data : undefined)
       })
-      worker.on('error', (error) => this.#replaceFailedWorker(worker, error))
+      worker.on('error', (error) =>
+        this.#replaceFailedWorker(worker, error instanceof Error ? error : new Error(String(error))),
+      )
       worker.on('exit', (code) => {
         const slot = this.#slot
         if (slot.kind !== 'absent' && slot.worker === worker) {

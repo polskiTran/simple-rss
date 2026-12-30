@@ -1,6 +1,6 @@
 # Simple RSS
 
-Use pnpm with Node 22+. Start API changes in `src/shared/api.ts`. Use [the glossary](CONTEXT.md) for domain names. The [architecture overview](docs/ARCHITECTURE.md) links to service boundaries and data flows.
+Use pnpm with Node 26+. Start API changes in `src/shared/api.ts`. Use [the glossary](CONTEXT.md) for domain names. The [architecture overview](docs/ARCHITECTURE.md) links to service boundaries and data flows.
 
 Before changing an area, read its page. Each holds the choices, limits and traps its code cannot show.
 

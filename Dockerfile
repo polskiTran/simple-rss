@@ -3,7 +3,7 @@
 #
 # syntax=docker/dockerfile:1
 
-ARG NODE_VERSION=22.22.1
+ARG NODE_VERSION=26.15.1
 
 # ---------------------------------------------------------------------------
 # Dependencies. Separated so a source-only change reuses the install layer.
@@ -17,9 +17,9 @@ RUN apt-get update \
     && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-RUN corepack enable
-
 COPY package.json pnpm-lock.yaml pnpm-workspace.yaml ./
+# Node 26 no longer bundles Corepack; install the exact packageManager pinned in package.json.
+RUN npm install -g "$(node -p "require('./package.json').packageManager")"
 # pnpm patches are part of the install input: the lockfile pins their hashes.
 COPY patches ./patches
 RUN pnpm install --frozen-lockfile
