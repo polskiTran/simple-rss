@@ -1,9 +1,7 @@
-# Take the client's interactive behavior from Base UI
+# Use Base UI for interaction and native controls where they fit
 
-The client takes focus handling, keyboard behaviour and ARIA from Base UI (`Button`, `Toggle`, `Toggle Group`, `Dialog`) and draws every pixel itself, with `x-` classes keyed on the library's `data-*` attributes. Only `src/client/ui/` imports it. The rejected alternative is hand-written elements with hand-written ARIA, which costs nothing until a surface needs a focus trap, an Escape key and focus returned to its trigger, and is then wrong in ways only a screen reader finds.
+When screens styled their own controls, the same action looked different from screen to screen. The shared primitives in `src/client/ui/index.ts` give the ledger a consistent appearance. Base UI supplies keyboard and focus behaviour without imposing a style. A hand-built dialog would have to trap focus, handle Escape and return focus to the trigger.
 
-Some controls stay native on purpose. The Timezone control is a `<select>` (`ui/field.tsx` `SelectField`), because a phone's own picker beats any listbox over four hundred zones. The OPML Import control is a native file input, and the Cadence squares are plain buttons, because wrapping 182 of them buys nothing.
+Native controls give phones their own pickers for timezones and OPML files. A phone's picker handles over four hundred timezones better than a custom listbox. The Cadence squares are plain buttons because wrapping 182 of them adds nothing. Base UI's `Form` was considered and left out. It validates one field at a time, while checking a password confirmation involves two and some failures concern the whole form.
 
-There are no toasts or tooltips. A deferred answer, such as an OPML Import's outcome, goes in the screen's `aria-live` line. The action cell is the one overlay.
-
-`Form` was considered and left out. The password forms apply one rule across two fields and answer with whole-form notes, and neither fits a per-field `validate` callback or an `errors` map keyed by field.
+There are no toast or tooltip components. A late result, such as an OPML Import's outcome, goes in the screen's live line.

@@ -47,7 +47,9 @@ export default defineConfig({
   },
   server: {
     port: 5173,
+    // CONSTRAINT: Vite rewrites Host for a string target, and the same-origin check then refuses every write.
     proxy: {
+      // CONSTRAINT: a plain '/api' prefix also matches the client's own /api.ts module.
       '^/api/': { target: 'http://127.0.0.1:8080', changeOrigin: false },
       '^/health(/|$)': { target: 'http://127.0.0.1:8080', changeOrigin: false },
     },

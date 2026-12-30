@@ -17,6 +17,7 @@ const outOfScope = [
 
 const exemptions = [
   { kind: 'safety', pattern: /^\s*SAFETY\s*:/u },
+  { kind: 'constraint', pattern: /^\s*CONSTRAINT\s*:/u },
   { kind: 'suppression', pattern: /^\s*biome-ignore\b/u },
   { kind: 'directive', pattern: /^\s*(@ts-expect-error|\/\s*<reference\b)/u },
 ] as const
@@ -165,7 +166,8 @@ function check(): number {
   if (grown.length > 0) {
     console.error(
       '\nComments are banned. Say it in a name, a type, or a test; put a decision in docs/adr/.\n' +
-        'Exempt: `// SAFETY:` before an `as`, `biome-ignore <reason>`, `@ts-expect-error`.',
+        'Exempt: `// SAFETY:` before an `as`, `// CONSTRAINT:` for an outside fact no test can hold,\n' +
+        '`biome-ignore <reason>`, `@ts-expect-error`.',
     )
   }
   if (shrunk.length > 0) console.error('\nLock in the deletions: pnpm comments:lock')

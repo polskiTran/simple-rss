@@ -356,6 +356,7 @@ describe('Reader View', () => {
 
     healed = true
     await user.click(retry)
+    // CONSTRAINT: the first article loads the Markdown renderer, which can take over a second in a busy suite.
     expect(await screen.findByRole('heading', { name: 'Dawn' }, { timeout: 5_000 })).toBeDefined()
   })
 

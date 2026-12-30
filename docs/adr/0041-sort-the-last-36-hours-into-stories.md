@@ -1,48 +1,44 @@
-# Sort the last 36 hours into Stories with one full, server-checked answer, asked for when enough has arrived
+# Group recent Feed Items without ranking or hiding them
 
-Stories shows the entries of the last 36 hours, grouped by a model into Topics and Stories, with a Gist under each title. It is an overview for choosing what to read. The window is measured from each request, so it has no days, no calendar and no pages.
+Stories helps the User choose what to read. A model can suggest groups, but a relevance score or a publisher count should never decide what the User gets to see. The User could not check such a score. The [server](../../src/server/stories/arrangement.ts) reconciles placements. Unplaced entries remain visible. In 14 trial sorts the model placed every entry exactly once, so that check guards against a failure we have not seen. A page that silently lost a Feed Item could not be trusted.
 
-## Nothing is ranked or hidden
+A title alone gives the model too little evidence for a Gist. It restates the title or guesses. An entry without a Gist is still accurate.
 
-Every entry in the window is on the page exactly once, and every order follows a fixed rule. Entries not yet sorted come first, newest first. Topics keep the order they were created in, Stories are newest first by their newest entry, and the entries of a Story are oldest first. A Story that several publishers cover gets one sentence saying how its Feed Items relate, and is not moved up for it. Ranking by importance or by number of publishers was rejected: a score the User cannot check would decide what they see.
+The trials below ran in December 2026.
 
-## An open page holds still
+## Sort the whole window every time
 
-A page of Stories shows one answer until the User leaves for good. A sort that lands meanwhile does not move it, and coming back from an article or a Feed finds the same arrangement in the same place (ADR 0028). Swapping in the new arrangement on return was rejected, because the User would lose the row they had just left. What this accepts: a page left open for hours is hours old, and its legend, or its note on a phone, says when it was sorted.
+Asking only for changes cost $0.041 against $0.050 for 133 entries and kept Topics just as steady. It was steady because it never moved anything. Told to correct four planted mistakes, it fixed none. A full sort fixed all four in the one run that tested it.
 
-## Every sort is a full one
+The model sees the current Topics. Without them, about 24 of 133 entries changed Topic between sorts. With them, none of 78 old entries moved when 55 more arrived. It does not see the current Stories, because two sorts without them still formed the same five Stories with several entries.
 
-A sort sends every entry in the window, with the Topic each one is in now, and the answer replaces the whole arrangement (`stories/sorting.ts` `Sorting`). The alternative was to return only what changes. It cost about a fifth less, $0.041 against $0.050 for 133 entries, and was as steady, but it was steady because it never moved anything: given four planted mistakes and told to correct them, it fixed none. A full sort that is shown the current Topics fixed all four in the one run that tested it, and in another none of 78 old entries changed Topic when 55 more arrived.
+A failed sort leaves the previous arrangement available.
 
-The model is shown the current Topics but not the current Stories. Without the Topics, about 24 of 133 entries changed Topic between two sorts. Two sorts that never saw the current Stories still formed the same five that hold several entries.
+## When to pay for a sort
 
-## The server checks the answer
+Opening Stories is too late to sort for that visit. The reader starts before the answer arrives, and replacing the page would lose their place (ADR 0028). Showing the new arrangement on return from an article was rejected for the same reason. We accept that an open page can grow stale.
 
-Completeness is the server's rule and not the model's. `stories/arrangement.ts` `arrangementOf` takes any readable answer and places each entry at most once: an ID that was not sent is ignored, a repeated one keeps its first place, and whatever is left over stays in Not yet sorted. A Topic returned with its current ID keeps its stored name, and two Topics of one name become one. In 14 trial sorts the model placed every entry exactly once, so these checks have not yet been needed, but a page that silently loses a Feed Item could not be trusted.
+We replayed two weeks of publication times with one, three or six visits a day.
 
-The new arrangement replaces the old one in one transaction. An answer that is cut off, cannot be read, or places nothing leaves the old one as it was.
+| Sort | Unsorted at opening | Cost a month |
+| --- | --- | --- |
+| After 15 arrivals or a six-hour wait, at most hourly (chosen) | 6–7 | About $10 |
+| Every four hours | 5–19 | About $10 |
+| Every four hours and on opening | 9–18 | $10–13 |
 
-## A count and a wait decide when
+[Scheduling](../../src/server/stories/sorting.ts) excludes entries omitted in the last answer from the arrival count to avoid paying repeatedly for the same omissions. An unusable answer was also paid for, so it earns the longer wait. [Recording the attempt before dispatch](../../src/server/stories/sorting-state.ts) keeps a restart from skipping the wait.
 
-A sort runs when 15 entries have arrived since the last one, or when one has waited 6 hours, and never within an hour of the last attempt. The first sort runs at once. Replayed over two weeks of real publication times with one, three or six visits a day, this left 6 to 7 entries unsorted when the page was opened, for about $10 a month. A timer every 4 hours cost the same and left 5 to 19. Sorting on opening as well as every 4 hours cost $10 to $13 and left 9 to 18, because the page is read before the answer arrives. So opening the page never starts a sort.
+## How to handle failures
 
-An entry the model left out waits 6 hours from that sort and does not count toward the 15. Otherwise a model that keeps leaving entries out would be paid for every hour. An answer that arrived and could not be used was also paid for, so the next attempt waits 6 hours and not one. An attempt is recorded before it is sent, so a crash or a restart cannot repeat it within the hour. Saving a key or a model forgets a failed attempt, because the User has changed what failed.
+The flex tier costs half as much. In five trial passes it left 41% of 1,141 Gist requests unanswered, nearly all refused for lack of capacity. A failed sort delays the whole window, so it goes straight to the standard tier. A Gist tries flex first and then the standard tier at once. Waiting an hour to try flex again was rejected because the sort in between would run without that Gist.
 
-When Stories has not been opened for 7 days, neither Gists nor sorting run.
+Flex gets 30 seconds. Of 303 timed answers, 4 took longer. With the full 120-second deadline, 15 of the 1,141 requests hung to the end, and one that hangs last holds up the sort. [The retry tests](../../tests/server/stories/gists.test.ts) distinguish no answer from an unusable answer, an account failure and work withdrawn by the installation.
 
-Sorting runs at OpenRouter's standard tier. The flex tier costs half as much, but it left 41% of 1,141 Gist requests unanswered in five trial passes, nearly all refused for lack of capacity, and a failed sort costs an hour. A Gist asks flex first and the standard tier at once when flex does not answer. Waiting an hour to try flex again was rejected, because the sort in between would run without that Gist. Flex is given 30 seconds. Left to the 120 seconds a model request may take, 15 of the 1,141 hung to the end, and one hanging last holds up the sort. Of 303 flex answers that were timed, 4 took longer than 30 seconds.
+The User chooses the model. A configurable endpoint could receive the key, require exceptions for private destinations (ADR 0005) and change the meaning of structured answers and errors. See [what goes to OpenRouter](../ARCHITECTURE.md#what-is-sent-to-openrouter).
 
-## OpenRouter, at a fixed address
+## Known limits
 
-Models are reached through OpenRouter only. A configurable address, for a local model or another service, was rejected: the key would go wherever the setting pointed, the installation would need an exception to its rule against private destinations (ADR 0005), and structured answers, reasoning efforts and error codes would differ at each address. The User still chooses the model.
-
-## Gists only from material
-
-A Gist is written only when there is more than the title to write it from. A model given a title alone restates or guesses. An entry without a Gist is a title alone, which is true.
-
-## What this accepts
-
-- A Story can lose or regain a Feed Item from one sort to the next. In the trial, one of eight Feed Items about one event dropped out of its Story and stayed in its Topic.
-- One answer holds about 500 entries. A larger window would be cut off, which shows as an unusable answer, and the old arrangement stays.
-- Grouping was proven on one large event. `stories:try` is how a prompt or a model is judged on real Feeds without changing the database.
-- A hostile Feed Item can mislead the model about itself. In the trial, one that told the model to rename Topics and drop entries changed nothing. What a model writes is shown as plain text (ADR 0024).
+- A Story can lose a Feed Item between sorts. In the trial one of eight about the same event dropped out of its Story and stayed in its Topic.
+- One answer holds about 500 entries. A larger window would be cut off, count as unusable and leave the old arrangement in place.
+- Grouping was tested on one large event. Use `stories:try` to judge a prompt or model on real Feeds.
+- A hostile Feed Item can mislead the model about itself. In the trial, one that told the model to rename Topics and drop entries changed nothing.

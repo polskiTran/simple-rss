@@ -8,6 +8,7 @@ export default defineConfig({
   use: {
     ...devices['Desktop Chrome'],
     trace: 'retain-on-failure',
+    // CONSTRAINT: claiming an installation takes its timezone from the browser, and CI already runs in UTC.
     timezoneId: 'UTC',
   },
 })

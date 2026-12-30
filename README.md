@@ -6,50 +6,27 @@ Simple RSS is an opinionated RSS reader for intentional reading. It is designed 
 
 ## Motivation
 
-*The need for content curation*: RSS is a great way to follow blogs and news. It allows you to escape from the algorithm of social media. As much as I love discovering new visual and wholesome content, I think there's value to slowing down and curating your source of information. 
+I like discovering new writing on social media, but I want to choose which publications I follow and read them at my own pace. Unread counts make a week away feel like a debt. Simple RSS has no read or unread state.
 
-*The need for a calm reader*: Many readers eventually adopt an inbox-like system of read/unread status, which turns feed posts into "rss debts" that keep accumulating into a grave yeard of unread post.
+## Reading
 
-## Philosophy
-
-- **no read/unread state**: I dont want to see un read badge as it gets out of hand pretty quick
-- **Digest**: Feed Items are grouped by date and ordered chronologically without ranking.
-- **Stories**: Optional. The same Digest, but the last 36 hours are grouped by what they are about. Nothing is ranked or hidden.
-- **Saved**: Home to your saved feed items.
-- **Reader**: Read your feed item right here (powered by [defuddle](https://github.com/kepano/defuddle))
-- **One user, one installation.**
+- Browse the **Digest** by day, in chronological order.
+- Save Feed Items to your **Library**.
+- Open a Feed Item in **Reader View**, powered by [Defuddle](https://github.com/kepano/defuddle).
 
 ## Stories
 
-Stories is a Layout of the Digest. A model you choose sorts the last 36 hours into Topics, puts posts about the same thing next to each other, and writes one line under a title saying what the post is about. Everything a model wrote is in italic. Titles are always the publisher's own.
+Stories is an optional Digest layout. A model groups the last 36 hours of Feed Items by Topic and Story without ranking or hiding them. Publisher titles stay upright. Italics distinguish model-written text, including a one-sentence Gist when available.
 
-It is off until you add an [OpenRouter](https://openrouter.ai) key and a model in Settings. The rest of the reader works the same without it.
+Stories stays off until you add an [OpenRouter](https://openrouter.ai) key and a model in Settings. The rest of the reader works the same without it.
 
-Once it is on, the title, opening text and Feed of each new Feed Item are sent to OpenRouter and to the company that runs the model. When a Feed sends only a line or two, the opening text comes from the original page. What you save is not sent.
+OpenRouter and your chosen provider receive titles and opening text, which can come from the Original webpage. This can include Feed Items already in your Digest when you enable Stories. Sorting uses all entries in the window. Your Library membership stays private. See [what goes to OpenRouter](docs/ARCHITECTURE.md#what-is-sent-to-openrouter).
 
-You pay OpenRouter for it. With `gemini-helium`, sorting 133 Feed Items cost about $0.05. At some 90 Feed Items a day, that works out to roughly $13 a month in all. It pauses when you haven't opened Stories for 7 days.
+OpenRouter charges for these requests. Cost depends on your model, your Feeds and how often new entries arrive. Set a credit limit on the key.
 
 ## Architecture
 
-Simple RSS is a server-authoritative application packaged as one portable Docker image:
-
-```text
-Browser
-   │
-   ▼
-Simple RSS service
-├── React/Vite client
-├── Hono/Node API
-├── Feed scheduler
-├── Defuddle Reader extraction
-└── SQLite ──► persistent /app/data volume
-```
-
-Railway is the initially supported managed deployment. One always-running service hosts the client, API, scheduler, and Reader extraction; one persistent volume stores SQLite. The same image remains suitable for other Docker hosts.
-
-The stack is TypeScript, React, Base UI, Vite, Hono, Tailwind CSS, Zod, Drizzle, `better-sqlite3`, SQLite FTS5, and Defuddle. The repository will remain one pnpm package until a real second deployable requires another boundary.
-
-See [the architecture document](docs/ARCHITECTURE.md) for the complete design.
+One Docker image runs the web app, API and background work with SQLite on a persistent volume. Railway is the documented host. The same image runs on other Docker hosts. See [how the service fits together](docs/ARCHITECTURE.md).
 
 ## Running it
 
@@ -63,7 +40,7 @@ pnpm test:browser # real Chromium against the built client
 pnpm test:smoke   # builds the image and exercises the container (needs Docker)
 ```
 
-Some sandboxes resolve every hostname to `198.18.0.1`. Set `ALLOW_RESERVED_FETCH_DESTINATIONS=true` so feed fetches may use the `198.18.0.0/15` benchmarking range. No other private or reserved range is allowed. When `NODE_ENV` is `production`, the server ignores the variable and logs a warning at startup.
+For development environments with reserved DNS addresses, see [configuration](docs/DEPLOYMENT.md#configuration).
 
 [Deployment, configuration, and operational commands](docs/DEPLOYMENT.md).
 
@@ -71,4 +48,5 @@ Some sandboxes resolve every hostname to `198.18.0.1`. Set `ALLOW_RESERVED_FETCH
 
 - [Domain language](CONTEXT.md)
 - [Architecture decisions](docs/adr/)
+- [Interface design](DESIGN.md)
 

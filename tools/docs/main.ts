@@ -2,13 +2,15 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, normalize } from 'node:path'
 
-const namedButNeverTracked = new Set(['railway.json', 'metrics.json', 'CONTEXT-MAP.md'])
+const namedButNeverTracked = new Set(['railway.json', 'metrics.json'])
 const vendored = /^tools\/oxlint\/anti-slop\//u
 
 const pathSpan = /^[\w.@][\w.@-]*(?:\/[\w.@-]+)*\.(?:ts|tsx|mts|js|mjs|css|md|json|jsonc|html|yml|yaml|sql)$/u
 const identifier = /^[A-Za-z_$][\w$]*$/u
 const codeSpan = /`([^`\n]+)`/gu
+const designReference = /^@([^#\s]+\.[\w-]+)(?:#[^\s]+)?$/u
 const adrCitation = /\bADR[ -](\d{4})\b/gu
+const adrHistory = /^(?:\*\*Amended\b|> (?:Superseded by|Narrowed to)\b)/iu
 const relativeLink = /\]\((?!https?:|mailto:|#)([^)\s#]+)(?:#[^)\s]*)?\)/gu
 
 type Finding = { file: string; line: number; problem: string }
@@ -38,9 +40,23 @@ function proseLines(source: string): { text: string; line: number }[] {
 function check(file: string): Finding[] {
   const findings: Finding[] = []
   for (const { text, line } of proseLines(readFileSync(file, 'utf8'))) {
+    if (file.startsWith('docs/adr/') && adrHistory.test(text)) {
+      findings.push({
+        file,
+        line,
+        problem: 'Rewrite the current decision or remove a reversed one. Git keeps the history.',
+      })
+    }
     const spans = [...text.matchAll(codeSpan)]
     spans.forEach((match, index) => {
       const span = match[1] ?? ''
+      const target = file === 'DESIGN.md' && designReference.exec(span)?.[1]
+      if (target) {
+        if (!trackedSet.has(normalize(target))) {
+          findings.push({ file, line, problem: `\`${span}\` names no file relative to DESIGN.md` })
+        }
+        return
+      }
       if (!pathSpan.test(span) || namedButNeverTracked.has(span)) return
       const candidates = resolveSpan(span)
       if (candidates.length === 0) {
@@ -72,6 +88,6 @@ function check(file: string): Finding[] {
 const findings = tracked.filter((path) => path.endsWith('.md') && !vendored.test(path)).flatMap(check)
 for (const { file, line, problem } of findings) console.error(`${file}:${line}  ${problem}`)
 if (findings.length > 0) {
-  console.error(`\n${findings.length} reference(s) in the docs point at nothing. Fix the reference or the doc.`)
+  console.error(`\nFound ${findings.length} documentation issue(s).`)
   process.exit(1)
 }

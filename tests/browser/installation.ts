@@ -58,6 +58,7 @@ export const test = base.extend<{ installation: Installation; foreign: ForeignSi
 
     try {
       await use({
+        // CONSTRAINT: browsers treat localhost and 127.0.0.1 as different origins, so this needs no second host.
         url: `http://localhost:${port}`,
         serve: (html) => {
           body = html
