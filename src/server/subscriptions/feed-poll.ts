@@ -115,7 +115,7 @@ export class FeedPoll {
       conditional: { etag: feed.etag, lastModified: feed.lastModified },
     })
     if (retrieved.ok && retrieved.notModified) return { kind: 'not-modified', retrieved }
-    return readFeed(retrieved, [feed.enteredUrl, feed.resolvedUrl])
+    return readFeed(retrieved, [feed.enteredUrl, feed.resolvedUrl, ...aliasesOf(this.#db, feed.feedId)])
   }
 
   #record(tx: DatabaseTransaction, feed: PollableFeed, answer: Answer, now: Date): IngestFeedOutcome {
@@ -249,6 +249,15 @@ function pollableFeed(db: DrizzleDatabase | DatabaseTransaction, feedId: number)
     .where(eq(feeds.id, feedId))
     .limit(1)
     .all()[0]
+}
+
+function aliasesOf(db: DrizzleDatabase, feedId: number): string[] {
+  return db
+    .select({ url: feedUrlAliases.url })
+    .from(feedUrlAliases)
+    .where(eq(feedUrlAliases.feedId, feedId))
+    .all()
+    .map((alias) => alias.url)
 }
 
 function aliasOwner(tx: DatabaseTransaction, url: string): number | undefined {

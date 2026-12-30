@@ -215,7 +215,7 @@ describe('Subscriptions', () => {
     })
   })
 
-  it('reads no Feed Home Page from a polled Feed that names its entered or last stored address', async () => {
+  it('reads no Feed Home Page from a polled Feed that names any address it has had', async () => {
     const service = await startTestService()
     const movedUrl = 'https://moved.example/journal.xml'
     const naming = (homePage: string) => ({
@@ -239,6 +239,7 @@ describe('Subscriptions', () => {
     expect(await pollThenRead()).toMatchObject({ resolvedUrl: RESOLVED_URL, homePageUrl: null })
 
     service.upstream.stub(RESOLVED_URL, movedTo(movedUrl))
+    expect(await pollThenRead()).toMatchObject({ resolvedUrl: movedUrl, homePageUrl: null })
     expect(await pollThenRead()).toMatchObject({ resolvedUrl: movedUrl, homePageUrl: null })
   })
 

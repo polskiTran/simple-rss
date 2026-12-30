@@ -297,6 +297,31 @@ describe('parseFeedDocument', () => {
     expect(rssItem?.dedupeKey).toBe(atomItem?.dedupeKey)
   })
 
+  it.each([
+    [
+      'a CDATA section',
+      '<description><![CDATA[<!DOCTYPE html><html><body><p>Hello.</p></body></html>]]></description>',
+    ],
+    ['a comment', '<!-- <!ENTITY old "x"> --><description>Hello.</description>'],
+  ])('reads a Feed that only quotes a declaration in %s', (_place, content) => {
+    const xml = `<rss version="2.0"><channel><title>Letters</title><item><guid>1</guid>${content}</item></channel></rss>`
+    const [item] = parseFeedDocument(new TextEncoder().encode(xml), RESOLVED_URL).items
+
+    expect(item?.summary).toBe('Hello.')
+  })
+
+  it.each([
+    ['after a closed comment', '<!-- note --><!DOCTYPE rss>'],
+    ['after an unclosed CDATA section', '<![CDATA[ <!DOCTYPE rss>'],
+    ['in lower case', '<!doctype rss>'],
+  ])('refuses a declaration %s', (_place, declaration) => {
+    const xml = `${declaration}<rss version="2.0"><channel><title>Letters</title></channel></rss>`
+
+    expect(() => parseFeedDocument(new TextEncoder().encode(xml), RESOLVED_URL)).toThrowError(
+      expect.objectContaining({ code: 'unsupported_feed' }),
+    )
+  })
+
   it('rejects a malformed document as malformed_feed', () => {
     expect(() => parseFixture('malformed.xml')).toThrowError(
       expect.objectContaining({ name: 'FeedDocumentError', code: 'malformed_feed' }),
