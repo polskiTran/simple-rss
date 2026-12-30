@@ -74,7 +74,7 @@ describe('the src/server/ folder graph', () => {
     expect(cycleIn(graph)?.join(' → ')).toBeUndefined()
   })
 
-  it('keeps upstream/ a leaf, so the outbound boundary answers to no domain folder (ADR 0005)', () => {
+  it('keeps upstream/ a leaf, so the outbound boundary answers to no domain folder', () => {
     expect([...(graph.get('upstream') ?? [])]).toEqual([])
   })
 })

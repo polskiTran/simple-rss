@@ -17,7 +17,7 @@
 | **Discussion** | A separate conversation about a Feed Item, linked by the Feed. | Comments, thread, comment section |
 | **Feed Home Page** | The site the Feed identifies as its own, distinct from its XML address. | Site URL, website, channel link |
 | **Feed Description** | The description supplied by the publisher. | Subtitle, blurb, about text |
-| **Release Date** | A publication day with no time of day (ADR 0011). | Date-only, midnight timestamp, all-day item |
+| **Release Date** | A publication day with no time of day. | Date-only, midnight timestamp, all-day item |
 | **Feed Window** | The Feed Items present at the last successful retrieval. | RSS fetch window, current batch |
 | **Declared Feed** | A Feed a webpage identifies in its markup. | Alternative feed, autodiscovered feed, link-rel |
 | **Cadence** | Feed Item counts by day in the installation timezone. | Activity graph, contribution graph, frequency chart |

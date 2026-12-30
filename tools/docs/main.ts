@@ -9,8 +9,7 @@ const pathSpan = /^[\w.@][\w.@-]*(?:\/[\w.@-]+)*\.(?:ts|tsx|mts|js|mjs|css|md|js
 const identifier = /^[A-Za-z_$][\w$]*$/u
 const codeSpan = /`([^`\n]+)`/gu
 const designReference = /^@([^#\s]+\.[\w-]+)(?:#[^\s]+)?$/u
-const adrCitation = /\bADR[ -](\d{4})\b/gu
-const adrHistory = /^(?:\*\*Amended\b|> (?:Superseded by|Narrowed to)\b)/iu
+const adrCitation = /\bADRs?[ #-]*\d{1,4}\b|\bdocs\/adr\//giu
 const relativeLink = /\]\((?!https?:|mailto:|#)([^)\s#]+)(?:#[^)\s]*)?\)/gu
 
 type Finding = { file: string; line: number; problem: string }
@@ -19,7 +18,6 @@ const tracked = execFileSync('git', ['ls-files', '--cached', '--others', '--excl
   .split('\n')
   .filter((path) => path !== '' && existsSync(path))
 const trackedSet = new Set(tracked)
-const adrNumbers = new Set(tracked.flatMap((path) => /^docs\/adr\/(\d{4})-/u.exec(path)?.[1] ?? []))
 
 function resolveSpan(span: string): string[] {
   if (trackedSet.has(span)) return [span]
@@ -40,13 +38,6 @@ function proseLines(source: string): { text: string; line: number }[] {
 function check(file: string): Finding[] {
   const findings: Finding[] = []
   for (const { text, line } of proseLines(readFileSync(file, 'utf8'))) {
-    if (file.startsWith('docs/adr/') && adrHistory.test(text)) {
-      findings.push({
-        file,
-        line,
-        problem: 'Rewrite the current decision or remove a reversed one. Git keeps the history.',
-      })
-    }
     const spans = [...text.matchAll(codeSpan)]
     spans.forEach((match, index) => {
       const span = match[1] ?? ''
@@ -72,8 +63,8 @@ function check(file: string): Finding[] {
         findings.push({ file, line, problem: `\`${span}\` has no \`${symbol}\`` })
       }
     })
-    for (const [citation, number = ''] of text.matchAll(adrCitation)) {
-      if (!adrNumbers.has(number)) findings.push({ file, line, problem: `${citation} is no decision in docs/adr/` })
+    for (const [citation] of text.matchAll(adrCitation)) {
+      findings.push({ file, line, problem: `${citation} is gone. Link to the page in docs/internals/ instead.` })
     }
     for (const [, target = ''] of text.matchAll(relativeLink)) {
       const resolved = normalize(`${dirname(file)}/${decodeURIComponent(target)}`).replace(/\/$/u, '')
@@ -86,6 +77,9 @@ function check(file: string): Finding[] {
 }
 
 const findings = tracked.filter((path) => path.endsWith('.md') && !vendored.test(path)).flatMap(check)
+for (const file of tracked.filter((path) => path.startsWith('docs/adr/'))) {
+  findings.push({ file, line: 1, problem: 'Put this on the page for its area in docs/internals/ instead.' })
+}
 for (const { file, line, problem } of findings) console.error(`${file}:${line}  ${problem}`)
 if (findings.length > 0) {
   console.error(`\nFound ${findings.length} documentation issue(s).`)

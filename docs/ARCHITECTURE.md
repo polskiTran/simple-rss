@@ -1,6 +1,6 @@
 # Simple RSS architecture
 
-One User can read on several devices. Keeping Subscriptions, Feed Items and the Library on the server avoids synchronizing local databases (ADR 0001). The private client needs no public search indexing, so the same service can serve it as static files.
+One User can read on several devices. Keeping Subscriptions, Feed Items and the Library on the server avoids synchronizing local databases. The private client needs no public search indexing, so the same service can serve it as static files.
 
 ```text
 Browser (React)
@@ -19,11 +19,22 @@ SQLite on one persistent volume
 
 - [Startup and service lifetimes](../src/server/service.ts) · [HTTP composition](../src/server/app.ts) · [shared API contract](../src/shared/api.ts)
 - [Migrations](../src/server/persistence/migrations.ts) · [dependency boundaries](../tests/server/architecture.test.ts) · [import restrictions](../biome.jsonc)
-- [Domain terms](../CONTEXT.md) · [decisions](adr/) · [design rationale](../DESIGN.md) · [operations](DEPLOYMENT.md)
+- [Domain terms](../CONTEXT.md) · [choices by area](internals/) · [design rationale](../DESIGN.md) · [operations](DEPLOYMENT.md)
 
 ## Single-instance consequences
 
-One service owns the volume, background work and in-memory limits. Deployments briefly interrupt service while the volume moves (ADR 0002). Adding replicas would require coordinating those responsibilities. The User controls upgrades and backups.
+One service owns the volume, background work and in-memory limits. Deployments briefly interrupt service while the volume moves. Adding replicas would require coordinating those responsibilities. The User controls upgrades and backups. Railway costs slightly more than Fly.io but took less work to run. The image uses no Railway API, so it can move.
+
+## Storage
+
+- Never change a released [migration](../src/server/persistence/migrations.ts). Correct it with another. Otherwise installations upgraded from different versions end up with different schemas.
+- Indexes and `CHECK`, `UNIQUE` and foreign key constraints exist only in the migrations. The [Drizzle schema](../src/server/persistence/schema.ts) repeats the columns for query types and does not show them.
+- Write a correlated subquery in plain SQL with qualified columns. Drizzle can drop the outer table's name when there is no join, which turns the lookup into a comparison within one table.
+- Only the User changes Library membership.
+
+## Logs
+
+Never log secrets, reading material or the query string of an address. A query can hold search terms, an image signature or a private Feed's token. Use [`loggableUrl`](../src/server/subscriptions/loggable-url.ts) for Feed addresses.
 
 ## Product boundaries
 

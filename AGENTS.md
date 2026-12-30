@@ -2,15 +2,30 @@
 
 Use pnpm with Node 22+. Start API changes in `src/shared/api.ts`. Use [the glossary](CONTEXT.md) for domain names. The [architecture overview](docs/ARCHITECTURE.md) links to service boundaries and data flows.
 
-Read the [decisions](docs/adr/) your change touches. Flag a conflict before changing a decision. Keep its rationale current or remove it when reversed. Add an ADR only for a surprising choice that is hard to reverse and has a real alternative. Update affected user guidance with the change. For an unexplained constraint, check the history with `git log -S`.
+Before changing an area, read its page. Each holds the choices, limits and traps its code cannot show.
 
-Document what the code and tests cannot show and a future decision could depend on: rejected alternatives, measurements with their date and conditions, outside constraints, intent and accepted costs. Length is not a concern. Link to code instead of describing it. When a change touches Markdown, have a fresh agent look for each changed claim in the code, and cut each one the code already shows. This file loads in every session, so it holds only what most tasks need.
+| Area | Page |
+| --- | --- |
+| Outbound requests, model capacity | [Retrieval](docs/internals/retrieval.md) |
+| Subscribing, polling, parsing Feeds, Markdown, dates | [Feeds](docs/internals/feeds.md) |
+| Digest, Search, Reader View, navigation | [Reading](docs/internals/reading.md) |
+| Gists, sorting, model costs | [Stories](docs/internals/stories.md) |
+| Sign-in, routes, security headers, images | [Access](docs/internals/access.md) |
+| Storage, Library, logs, privacy, what we chose not to build | [Architecture](docs/ARCHITECTURE.md) |
+| Configuration, startup, health, CLI, backup | [Deployment](docs/DEPLOYMENT.md) |
+| How the interface looks and behaves | [Design](DESIGN.md) |
+
+Say so before going against a choice written there. If it changes, correct the page in place. Git keeps the history.
+
+## Documentation
+
+Most changes need no new docs. Add a sentence only when someone without it could plausibly make a costly mistake: a rejected alternative, a measurement with its date and conditions, an outside constraint or an accepted cost. Put it on the page for its area. Do not write ADRs, screen descriptions or lists of components. Length is not a concern, but link to code instead of describing it. When a change touches Markdown, have a fresh agent look for each changed claim in the code, and cut each one the code already shows. Update affected user guidance with the change. For an unexplained constraint, check the history with `git log -S`.
 
 ## Server
 
-Use `Retrieval` for all outbound HTTP (ADR 0005). Declare a shared interface where it is consumed, not where it is built. The [dependency check](tests/server/architecture.test.ts) counts type imports but cannot see cycles through top-level server files.
+Use `Retrieval` for all outbound HTTP. Declare a shared interface where it is consumed, not where it is built. The [dependency check](tests/server/architecture.test.ts) counts type imports but cannot see cycles through top-level server files.
 
-Exercise the service through `tests/support/service-harness.ts` with its clock, temporary SQLite and fixture upstreams. Mirror the server folder under `tests/server/`. Reserve the root for cross-folder tests.
+Exercise the service through `tests/support/service-harness.ts` with its clock, temporary SQLite and fixture upstreams. An in-memory database hides WAL and restart behaviour. No assertion may depend on the machine's clock or timezone. Nothing enforces this. Mirror the server folder under `tests/server/`. Reserve the root for cross-folder tests.
 
 ## Client
 

@@ -44,9 +44,9 @@ For development environments with reserved DNS addresses, see [configuration](do
 
 [Deployment, configuration, and operational commands](docs/DEPLOYMENT.md).
 
-## Domain and decisions
+## Working on it
 
 - [Domain language](CONTEXT.md)
-- [Architecture decisions](docs/adr/)
+- [Choices and constraints by area](docs/internals/)
 - [Interface design](DESIGN.md)
 

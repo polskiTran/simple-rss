@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { argon2idHasher } from '../../../src/server/auth/password.js'
 
 describe('the password hasher', () => {
-  it('stores an Argon2id verifier with the parameters ADR 0003 names', async () => {
+  it('stores an Argon2id verifier with the parameters OWASP recommends', async () => {
     const stored = await argon2idHasher().hash('a-calm-reading-password')
 
     expect(stored).toMatch(/^\$argon2id\$v=19\$m=19456,t=2,p=1\$/)

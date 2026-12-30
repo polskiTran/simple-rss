@@ -165,7 +165,7 @@ function check(): number {
   for (const line of shrunk) console.error(`comment removed  ${line}`)
   if (grown.length > 0) {
     console.error(
-      '\nComments are banned. Say it in a name, a type, or a test; put a decision in docs/adr/.\n' +
+      '\nComments are banned. Say it in a name, a type, or a test; put a decision in docs/internals/.\n' +
         'Exempt: `// SAFETY:` before an `as`, `// CONSTRAINT:` for an outside fact no test can hold,\n' +
         '`biome-ignore <reason>`, `@ts-expect-error`.',
     )
