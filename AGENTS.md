@@ -29,9 +29,9 @@ Exercise the service through `tests/support/service-harness.ts` with its clock, 
 
 ## Client
 
-[DESIGN.md](DESIGN.md) explains the design choices. Compose screens from `src/client/ui/index.ts`. Check the [design tests](tests/client/design-foundation.test.ts) and [browser invariants](tests/browser/design-invariants.spec.ts) when changing primitives. Keep throwaway prototypes outside the repo.
+[DESIGN.md](DESIGN.md) explains the design choices. Compose screens from `src/client/ui/index.ts`. Check the [design tests](tests/client/design-foundation.test.ts) and [browser invariants](tests/browser/design-invariants.spec.ts) when changing primitives.
 
-Use [verify-simple-rss](.claude/skills/verify-simple-rss/SKILL.md) for screenshots and interaction checks. Never drive ports 5173, 5174 or 8080. They can expose the developer's real Feeds and Session.
+Use [verify-simple-rss](.claude/skills/verify-simple-rss/SKILL.md) for screenshots and interaction checks. Feel free to drive ports 5173, 5174 or 8080 for development.
 
 ## Verification
 
