@@ -5,12 +5,12 @@ const WIDTHS = [
   {
     name: 'desktop',
     viewport: { width: 1280, height: 800 },
-    kept: ['.x-topic-head', '.x-story'],
+    kept: ['.x-overview-band', '.x-overview-band .x-topic-head'],
   },
   {
     name: 'phone',
     viewport: { width: 390, height: 844 },
-    kept: ['.x-stories-note', '.x-topic-head', '.x-story'],
+    kept: ['.x-overview-band', '.x-overview-band .x-topic-head'],
   },
 ] as const
 

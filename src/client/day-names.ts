@@ -60,6 +60,10 @@ export function dayAndTime(dateKey: DateKey, time: string | null, today: DateKey
   return time === null ? relative : `${relative}, ${time}`
 }
 
+export function entryDate(dateKey: DateKey): string {
+  return `${dateKey.slice(8, 10)} ${shortMonth(dateKey)}`
+}
+
 export function entryTime(dateKey: DateKey, time: string | null, today: DateKey): string | null {
   if (dateKey === today) return time
   const day = relativeDay(dateKey, today) ?? weekday(dateKey).slice(0, 3)
@@ -91,8 +95,8 @@ export function ago(dateKey: DateKey, today: DateKey): string {
   return relativeDay(dateKey, today)?.toLowerCase() ?? `${lapse(dateKey, today)} ago`
 }
 
-export function counted(count: number, noun: string): string {
-  return count === 1 ? `1 ${noun}` : `${count.toLocaleString('en-GB')} ${noun}s`
+export function counted(count: number, noun: string, plural = `${noun}s`): string {
+  return count === 1 ? `1 ${noun}` : `${count.toLocaleString('en-GB')} ${plural}`
 }
 
 function sameYear(dateKey: DateKey, today: DateKey): boolean {

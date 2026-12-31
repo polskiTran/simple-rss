@@ -1,4 +1,3 @@
-import { Fragment } from 'react'
 import { SelectField } from './field.js'
 
 type SkeletonProps =
@@ -18,7 +17,6 @@ type SkeletonProps =
 const LABELS = ['7em', '5em', '8.5em']
 const TITLES = ['82%', '56%', '71%', '38%', '90%', '64%', '47%', '76%', '58%', '69%', '42%', '80%']
 const FEEDS = ['8em', '6.5em', '9.5em', '7em', '5.5em']
-const NOTE_WORDS = ['4em', '3.5em', '4.5em', '4em', '4.5em', '3.5em', '4em', '4.5em', '3.5em', '4em', '3.5em', '4.5em']
 const PROSE = ['97%', '100%', '93%', '99%', '95%', '91%', '98%', '94%']
 const PROSE_ENDS = ['58%', '45%', '66%', '52%', '40%']
 const LABEL_WIDTHS = {
@@ -76,21 +74,48 @@ export function Skeleton(props: SkeletonProps) {
       return (
         <div className="x-skeleton" aria-busy="true">
           <span className="visually-hidden">{props.label}</span>
-          <div className="x-stories-note" aria-hidden="true">
-            {NOTE_WORDS.map((width, index) => (
-              // biome-ignore lint/suspicious/noArrayIndexKey: bars in one fixed row, some of one width
-              <Fragment key={index}>
-                <Bone width={width} />{' '}
-              </Fragment>
-            ))}
+          <div className="x-day x-grid x-overview-band" aria-hidden="true">
+            <div className="x-day-label x-topic-head">
+              <span>
+                <Bone width="5em" />
+              </span>
+              <span>
+                <Bone width="10em" />
+              </span>
+            </div>
+            <div className="x-rows">
+              <div className="x-prose">
+                {proseWidths(4).map((width) => (
+                  <span className="x-skeleton-line" key={width}>
+                    <Bone width={width} />
+                  </span>
+                ))}
+              </div>
+              <div className="x-overview-colophon">
+                <Bone width="14em" />
+              </div>
+            </div>
           </div>
-          <div className="x-day x-grid x-topic">
+          <div className="x-grid x-lens-bar" aria-hidden="true">
+            <div className="x-lens-tabs">
+              <span className="x-lens-tab">
+                <Bone width="4.5em" />
+              </span>
+              <span className="x-lens-tab">
+                <Bone width="3em" />
+              </span>
+            </div>
+            <span className="x-lens-meta">
+              <Bone width="6em" />
+            </span>
+          </div>
+          <div className="x-day x-grid x-topic" aria-hidden="true">
             <div className="x-day-label x-topic-head">
               <span>
                 <Bone width="5.5em" />
               </span>
               <span>
-                <Bone width="10em" />
+                <Bone width="6em" />
               </span>
             </div>
             <div className="x-rows x-topic-stories">
@@ -104,13 +129,12 @@ export function Skeleton(props: SkeletonProps) {
                       <span className="x-attribution">
                         <span className="x-attribution-feeds">
                           <Bone width={FEEDS[index % FEEDS.length] ?? width} />
-                        </span>{' '}
-                        <span className="x-time">
-                          <Bone width="2.75em" />
                         </span>
                       </span>
-                      <span className="x-gist">
-                        <Bone width={TITLES[(index + 4) % TITLES.length] ?? width} />
+                    </span>
+                    <span className="x-d">
+                      <span className="x-time">
+                        <Bone width="2.75em" />
                       </span>
                     </span>
                   </div>

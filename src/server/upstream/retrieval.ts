@@ -87,7 +87,7 @@ export const RETRIEVAL_PROFILES = {
   model: {
     ...OPENROUTER_LIMITS,
     timeoutMs: 120_000,
-    bodyTimeoutMs: 120_000,
+    bodyTimeoutMs: 300_000,
     capacity: { maxConcurrent: 8, maxQueued: 2 },
   },
   'model-check': {

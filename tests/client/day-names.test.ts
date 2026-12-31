@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { dateKeySchema } from '../../src/shared/api.js'
-import { entryTime, shortDate, sortedWhen } from '../../src/client/day-names.js'
+import { entryDate, entryTime, shortDate, sortedWhen } from '../../src/client/day-names.js'
 
 const today = dateKeySchema.parse('2026-12-22')
 const daysAgo = (days: number) => dateKeySchema.parse(`2026-12-${22 - days}`)
@@ -23,6 +23,14 @@ describe('when Stories were sorted', () => {
     expect(sortedWhen(daysAgo(0), '16:50', today)).toBe('at 16:50')
     expect(sortedWhen(daysAgo(1), '16:50', today)).toBe('yesterday at 16:50')
     expect(sortedWhen(daysAgo(2), '16:50', today)).toBe('on 20 December at 16:50')
+  })
+})
+
+describe('canonical Stories entry dates', () => {
+  it('formats every day as two digits and a three-letter month', () => {
+    expect(entryDate(dateKeySchema.parse('2026-08-07'))).toBe('07 Aug')
+    expect(entryDate(dateKeySchema.parse('2026-09-14'))).toBe('14 Sep')
+    expect(entryDate(dateKeySchema.parse('2026-12-31'))).toBe('31 Dec')
   })
 })
 

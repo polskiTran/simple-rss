@@ -9,7 +9,7 @@
     <link rel="icon" href="/favicon.png" type="image/png" sizes="32x32" />
     <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
     <title>simple</title>
-    <script>try{const a=localStorage.getItem('appearance');if(a==='light'||a==='dark')document.documentElement.dataset.appearance=a}catch{}</script>
+    <script>try{const d=document.documentElement.dataset,a=localStorage.getItem('appearance'),u=localStorage.getItem('ui-text-size'),r=localStorage.getItem('text-size');if(a==='light'||a==='dark')d.appearance=a;if(u==='medium'||u==='large')d.uiText=u;if(r==='small'||r==='large')d.readingText=r}catch{}</script>
   </head>
   <body>
     <div id="root"></div>

@@ -11,8 +11,8 @@
 - **States** `verify sweep --tag stories-state --screens stories --data typical --targets d1440,p390 --param stories=no-key`
 - **Holding still** `spec tests/browser/stories.spec.ts -g "holds still"`
 - **Topics** `spec tests/browser/stories.spec.ts -g "Topic|last name|pinned"`
-- **Rows** `spec tests/browser/stories.spec.ts -g "steps through the Reader|nearer its own rows|after the title|after its sentence|right to left|wraps a long Feed name|keeps Save in one place|ends a row where Search ends|under the Gist|shows a save made in the Reader"`
-- **What it says** `unit tests/client/stories.test.tsx -t "the arrangement|what Stories says of itself"`
+- **Rows** `spec tests/browser/stories.spec.ts -g "steps through the Reader|nearer its own rows|after the title|after its sentence|right to left|wraps a long Feed name|keeps Save in one place|ends a row where Search ends|under the Standout note|shows a save made in the Reader"`
+- **What it says** `unit tests/client/stories.test.tsx -t "Front page|Topics view|what Stories says of itself"`
 - **Topics in the cell** `verify sweep --tag stories-cell --screens stories --cell open`
 - **Loading** `spec tests/browser/loading.spec.ts -g "lands Stories"`
 - **Overflow** `spec tests/browser/design-invariants.spec.ts -g "Stories"`

@@ -177,10 +177,15 @@ export function arranging(
         items.push(...ids)
         if (ids.length >= 2 && sentence !== '') developing.push({ sentence, items: ids })
       }
+      const rawBriefing = extras.briefings?.[name] ?? ''
+      const briefing = rawBriefing.replace(/\{\{([^}]+)\}\}/g, (_, title: string) => {
+        const id = idByTitle.get(title)
+        return id === undefined ? '' : `[[${id}]]`
+      })
       return {
         id: keys.get(name) ?? '',
         name,
-        briefing: extras.briefings?.[name] ?? '',
+        briefing,
         items,
       }
     })

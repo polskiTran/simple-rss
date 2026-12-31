@@ -70,6 +70,20 @@ test.describe('the OpenRouter key and model', () => {
     await expect(page.getByText('Leave the key empty to keep the one ending 4f2a.')).toBeVisible()
     expect(await page.content()).not.toContain(OPENROUTER_KEY)
   })
+
+  test('saves Stories priorities and restores them after reload', async ({ page, installation }) => {
+    await claim(page, installation.url)
+    await goTo(page, 'Settings')
+    await settingsPage(page, 'Stories')
+
+    const priorities = page.getByLabel('Priorities', { exact: true })
+    await priorities.fill('Surface long essays from quiet blogs.')
+    await page.getByRole('button', { name: 'Save priorities' }).click()
+    await expect(page.getByText('Saved. Applied on the next sort.')).toBeVisible()
+
+    await page.reload()
+    await expect(page.getByLabel('Priorities', { exact: true })).toHaveValue('Surface long essays from quiet blogs.')
+  })
 })
 
 for (const { name, viewport } of [
@@ -136,7 +150,10 @@ test('asks nothing the content policy refuses', async ({ page, installation }) =
 test.describe('Appearance on reload', () => {
   test.use({ colorScheme: 'light' })
 
-  test('paints the chosen Theme before the app arrives, within the content policy', async ({ page, installation }) => {
+  test('paints the chosen Theme and text sizes before the app arrives, within the content policy', async ({
+    page,
+    installation,
+  }) => {
     const refused: string[] = []
     page.on('console', (message) => {
       if (message.type() === 'error' && /Content Security Policy/.test(message.text())) refused.push(message.text())
@@ -144,6 +161,8 @@ test.describe('Appearance on reload', () => {
     await claim(page, installation.url)
     await goTo(page, 'Settings')
     await page.getByRole('group', { name: 'Theme' }).getByRole('button', { name: 'Dark' }).click()
+    await page.getByRole('group', { name: 'Interface text' }).getByRole('button', { name: 'Large' }).click()
+    await page.getByRole('group', { name: 'Reading text' }).getByRole('button', { name: 'Large' }).click()
 
     const app = Promise.withResolvers<void>()
     await page.route('**/assets/index-*.js', async (route) => {
@@ -154,12 +173,46 @@ test.describe('Appearance on reload', () => {
     await page.waitForFunction(() => document.body !== null)
     const before = await page.evaluate(() => ({
       appearance: document.documentElement.dataset.appearance,
+      uiText: document.documentElement.dataset.uiText,
+      readingText: document.documentElement.dataset.readingText,
       rendered: document.getElementById('root')?.childElementCount ?? 0,
       scheme: getComputedStyle(document.documentElement).colorScheme,
     }))
     app.resolve()
 
-    expect(before).toEqual({ appearance: 'dark', rendered: 0, scheme: 'dark' })
+    expect(before).toEqual({
+      appearance: 'dark',
+      uiText: 'large',
+      readingText: 'large',
+      rendered: 0,
+      scheme: 'dark',
+    })
     expect(refused).toEqual([])
+  })
+
+  test('changes the rendered font size on .x when Interface text and Reading text change', async ({
+    page,
+    installation,
+  }) => {
+    await claim(page, installation.url)
+    await goTo(page, 'Settings')
+
+    const readSizes = () =>
+      page.evaluate(() => {
+        const surface = document.querySelector('.x')
+        if (!surface) throw new Error('missing .x')
+        const style = getComputedStyle(surface)
+        return {
+          ui: Number.parseFloat(style.fontSize),
+          prose: style.getPropertyValue('--x-size-prose').trim(),
+        }
+      })
+
+    const initial = await readSizes()
+    expect(initial).toEqual({ ui: 13, prose: '1rem' })
+
+    await page.getByRole('group', { name: 'Interface text' }).getByRole('button', { name: 'Large' }).click()
+    await page.getByRole('group', { name: 'Reading text' }).getByRole('button', { name: 'Large' }).click()
+    expect(await readSizes()).toEqual({ ui: 15, prose: '1.125rem' })
   })
 })

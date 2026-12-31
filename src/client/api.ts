@@ -23,6 +23,7 @@ import {
   searchResultsSchema,
   subscriptionListSchema,
   serviceMetaSchema,
+  storiesPreferencesSchema,
   storiesSchema,
   type ApiFailure,
   type AuthStatus,
@@ -60,8 +61,10 @@ import {
   type SubscriptionList,
   type ServiceMeta,
   type Stories,
+  type StoriesPreferences,
   type UpdateFeedDetailsRequest,
   type UpdatePollingIntervalRequest,
+  type UpdateStoriesPrioritiesRequest,
   type UpdateTimezoneRequest,
 } from '../shared/api.js'
 import type { z } from 'zod'
@@ -349,6 +352,21 @@ export function saveModelAccess(model: string, key?: string): Promise<ModelAcces
 
 export function removeModelAccess(): Promise<ModelAccess> {
   return sendJson('DELETE', MODEL_ACCESS_PATH, undefined, modelAccessSchema)
+}
+
+const STORIES_PRIORITIES_PATH = '/api/settings/stories-priorities'
+
+export function fetchStoriesPriorities(signal?: AbortSignal): Promise<StoriesPreferences> {
+  return getJson(STORIES_PRIORITIES_PATH, storiesPreferencesSchema, { signal })
+}
+
+export function updateStoriesPriorities(priorities: string | null): Promise<StoriesPreferences> {
+  return sendJson(
+    'PUT',
+    STORIES_PRIORITIES_PATH,
+    { priorities } satisfies UpdateStoriesPrioritiesRequest,
+    storiesPreferencesSchema,
+  )
 }
 
 export function fetchServiceMeta(signal?: AbortSignal): Promise<ServiceMeta> {

@@ -174,6 +174,10 @@ for (const width of [1280, 820, 375, 320]) {
         [unbroken]: [['Valley note 1', 'Harbour note 1'], ['Valley note 2']],
         Rivers: [['Valley note 3', 'Valley note 4']],
       })
+      await assertNoStraySurfacesOrOverflow(page)
+      await expectNoBoxPastTheSideEdge(page)
+
+      await page.getByRole('tab', { name: 'Topics' }).click()
       await expect(page.getByRole('heading', { level: 2, name: unbroken })).toBeVisible()
 
       await assertNoStraySurfacesOrOverflow(page)

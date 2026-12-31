@@ -220,6 +220,56 @@ export function CodeField(props: FormFieldProps) {
   return <FormField {...props} type="text" autoComplete="off" autoCapitalize="none" longNote />
 }
 
+export function TextAreaField({
+  label,
+  value,
+  placeholder,
+  hint,
+  reason,
+  rows = 4,
+  maxLength,
+  ref,
+  onChange,
+}: {
+  readonly label: string
+  readonly value: string
+  readonly placeholder?: string | undefined
+  readonly hint?: string | undefined
+  readonly reason?: string | undefined
+  readonly rows?: number
+  readonly maxLength?: number
+  readonly ref?: Ref<HTMLTextAreaElement>
+  onChange(value: string): void
+}) {
+  const id = useId()
+  const reasonId = reason ? `${id}-reason` : undefined
+  const hintId = hint && !reason ? `${id}-hint` : undefined
+  const note = reason ? (
+    <p id={reasonId}>{reason}</p>
+  ) : hint ? (
+    <p className="x-grey" id={hintId}>
+      {hint}
+    </p>
+  ) : undefined
+  return (
+    <Labelled label={label} htmlFor={id} note={note} longNote>
+      <span className="x-control">
+        <TextArea
+          ref={ref}
+          id={id}
+          value={value}
+          placeholder={placeholder}
+          rows={rows}
+          maxLength={maxLength}
+          aria-invalid={reason ? true : undefined}
+          aria-describedby={[reasonId, hintId].filter(Boolean).join(' ') || undefined}
+          onChange={(event) => onChange(event.target.value)}
+        />
+      </span>
+    </Labelled>
+  )
+}
+
 export function SubmitRow({
   busy,
   note,

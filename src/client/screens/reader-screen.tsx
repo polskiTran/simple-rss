@@ -12,12 +12,19 @@ import {
 import { agentCopy } from '../agent-copy.js'
 import { fetchDigest, fetchReaderItem } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
-import { dayTitle, entryTime } from '../day-names.js'
+import { dayTitle, entryDate } from '../day-names.js'
 import { holdsKeys } from '../editable.js'
 import { articleFailure, fetchArticleThroughDeadlines, STAGE_NOTES } from '../reader-article.js'
 import { READING_SOURCE_LABELS, READING_SOURCE_OPTIONS, resolvedReadingSource } from '../reading-source.js'
 import { locationAt, type Origin, readerPath } from '../routing.js'
-import { storedChoice, useStoredChoice } from '../stored-choice.js'
+import { useStoredChoice } from '../stored-choice.js'
+import {
+  chooseReadingTextSize,
+  READING_TEXT_SIZE,
+  TEXT_SIZE_LABELS,
+  TEXT_SIZE_OPTIONS,
+  type TextSize,
+} from '../text-size.js'
 import {
   Action,
   ActionCell,
@@ -35,7 +42,7 @@ import {
 } from '../ui/index.js'
 import { useResource, valueInView } from '../use-resource.js'
 import { queueAround } from './firehose.js'
-import { entriesOf } from './held-stories.js'
+import { entriesInView, STORIES_VIEW } from './held-stories.js'
 
 let articleMarkdown: typeof import('../components/article-markdown.js') | undefined
 
@@ -90,17 +97,11 @@ function ArticleWaiting({ label }: { readonly label?: string }) {
   )
 }
 
-const TEXT_SIZE = storedChoice('text-size', ['medium', 'small', 'large'])
-const TEXT_SIZE_LABELS = { small: 'Small', medium: 'Medium', large: 'Large' } as const satisfies Record<
-  (typeof TEXT_SIZE.options)[number],
-  string
->
-
 const TEXT_SIZE_ICONS = {
   small: 'text-small',
   medium: 'text-medium',
   large: 'text-large',
-} as const satisfies Record<(typeof TEXT_SIZE.options)[number], 'text-small' | 'text-medium' | 'text-large'>
+} as const satisfies Record<TextSize, 'text-small' | 'text-medium' | 'text-large'>
 
 const READING_SOURCE_SHORT = {
   'original-webpage': 'Webpage',
@@ -111,8 +112,6 @@ const READING_SOURCE_ICONS = {
   'original-webpage': 'source-web',
   'feed-content': 'source-feed',
 } as const satisfies Record<ReadingSource, 'source-web' | 'source-feed'>
-
-const TEXT_SIZES = ['small', 'medium', 'large'] as const satisfies readonly (typeof TEXT_SIZE.options)[number][]
 
 const COPY_RESET_MS = 2_000
 
@@ -153,7 +152,7 @@ export function ReaderScreen({
   useEffect(() => {
     void loadArticleMarkdown()
   }, [])
-  const textSize = useStoredChoice(TEXT_SIZE)
+  const textSize = useStoredChoice(READING_TEXT_SIZE)
   const [state, { retry, set }] = useResource(String(feedItemId), (signal) => fetchReaderItem(feedItemId, signal))
   const item = valueInView(state)
   const glimpsed = glimpse?.feedItemId === feedItemId ? glimpse : undefined
@@ -243,10 +242,12 @@ function ReaderInStories({
   order,
   ...reader
 }: PlacedReaderProps & { readonly glimpsed: boolean; readonly order: Stories }) {
-  const entries = entriesOf(order)
+  const view = useStoredChoice(STORIES_VIEW)
+  const rhythmOf = useRhythmOf()
+  const entries = entriesInView(order, view, rhythmOf)
   const at = entries.findIndex((entry) => entry.feedItemId === item.feedItemId)
   const next = at === -1 ? undefined : entries[at + 1]
-  const following = next && { ...next, displayTime: entryTime(next.date, next.displayTime, item.today) }
+  const following = next && { ...next, displayTime: entryDate(next.date) }
   return <ReaderAmong item={item} previous={entries[at - 1]} following={following} {...reader} />
 }
 
@@ -288,7 +289,7 @@ function OpenReader({
   onSaved,
 }: PlacedReaderProps & Neighbours & { readonly entering: Entering | undefined }) {
   const rhythmOf = useRhythmOf()
-  const textSize = useStoredChoice(TEXT_SIZE)
+  const textSize = useStoredChoice(READING_TEXT_SIZE)
   const [chosen, setChosen] = useState<ReadingSource>(item.readingSource)
   const save = useSaveToggle({ feedItemId: item.feedItemId, title: item.title, saved: item.saved, onSaved })
   const { copied, copy } = useCopied()
@@ -388,14 +389,14 @@ function OpenReader({
   ]
   const textSizeChoice = cellChoice(
     'Text size',
-    TEXT_SIZES.map((size) => ({
+    TEXT_SIZE_OPTIONS.map((size) => ({
       value: size,
       label: TEXT_SIZE_LABELS[size],
       icon: TEXT_SIZE_ICONS[size],
       scaleOnly: true,
     })),
     textSize,
-    TEXT_SIZE.choose,
+    chooseReadingTextSize,
   )
   const readingSourceChoice =
     item.link && item.feedContent
@@ -495,7 +496,7 @@ function GlimpsedReader({
   onBack,
   onOpenFeed,
 }: Pick<ReaderScreenProps, 'origin' | 'onBack' | 'onOpenFeed'> & { readonly glimpse: ReaderGlimpse }) {
-  const textSize = useStoredChoice(TEXT_SIZE)
+  const textSize = useStoredChoice(READING_TEXT_SIZE)
   return (
     <article className="x-reader x-grid" aria-busy data-entering="whole" data-text={textSize}>
       <div className="x-reader-label">

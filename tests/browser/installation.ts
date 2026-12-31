@@ -167,6 +167,22 @@ const STORIES_ARRANGEMENT = {
 }
 
 export const STORIES_SENTENCE = 'Both papers report the same day at the water.'
+export const STORIES_OVERVIEW =
+  'Valley and harbour feeds followed rising water levels alongside bridge repairs and market notes.'
+export const STORIES_STANDOUT_NOTE = 'Argues that rivers rise.'
+
+const STORIES_EXTRAS = {
+  overview: STORIES_OVERVIEW,
+  standouts: [{ title: 'Harbour note 3', note: STORIES_STANDOUT_NOTE }],
+  briefings: {
+    Rivers:
+      'Flood reports tracked the river rise {{Valley note 1}} {{Harbour note 1}} while an essay examined water levels {{Harbour note 3}}.',
+    Ships: 'Harbour dispatches followed vessel traffic {{Valley note 5}} {{Harbour note 5}}.',
+    Bridges: 'Bridge crews inspected the crossings {{Valley note 7}}.',
+    Weather: 'Rain held steady across the coast {{Valley note 9}}.',
+    Markets: 'Grain and timber prices stayed calm {{Harbour note 10}}.',
+  },
+}
 
 export async function openStories(
   page: Page,
@@ -187,7 +203,11 @@ export async function openStories(
     },
     [OPENROUTER_KEY, DEFAULT_MODEL, ...installation.storiesFeedUrls],
   )
-  await installation.sortStories(arrangement, STORIES_SENTENCE)
+  await installation.sortStories(
+    arrangement,
+    STORIES_SENTENCE,
+    arrangement === STORIES_ARRANGEMENT ? STORIES_EXTRAS : {},
+  )
   await page.goto(installation.url)
   await expect(page.locator('.x-topic .x-title').first()).toBeVisible()
 }

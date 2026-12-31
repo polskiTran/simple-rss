@@ -523,22 +523,59 @@ function storiesOf(dataset: Exclude<Dataset, 'demo'>): Arranged {
     publishers: [...new Set(entries.map(({ feed }) => publisherOf(feed)))],
     entries: entries.map(entryOf),
   })
+  const builtTopics = seed.topics.map(({ name, stories }, index) => {
+    const builtStories = stories.map(storyOf)
+    const topicEntries = builtStories.flatMap((story) => story.entries)
+    const first = topicEntries[0]
+    const second = topicEntries[1]
+    return {
+      topicId: index + 1,
+      name,
+      briefing: first
+        ? [
+            { kind: 'text' as const, text: `${name} brought together recent notes from ` },
+            { kind: 'citation' as const, feedItemId: first.feedItemId, feedTitle: first.feedTitle },
+            ...(second
+              ? [
+                  { kind: 'text' as const, text: ' ' },
+                  { kind: 'citation' as const, feedItemId: second.feedItemId, feedTitle: second.feedTitle },
+                ]
+              : []),
+            { kind: 'text' as const, text: '.' },
+          ]
+        : [],
+      stories: builtStories,
+    }
+  })
+  const developing = builtTopics
+    .flatMap((topic) => topic.stories)
+    .filter((story) => story.entries.length >= 2 && story.sentence !== null)
+    .slice(0, 4)
+    .map((story, index) => ({
+      developingId: index + 1,
+      sentence: story.sentence ?? '',
+      entries: story.entries,
+    }))
+  const devIds = new Set(developing.flatMap((cluster) => cluster.entries.map((entry) => entry.feedItemId)))
+  const standouts = builtTopics
+    .flatMap((topic) => topic.stories.flatMap((story) => story.entries))
+    .filter((entry) => !devIds.has(entry.feedItemId) && entry.gist !== null)
+    .slice(0, 6)
+    .map((entry) => ({ entry, note: entry.gist ?? '' }))
   return {
     kind: 'arranged',
     today: TODAY,
     model: dataset === 'worst' ? MODEL : DEFAULT_MODEL,
     sortedAt: dataset === 'worst' ? { date: LAST_YEAR, displayTime: '23:50' } : { date: TODAY, displayTime: '16:50' },
     failure: null,
-    overview: null,
-    developing: [],
-    standouts: [],
+    overview:
+      builtTopics.length > 0
+        ? 'Recent feeds covered distributed systems architecture, runtime engineering notes, and quieter long-form essays across your subscriptions.'
+        : null,
+    developing,
+    standouts,
     notYetSorted: seed.waiting.map(entryOf),
-    topics: seed.topics.map(({ name, stories }, index) => ({
-      topicId: index + 1,
-      name,
-      briefing: [],
-      stories: stories.map(storyOf),
-    })),
+    topics: builtTopics,
   }
 }
 
@@ -843,6 +880,9 @@ function answer(
     return (
       dataset === 'empty' ? { kind: 'unconfigured' } : { kind: 'configured', keyEnding: '4f2a', model: MODEL }
     ) satisfies ModelAccess
+  }
+  if (path === '/api/settings/stories-priorities') {
+    return { priorities: dataset === 'worst' ? 'Surface quiet blogs and systems posts.' : null }
   }
   if (path === '/api/feeds') {
     return { subscriptions: storiesState === 'no-feeds' ? [] : feedsOf(dataset) } satisfies SubscriptionList

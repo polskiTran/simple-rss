@@ -149,7 +149,7 @@ export type UpdateTimezoneRequest = z.infer<typeof updateTimezoneRequestSchema>
 
 export const DEFAULT_MODEL = 'deepseek/deepseek-v4.1-flash-1214'
 
-const MAX_STORIES_PRIORITIES_LENGTH = 1_000
+export const MAX_STORIES_PRIORITIES_LENGTH = 1_000
 
 export const storiesPrioritiesSchema = z
   .string()

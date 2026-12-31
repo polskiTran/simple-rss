@@ -1,15 +1,23 @@
 import { type FormEvent, useId, useRef, useState, useTransition } from 'react'
 import { flushSync } from 'react-dom'
-import { type AuthStatus, DEFAULT_MODEL, MIN_PASSWORD_LENGTH, type ModelAccess } from '../../shared/api.js'
+import {
+  type AuthStatus,
+  DEFAULT_MODEL,
+  MAX_STORIES_PRIORITIES_LENGTH,
+  MIN_PASSWORD_LENGTH,
+  type ModelAccess,
+} from '../../shared/api.js'
 import {
   ApiError,
   changePassword,
   fetchInstallationPreferences,
   fetchModelAccess,
+  fetchStoriesPriorities,
   removeModelAccess,
   saveModelAccess,
   signOut,
   updateInstallationTimezone,
+  updateStoriesPriorities,
 } from '../api.js'
 import { APPEARANCE_OPTIONS, type Appearance, chooseAppearance, storedAppearance } from '../appearance.js'
 import { useScreenTitle } from '../arrival.js'
@@ -17,6 +25,15 @@ import { VersionNote } from '../components/version-note.js'
 import { type ModelAccessField, modelAccessFailure } from '../model-access-failure.js'
 import { afterEdit, describeFailure, type Feedback, noteOf, reasonOn, reasonToHold } from '../password-failure.js'
 import { SETTINGS_PAGES, type SettingsPage, settingsPath } from '../routing.js'
+import { useStoredChoice } from '../stored-choice.js'
+import {
+  chooseReadingTextSize,
+  chooseUiTextSize,
+  READING_TEXT_SIZE,
+  TEXT_SIZE_LABELS,
+  TEXT_SIZE_OPTIONS,
+  UI_TEXT_SIZE,
+} from '../text-size.js'
 import { timezoneFailure, timezoneOptions } from '../timezone.js'
 import {
   Action,
@@ -34,6 +51,7 @@ import {
   RoutedLink,
   SelectField,
   Skeleton,
+  TextAreaField,
 } from '../ui/index.js'
 import { useResource } from '../use-resource.js'
 
@@ -110,6 +128,8 @@ function pageFor(
       return (
         <>
           <Theme />
+          <InterfaceTextSize />
+          <ReadingTextSize />
           <Timezone onChanged={onReadingChanged} />
         </>
       )
@@ -140,6 +160,36 @@ function Theme() {
           chooseAppearance(option)
           setAppearance(option)
         }}
+      />
+    </Labelled>
+  )
+}
+
+function InterfaceTextSize() {
+  const size = useStoredChoice(UI_TEXT_SIZE)
+  return (
+    <Labelled label="Interface text">
+      <Options
+        label="Interface text"
+        look="segments"
+        options={TEXT_SIZE_OPTIONS.map((option) => ({ value: option, label: TEXT_SIZE_LABELS[option] }))}
+        value={size}
+        onChange={chooseUiTextSize}
+      />
+    </Labelled>
+  )
+}
+
+function ReadingTextSize() {
+  const size = useStoredChoice(READING_TEXT_SIZE)
+  return (
+    <Labelled label="Reading text">
+      <Options
+        label="Reading text"
+        look="segments"
+        options={TEXT_SIZE_OPTIONS.map((option) => ({ value: option, label: TEXT_SIZE_LABELS[option] }))}
+        value={size}
+        onChange={chooseReadingTextSize}
       />
     </Labelled>
   )
@@ -246,36 +296,119 @@ const PRIVACY =
 
 function Stories({ onChanged }: { onChanged(): void }) {
   const [access, { set, retry }] = useResource('model-access', fetchModelAccess)
+  const [priorities, { set: setPriorities, retry: retryPriorities }] = useResource(
+    'stories-priorities',
+    fetchStoriesPriorities,
+  )
 
-  if (access.kind === 'loaded') {
-    return (
-      <ModelAccessForm
-        held={access.value}
-        onSettled={(updated) => {
-          set(() => updated)
-          onChanged()
+  return (
+    <>
+      {access.kind === 'loaded' ? (
+        <ModelAccessForm
+          held={access.value}
+          onSettled={(updated) => {
+            set(() => updated)
+            onChanged()
+          }}
+        />
+      ) : (
+        <div className="x-settings-form">
+          <p className="x-grey">{PRIVACY}</p>
+          {access.kind === 'loading' ? (
+            <>
+              <Labelled label="Key" note="" longNote>
+                <Skeleton shape="field" label="Loading the OpenRouter key" />
+              </Labelled>
+              <Labelled label="Model" note="" longNote>
+                <Skeleton shape="field" label="Loading the model" />
+              </Labelled>
+            </>
+          ) : (
+            <p>
+              <LoadFailure subject="The OpenRouter key and model" kind={access.kind} onRetry={retry} />
+            </p>
+          )}
+        </div>
+      )}
+      {priorities.kind === 'loaded' ? (
+        <StoriesPrioritiesForm
+          held={priorities.value.priorities}
+          onSettled={(updated) => setPriorities(() => ({ priorities: updated }))}
+        />
+      ) : priorities.kind === 'loading' ? (
+        <div className="x-settings-form">
+          <Labelled label="Priorities" note="" longNote>
+            <Skeleton shape="field" label="Loading your Stories priorities" />
+          </Labelled>
+        </div>
+      ) : (
+        <div className="x-settings-form">
+          <p>
+            <LoadFailure subject="Your Stories priorities" kind={priorities.kind} onRetry={retryPriorities} />
+          </p>
+        </div>
+      )}
+    </>
+  )
+}
+
+function StoriesPrioritiesForm({
+  held,
+  onSettled,
+}: {
+  readonly held: string | null
+  onSettled(priorities: string | null): void
+}) {
+  const [draft, setDraft] = useState(held ?? '')
+  const [outcome, setOutcome] = useState('')
+  const [reason, setReason] = useState<string>()
+  const [saving, startSaving] = useTransition()
+
+  const submit = (event: FormEvent) => {
+    event.preventDefault()
+    if (saving) return
+    setOutcome('')
+    setReason(undefined)
+    const trimmed = draft.trim()
+    startSaving(async () => {
+      try {
+        const updated = await updateStoriesPriorities(trimmed === '' ? null : trimmed)
+        setDraft(updated.priorities ?? '')
+        onSettled(updated.priorities)
+        setOutcome(updated.priorities ? 'Saved. Applied on the next sort.' : 'Priorities cleared.')
+      } catch (cause) {
+        if (cause instanceof ApiError && cause.code === 'invalid_request') {
+          setReason(`Keep priorities under ${MAX_STORIES_PRIORITIES_LENGTH.toLocaleString('en-GB')} characters.`)
+        } else {
+          setOutcome('Couldn’t save priorities. Try again in a moment.')
+        }
+      }
+    })
+  }
+
+  return (
+    <form className="x-settings-form" aria-label="Stories priorities" noValidate onSubmit={submit}>
+      <TextAreaField
+        label="Priorities"
+        value={draft}
+        placeholder="e.g. Surface long essays from quiet blogs, distributed systems, and security research; downplay funding rounds."
+        hint="Plain English guidance for Overview and Standouts. Applied on the next sort."
+        reason={reason}
+        rows={3}
+        maxLength={MAX_STORIES_PRIORITIES_LENGTH}
+        onChange={(value) => {
+          setDraft(value)
+          setOutcome('')
+          setReason(undefined)
         }}
       />
-    )
-  }
-  return (
-    <div className="x-settings-form">
-      <p className="x-grey">{PRIVACY}</p>
-      {access.kind === 'loading' ? (
-        <>
-          <Labelled label="Key" note="" longNote>
-            <Skeleton shape="field" label="Loading the OpenRouter key" />
-          </Labelled>
-          <Labelled label="Model" note="" longNote>
-            <Skeleton shape="field" label="Loading the model" />
-          </Labelled>
-        </>
-      ) : (
-        <p>
-          <LoadFailure subject="The OpenRouter key and model" kind={access.kind} onRetry={retry} />
-        </p>
-      )}
-    </div>
+      <ActionRow>
+        <Action look="underlined" type="submit" busy={saving} busyLabel="Saving">
+          Save priorities
+        </Action>
+      </ActionRow>
+      <InlineStatus message={outcome} />
+    </form>
   )
 }
 

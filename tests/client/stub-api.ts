@@ -23,6 +23,7 @@ import type {
   searchResultsSchema,
   ServiceMeta,
   Stories,
+  StoriesPreferences,
   subscriptionListSchema,
 } from '../../src/shared/api.js'
 import { digest, library } from './fixtures.js'
@@ -39,6 +40,8 @@ interface Answers {
   'GET /api/settings/model-access': ModelAccess
   'PUT /api/settings/model-access': ModelAccess
   'DELETE /api/settings/model-access': ModelAccess
+  'GET /api/settings/stories-priorities': StoriesPreferences
+  'PUT /api/settings/stories-priorities': StoriesPreferences
   'GET /api/feeds': z.input<typeof subscriptionListSchema>
   'POST /api/subscriptions/preview': z.input<typeof feedPreviewResponseSchema>
   'POST /api/subscriptions': z.input<typeof createSubscriptionResponseSchema>
@@ -93,6 +96,7 @@ export class StubbedApi {
     this.on('GET /api/library', { body: library({ total: 0, items: [] }) })
     this.on('GET /api/settings', { body: { timezone: 'UTC' } })
     this.on('GET /api/settings/model-access', { body: { kind: 'unconfigured' } })
+    this.on('GET /api/settings/stories-priorities', { body: { priorities: null } })
   }
 
   on<R extends RouteKey>(route: R, reply: Route<Answers[R]>): this {

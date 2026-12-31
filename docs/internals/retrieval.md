@@ -16,7 +16,7 @@ Only the OpenRouter operations accept a key. They restrict the origin and refuse
 ## Deadlines
 
 - The wait for an answer and the wait for the body have separate deadlines. With one, a Feed that sends a large body slowly looks like one that never answered.
-- A model can take over a minute, and OpenRouter can send headers first, so both of its deadlines are long. Checking a key is a separate operation so the User does not wait behind background requests.
+- A model can take over a minute before answering, and OpenRouter sends headers first while streaming keepalive spaces during long reasoning passes (a DeepSeek Flash sort at `max` effort exceeded 120 seconds in December 2026), so both deadlines are long. Checking a key is a separate operation so the User does not wait behind background requests.
 
 ## Capacity
 

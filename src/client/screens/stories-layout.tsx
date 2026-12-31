@@ -1,12 +1,16 @@
-import { type ReactNode, use, useEffect, useEffectEvent, useMemo } from 'react'
+import { type ReactNode, use, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { z } from 'zod'
-import type { DateKey, Stories, Story as StoryOf, StoryEntry } from '../../shared/api.js'
+import type { DevelopingStory, Stories, StoryEntry, Topic as TopicOf } from '../../shared/api.js'
+import type { Rhythm } from '../../shared/rhythm.js'
 import { fetchStories } from '../api.js'
-import { counted, entryTime, sortedWhen } from '../day-names.js'
+import { counted, entryDate, sortedWhen } from '../day-names.js'
 import { settingsPath, useKept } from '../routing.js'
+import { useStoredChoice } from '../stored-choice.js'
 import {
   ActionCell,
   ActionLink,
+  AlsoSplit,
+  Briefing,
   type CellChoice,
   EntryRow,
   FeedLink,
@@ -15,19 +19,37 @@ import {
   Legend,
   LoadFailure,
   ModelText,
+  OverviewBand,
   Skeleton,
+  StoriesFold,
+  StoriesLensBar,
   Story,
   SubscriptionsContext,
   Topic,
+  TopicDisclosure,
   TopicList,
   usePhone,
   useRhythmOf,
 } from '../ui/index.js'
 import { useResource } from '../use-resource.js'
-import { entriesOf, type HeldStories } from './held-stories.js'
+import {
+  type AlsoPartition,
+  entriesOf,
+  type HeldStories,
+  partitionAlsoInFeeds,
+  STORIES_VIEW,
+  type StoriesView,
+} from './held-stories.js'
 import type { ReaderGlimpse } from './reader-screen.js'
 
 type Arranged = Extract<Stories, { kind: 'arranged' }>
+
+const VIEW_OPTIONS = [
+  { value: 'front-page', label: 'Front page' },
+  { value: 'topics', label: 'Topics' },
+] as const satisfies readonly { readonly value: StoriesView; readonly label: string }[]
+
+const MAX_CLUSTER_VISIBLE = 4
 
 export interface StoriesActions {
   onHold(held: HeldStories): void
@@ -42,6 +64,13 @@ interface StoriesLayoutProps {
   readonly actions: StoriesActions
 }
 
+interface JumpSection {
+  readonly id: string
+  readonly name: string
+  readonly byModel: boolean
+  readonly count: number
+}
+
 export function StoriesLayout({
   revision,
   layout,
@@ -49,35 +78,34 @@ export function StoriesLayout({
   ...props
 }: StoriesLayoutProps & { readonly revision: string | undefined; readonly layout: CellChoice }) {
   const { rhythms } = use(SubscriptionsContext)
+  const rhythmOf = useRhythmOf()
   const [visit, keepVisit] = useKept('stories', z.number())
+  const view = useStoredChoice(STORIES_VIEW)
   const open = held?.visit === visit ? held : undefined
-  const sections = useMemo(() => (open && rhythms ? sectionsOf(open.stories) : []), [open, rhythms])
+  const also = useMemo(
+    () => (open && rhythms && open.stories.kind === 'arranged' ? partitionAlsoInFeeds(open.stories, rhythmOf) : null),
+    [open, rhythms, rhythmOf],
+  )
+  const jumps = useMemo(() => (open && also ? jumpSectionsOf(open.stories, view, also) : []), [open, view, also])
+  const jumpLabel = view === 'front-page' ? 'Sections' : 'Topics'
+
   return (
     <>
       <ActionCell
         name="Digest"
         revision={revision}
         time={
-          sections.length > 0
+          jumps.length > 0
             ? {
-                label: 'Topics',
+                label: jumpLabel,
                 summary: 'Last 36 hours',
-                node: (
-                  <TopicList
-                    topics={sections.map(({ id, name, byModel, entries }) => ({
-                      id,
-                      name,
-                      byModel,
-                      count: entries.length,
-                    }))}
-                  />
-                ),
+                node: <TopicList label={jumpLabel} topics={jumps} />,
               }
             : undefined
         }
         view={[layout]}
       />
-      <StoriesPage held={open} keepVisit={keepVisit} sections={sections} {...props} />
+      <StoriesPage held={open} keepVisit={keepVisit} view={view} also={also} {...props} />
     </>
   )
 }
@@ -85,10 +113,15 @@ export function StoriesLayout({
 function StoriesPage({
   held,
   keepVisit,
-  sections,
+  view,
+  also,
   noFeeds,
   actions,
-}: StoriesLayoutProps & { readonly sections: readonly TopicSection[]; keepVisit(visit: number): void }) {
+}: StoriesLayoutProps & {
+  readonly view: StoriesView
+  readonly also: AlsoPartition | null
+  keepVisit(visit: number): void
+}) {
   const { list, rhythms } = use(SubscriptionsContext)
   if (!held) {
     return (
@@ -111,7 +144,7 @@ function StoriesPage({
       </StoriesNotice>
     )
   }
-  if (!rhythms) return <StoriesWaiting />
+  if (!rhythms || !also) return <StoriesWaiting />
   const failure = stories.failure ? (
     <SortingFailure failure={stories.failure} onShowSettings={actions.onShowSettings} />
   ) : null
@@ -126,7 +159,8 @@ function StoriesPage({
   return (
     <Arrangement
       stories={stories}
-      sections={sections}
+      view={view}
+      also={also}
       entries={entries}
       failure={failure}
       onOpenItem={(entry) => actions.onOpenItem(entry.feedItemId, { ...entry, today: stories.today }, held.visit)}
@@ -211,55 +245,57 @@ interface EntryActions {
   onOpenFeed(feedId: number): void
 }
 
-interface TopicSection {
-  readonly id: string
-  readonly name: string
-  readonly byModel: boolean
-  readonly stories: readonly StoryOf[]
-  readonly entries: readonly StoryEntry[]
-}
-
-function sectionsOf(stories: Stories): readonly TopicSection[] {
+function jumpSectionsOf(stories: Stories, view: StoriesView, also: AlsoPartition): readonly JumpSection[] {
   if (stories.kind === 'unconfigured') return []
-  const { notYetSorted, topics } = stories
-  const unsorted: TopicSection = {
-    id: 'not-yet-sorted',
-    name: 'Not yet sorted',
-    byModel: false,
-    stories: notYetSorted.map((entry) => ({
-      storyId: entry.feedItemId,
-      sentence: null,
-      publishers: [],
-      entries: [entry],
-    })),
-    entries: notYetSorted,
+  const unsorted =
+    stories.notYetSorted.length > 0
+      ? [{ id: 'not-yet-sorted', name: 'Not yet sorted', byModel: false, count: stories.notYetSorted.length }]
+      : []
+  if (view === 'topics') {
+    return [
+      ...unsorted,
+      ...stories.topics.map((topic) => ({
+        id: `topic-${topic.topicId}`,
+        name: topic.name,
+        byModel: true,
+        count: topicEntriesOf(topic).length,
+      })),
+    ]
   }
   return [
-    ...(notYetSorted.length > 0 ? [unsorted] : []),
-    ...topics.map(({ topicId, name, stories }) => ({
-      id: `topic-${topicId}`,
-      name,
-      byModel: true,
-      stories,
-      entries: stories.flatMap((story) => story.entries),
-    })),
+    ...unsorted,
+    ...(stories.developing.length > 0
+      ? [{ id: 'developing', name: 'Developing', byModel: false, count: stories.developing.length }]
+      : []),
+    ...(stories.standouts.length > 0
+      ? [{ id: 'standouts', name: 'Standouts', byModel: false, count: stories.standouts.length }]
+      : []),
+    ...(also.all.length > 0
+      ? [{ id: 'also-in-your-feeds', name: 'Also in your feeds', byModel: false, count: also.all.length }]
+      : []),
   ]
 }
 
 function Arrangement({
-  stories: { model, sortedAt, today },
-  sections,
+  stories,
+  view,
+  also,
   entries,
   failure,
   ...actions
 }: EntryActions & {
   readonly stories: Arranged
-  readonly sections: readonly TopicSection[]
+  readonly view: StoriesView
+  readonly also: AlsoPartition
   readonly entries: readonly StoryEntry[]
   readonly failure: ReactNode
 }) {
   const phone = usePhone()
+  const { model, sortedAt, today, overview, developing, standouts, notYetSorted, topics } = stories
   const sorted = sortedAt ? `, sorted ${sortedWhen(sortedAt.date, sortedAt.displayTime, today)}` : ''
+  const modelName = unprefixed(model)
+  const hasSorted = topics.length > 0 || developing.length > 0 || standouts.length > 0
+
   return (
     <div className="x-lands">
       <h1 className="visually-hidden">Digest</h1>
@@ -270,24 +306,38 @@ function Arrangement({
           </LedgerRow>
         </Ledger>
       ) : null}
-      <p className={phone ? 'x-stories-note x-grey' : 'visually-hidden'}>
-        {coverageOf(entries)}
-        {sorted}. <ModelText>Italic</ModelText> lines are written by <bdi>{unprefixed(model)}</bdi>; titles are the
-        publishers’ own.
-      </p>
-      {sections.map(({ id, name, byModel, stories, entries }) => (
-        <Topic key={id} id={id} name={name} byModel={byModel} coverage={coverageOf(entries)}>
-          {stories.map((story) => (
-            <TopicStory key={story.storyId} story={story} today={today} {...actions} />
+      {overview ? (
+        <OverviewBand coverage={coverageOf(entries)} colophon={`Summary by ${modelName}${sorted}`}>
+          {overview}
+        </OverviewBand>
+      ) : (
+        <p className={phone ? 'x-stories-note x-grey' : 'visually-hidden'}>
+          {coverageOf(entries)}
+          {sorted}. <ModelText>Italic</ModelText> lines are written by <bdi>{modelName}</bdi>; titles are the
+          publishers’ own.
+        </p>
+      )}
+      {hasSorted ? (
+        <StoriesLensBar options={VIEW_OPTIONS} value={view} meta="Last 36 hours" onChange={STORIES_VIEW.choose} />
+      ) : null}
+      {notYetSorted.length > 0 ? (
+        <Topic id="not-yet-sorted" name="Not yet sorted" byModel={false} coverage={coverageOf(notYetSorted)}>
+          {notYetSorted.map((entry) => (
+            <Entry key={entry.feedItemId} entry={entry} {...actions} />
           ))}
         </Topic>
-      ))}
+      ) : null}
+      {view === 'front-page' ? (
+        <FrontPageSections developing={developing} standouts={standouts} also={also} {...actions} />
+      ) : (
+        <TopicsSections topics={topics} {...actions} />
+      )}
       <Legend
-        label="Topic"
+        label={view === 'front-page' ? 'Section' : 'Topic'}
         title={
           <>
-            Title, <ModelText>{`with a line by ${unprefixed(model)}`}</ModelText>
-            {sorted}
+            Overview, briefings and <ModelText>italic lines</ModelText> by {modelName}
+            {sorted}; titles are the publishers’ own.
           </>
         }
       />
@@ -295,38 +345,234 @@ function Arrangement({
   )
 }
 
-function TopicStory({
-  story: { entries, publishers, sentence },
-  today,
+function FrontPageSections({
+  developing,
+  standouts,
+  also,
   ...actions
-}: EntryActions & { readonly story: StoryOf; readonly today: DateKey }) {
-  const severalPublishers = publishers.length > 1
-  const rows = entries.map((entry) => (
-    <Entry key={entry.feedItemId} entry={entry} today={today} withGist={!severalPublishers} {...actions} />
-  ))
-  if (severalPublishers) {
-    return (
-      <Story
-        sentence={sentence}
-        coverage={`${counted(publishers.length, 'publisher')}, ${counted(entries.length, 'Feed Item')}`}
-        nested={rows}
-      />
-    )
+}: EntryActions & {
+  readonly developing: readonly DevelopingStory[]
+  readonly standouts: Arranged['standouts']
+  readonly also: AlsoPartition
+}) {
+  const rhythmOf = useRhythmOf()
+  const [expandedClusters, setExpandedClusters] = useState<ReadonlySet<number>>(() => new Set())
+  const [openFolds, setOpenFolds] = useState<ReadonlySet<number>>(() => new Set())
+
+  const toggleFold = (feedId: number) =>
+    setOpenFolds((current) => {
+      const next = new Set(current)
+      if (next.has(feedId)) next.delete(feedId)
+      else next.add(feedId)
+      return next
+    })
+
+  return (
+    <>
+      {developing.length > 0 ? (
+        <Topic
+          id="developing"
+          name="Developing"
+          byModel={false}
+          prominent
+          coverage={counted(developing.length, 'story', 'stories')}
+        >
+          {developing.map((cluster) => (
+            <DevelopingCluster
+              key={cluster.developingId}
+              cluster={cluster}
+              expanded={expandedClusters.has(cluster.developingId)}
+              onExpand={() =>
+                setExpandedClusters((current) => {
+                  const next = new Set(current)
+                  next.add(cluster.developingId)
+                  return next
+                })
+              }
+              {...actions}
+            />
+          ))}
+        </Topic>
+      ) : null}
+      {standouts.length > 0 ? (
+        <Topic id="standouts" name="Standouts" byModel={false} prominent coverage={counted(standouts.length, 'pick')}>
+          {standouts.map(({ entry, note }) => (
+            <Entry key={entry.feedItemId} entry={entry} note={note} {...actions} />
+          ))}
+        </Topic>
+      ) : null}
+      {also.all.length > 0 ? (
+        <Topic
+          id="also-in-your-feeds"
+          name="Also in your feeds"
+          byModel={false}
+          coverage={coverageOf(also.all)}
+          sublabel={also.folded.length > 0 ? `${also.direct.length} shown, ${also.folded.length} folded` : undefined}
+        >
+          {also.direct.map((entry) => (
+            <Entry key={entry.feedItemId} entry={entry} {...actions} />
+          ))}
+          {also.direct.length > 0 && also.folded.length > 0 ? <AlsoSplit /> : null}
+          {also.folded.map((group) => {
+            const latest = group.entries[0]
+            if (!latest) return null
+            return (
+              <StoriesFold
+                key={group.feedId}
+                open={openFolds.has(group.feedId)}
+                feedTitle={group.feedTitle}
+                rhythm={rhythmOf(group.feedId)}
+                count={counted(group.entries.length, 'Feed Item')}
+                latest={latest.title}
+                onToggle={() => toggleFold(group.feedId)}
+              >
+                {group.entries.map((entry) => (
+                  <Entry key={entry.feedItemId} entry={entry} {...actions} />
+                ))}
+              </StoriesFold>
+            )
+          })}
+        </Topic>
+      ) : null}
+    </>
+  )
+}
+
+function DevelopingCluster({
+  cluster,
+  expanded,
+  onExpand,
+  ...actions
+}: EntryActions & {
+  readonly cluster: DevelopingStory
+  readonly expanded: boolean
+  onExpand(): void
+}) {
+  const publishers = new Set(cluster.entries.map((entry) => entry.feedId)).size
+  const coverage = `${counted(publishers, 'publisher')}, ${counted(cluster.entries.length, 'Feed Item')}`
+  const visible = expanded ? cluster.entries : representativeEntries(cluster.entries, MAX_CLUSTER_VISIBLE)
+  const hiddenCount = cluster.entries.length - visible.length
+  return (
+    <Story
+      sentence={cluster.sentence}
+      coverage={coverage}
+      nested={visible.map((entry) => <Entry key={entry.feedItemId} entry={entry} {...actions} />)}
+      overflow={hiddenCount > 0 ? { label: `+${hiddenCount} more`, onExpand } : undefined}
+    />
+  )
+}
+
+function representativeEntries(entries: readonly StoryEntry[], limit: number): readonly StoryEntry[] {
+  if (entries.length <= limit) return entries
+  const chosen = new Set<number>()
+  const seenFeeds = new Set<number>()
+  for (const entry of entries) {
+    if (chosen.size >= limit) break
+    if (seenFeeds.has(entry.feedId)) continue
+    seenFeeds.add(entry.feedId)
+    chosen.add(entry.feedItemId)
   }
-  const [lead, ...rest] = rows
-  return <Story lead={lead} nested={rest.length > 0 ? rest : undefined} />
+  for (const entry of entries) {
+    if (chosen.size >= limit) break
+    chosen.add(entry.feedItemId)
+  }
+  return entries.filter((entry) => chosen.has(entry.feedItemId))
+}
+
+function TopicsSections({
+  topics,
+  ...actions
+}: EntryActions & {
+  readonly topics: readonly TopicOf[]
+}) {
+  const rhythmOf = useRhythmOf()
+  const [openTopics, setOpenTopics] = useState<ReadonlySet<number>>(() => new Set())
+  const toggleTopic = (topicId: number) =>
+    setOpenTopics((current) => {
+      const next = new Set(current)
+      if (next.has(topicId)) next.delete(topicId)
+      else next.add(topicId)
+      return next
+    })
+
+  return (
+    <>
+      {topics.map((topic) => (
+        <TopicSectionView
+          key={topic.topicId}
+          topic={topic}
+          rhythmOf={rhythmOf}
+          open={openTopics.has(topic.topicId)}
+          onToggle={() => toggleTopic(topic.topicId)}
+          {...actions}
+        />
+      ))}
+    </>
+  )
+}
+
+function TopicSectionView({
+  topic,
+  rhythmOf,
+  open,
+  onToggle,
+  ...actions
+}: EntryActions & {
+  readonly topic: TopicOf
+  readonly rhythmOf: (feedId: number) => Rhythm
+  readonly open: boolean
+  onToggle(): void
+}) {
+  const entries = topicEntriesOf(topic)
+  const byId = useMemo(() => new Map(entries.map((entry) => [entry.feedItemId, entry])), [entries])
+  const rows = entries.map((entry) => <Entry key={entry.feedItemId} entry={entry} {...actions} />)
+  const countLabel = counted(entries.length, 'Feed Item')
+
+  return (
+    <Topic
+      id={`topic-${topic.topicId}`}
+      name={topic.name}
+      byModel
+      coverage={coverageOf(entries)}
+      briefing={
+        topic.briefing.length > 0 ? (
+          <Briefing
+            parts={topic.briefing}
+            targetOf={(feedItemId) => {
+              const entry = byId.get(feedItemId)
+              return entry ? { rhythm: rhythmOf(entry.feedId), title: entry.title } : undefined
+            }}
+            onOpenItem={(feedItemId) => {
+              const entry = byId.get(feedItemId)
+              if (entry) actions.onOpenItem(entry)
+            }}
+          />
+        ) : undefined
+      }
+    >
+      {topic.briefing.length > 0 ? (
+        <TopicDisclosure open={open} label={`Show ${countLabel}`} openLabel={`Hide ${countLabel}`} onToggle={onToggle}>
+          {rows}
+        </TopicDisclosure>
+      ) : (
+        rows
+      )}
+    </Topic>
+  )
+}
+
+function topicEntriesOf(topic: TopicOf): readonly StoryEntry[] {
+  return topic.stories.flatMap((story) => story.entries)
 }
 
 function Entry({
   entry,
-  today,
-  withGist,
+  note = null,
   onOpenItem,
   onOpenFeed,
 }: EntryActions & {
   readonly entry: StoryEntry
-  readonly today: DateKey
-  readonly withGist: boolean
+  readonly note?: string | null
 }) {
   const rhythmOf = useRhythmOf()
   return (
@@ -336,8 +582,8 @@ function Entry({
         <FeedLink feedId={entry.feedId} title={entry.feedTitle} rhythm={rhythmOf(entry.feedId)} onOpen={onOpenFeed} />
       }
       alsoIn={entry.alsoIn.map(({ feedTitle }) => feedTitle)}
-      time={entryTime(entry.date, entry.displayTime, today)}
-      gist={withGist ? entry.gist : null}
+      time={entryDate(entry.date)}
+      note={note}
       onOpen={() => onOpenItem(entry)}
     />
   )

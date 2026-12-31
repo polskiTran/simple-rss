@@ -15,7 +15,7 @@ Against neutral ink and paper, a Feed's colour conveys its Rhythm. Even an Inact
 
 ## Typography
 
-Upright titles and italic model text distinguish the publisher's words from a Gist without repeating a badge on every row. The spoken Gist label in `@src/client/ui/topic.tsx` makes that distinction audible.
+Upright titles and italic model text distinguish the publisher's words from short model-written lines without repeating a badge on every row. Longer multi-sentence model prose stays upright for readability instead of slanting whole paragraphs, relying on the Overview colophon and the page legend for attribution. The spoken label in `@src/client/ui/topic.tsx` makes the row distinction audible.
 
 In Reader View, limit the line length and increase line spacing for sustained reading. Inside the article, italics carry the publisher's emphasis. See `@src/client/screens/screens.css`.
 
@@ -31,7 +31,7 @@ A fade on every step through Feed Items interrupts reading. The action cell open
 
 Save belongs with the Feed Item it affects. A layout choice affects the whole view and belongs in the action cell. Its pink star and recessed controls in `@src/client/ui/cell.css` stand apart from the flat ledger. Both use the primitives in `@src/client/ui/index.ts`.
 
-Permanent rows of options pushed the first Feed Item down on every visit, so they moved into the action cell at the cost of an extra press. Controls inside the cell pair icons with short captions so readers scan by shape rather than prose, while sustained forms open on the ledger to avoid mobile keyboard collisions and cramped previews. In Settings the choices are the content; they stay on pages of labelled fields because forms that opened between rows pushed other settings out of view, and the star stays in the corner so every loaded signed-in screen shares the same landmark.
+Permanent rows of options pushed the first Feed Item down on every visit, so they moved into the action cell at the cost of an extra press. The Stories lens switch in `@src/client/screens/stories-layout.tsx` stays inline below the shared Overview because readers flip between both views within one visit and it leaves the Overview at the top of the screen. Controls inside the cell pair icons with short captions so readers scan by shape rather than prose, while sustained forms open on the ledger to avoid mobile keyboard collisions and cramped previews. In Settings the choices are the content; they stay on pages of labelled fields because forms that opened between rows pushed other settings out of view, and the star stays in the corner so every loaded signed-in screen shares the same landmark.
 
 Base UI supplies keyboard and focus behaviour. Native controls stay where a phone's own picker is better, as with timezones and files.
 

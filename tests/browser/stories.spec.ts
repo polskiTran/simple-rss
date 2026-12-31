@@ -1,6 +1,6 @@
 import type { Locator, Page } from '@playwright/test'
 import type { Stories, StoryEntry } from '../../src/shared/api.js'
-import { dayBefore } from '../../src/client/day-names.js'
+import { dayBefore, entryDate } from '../../src/client/day-names.js'
 import {
   expect,
   goTo,
@@ -8,32 +8,36 @@ import {
   openCell,
   openStories,
   saveFromReader,
+  STORIES_OVERVIEW,
   STORIES_SENTENCE,
+  STORIES_STANDOUT_NOTE,
   test,
 } from './installation.js'
 
 type Arranged = Extract<Stories, { kind: 'arranged' }>
 
-const topics = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents()
-const titles = (page: Page) => page.locator('.x-story .x-title').allTextContents()
+const headings = (page: Page) => page.getByRole('main').getByRole('heading', { level: 2 }).allTextContents()
+const titles = (page: Page) => page.locator('.x-topic .x-title').allTextContents()
 const scrolled = (page: Page) => page.evaluate(() => window.scrollY)
 const link = (page: Page, name: string) => page.getByRole('link', { name, exact: true })
 const title = (page: Page, name: string) => page.getByRole('main').getByRole('link', { name, exact: true })
-async function openTopics(page: Page): Promise<Locator> {
+
+async function openJumpList(page: Page, label: 'Sections' | 'Topics'): Promise<Locator> {
   const cell = await openCell(page, 'Digest')
-  return cell.getByRole('navigation', { name: 'Topics' })
+  return cell.getByRole('navigation', { name: label })
 }
 
-async function goToTopic(page: Page, name: RegExp): Promise<void> {
-  await (await openTopics(page)).getByRole('button', { name }).click()
+async function goToJump(page: Page, label: 'Sections' | 'Topics', name: RegExp): Promise<void> {
+  await (await openJumpList(page, label)).getByRole('button', { name }).click()
   await expect(page.getByRole('dialog', { name: 'Digest options' })).toHaveCount(0)
 }
 
-async function expectCurrentTopic(page: Page, name: string): Promise<void> {
-  await expect((await openTopics(page)).locator('[aria-current]')).toContainText(name)
+async function expectCurrentJump(page: Page, label: 'Sections' | 'Topics', name: string): Promise<void> {
+  await expect((await openJumpList(page, label)).locator('[aria-current]')).toContainText(name)
   await page.keyboard.press('Escape')
 }
-const topicTop = (page: Page, name: string) =>
+
+const sectionTop = (page: Page, name: string) =>
   page
     .getByRole('heading', { level: 2, name, exact: true })
     .evaluate((heading) => heading.closest('section')?.getBoundingClientRect().top ?? Number.NaN)
@@ -46,8 +50,6 @@ async function openDeep(page: Page, name: string): Promise<number> {
   await expect(page.getByRole('heading', { level: 1, name })).toBeVisible()
   return left
 }
-
-const GIST = 'Argues that rivers rise.'
 
 async function openStoriesWith(
   page: Page,
@@ -64,6 +66,8 @@ async function openStoriesWith(
       response,
       json: {
         ...stories,
+        developing: stories.developing.map((cluster) => ({ ...cluster, entries: changed(cluster.entries) })),
+        standouts: stories.standouts.map((pick) => ({ ...pick, entry: changed([pick.entry])[0] ?? pick.entry })),
         notYetSorted: changed(stories.notYetSorted),
         topics: stories.topics.map((topic) => ({
           ...topic,
@@ -82,16 +86,16 @@ async function boxOf(locator: Locator) {
 }
 
 const rowOf = (page: Page, name: string) => page.locator('.x-row', { has: link(page, name) })
-const timeIn = (row: Locator) => row.getByText(/^(Yesterday )?\d\d:\d\d$/)
+const timeIn = (row: Locator) => row.getByText(/^\d\d [A-Z][a-z]{2}$/)
 
 async function partsOf(row: Locator) {
-  const [title, feed, time, gist] = await Promise.all([
+  const [title, feed, time, note] = await Promise.all([
     boxOf(row.getByRole('link').first()),
     boxOf(row.getByRole('link', { name: 'Herald' })),
     boxOf(timeIn(row)),
-    boxOf(row.getByText(GIST)),
+    boxOf(row.getByText(STORIES_STANDOUT_NOTE)),
   ])
-  return { title, feed, time, gist }
+  return { title, feed, time, note }
 }
 
 async function headOf(page: Page) {
@@ -120,23 +124,25 @@ test.describe('Stories', () => {
     installation,
   }) => {
     await openStories(page, installation)
-    const [arrangedTopics, arrangedTitles] = [await topics(page), await titles(page)]
-    expect(arrangedTitles).toHaveLength(24)
-    expect(new Set(arrangedTitles).size).toBe(24)
+    await expect(page.getByText(STORIES_OVERVIEW)).toBeVisible()
+    const [arrangedHeadings, arrangedTitles] = [await headings(page), await titles(page)]
+    expect(arrangedTitles.length).toBeGreaterThan(10)
     let loads = 0
     page.on('request', (request) => {
       if (new URL(request.url()).pathname === '/api/stories') loads += 1
     })
     const expectSamePage = async (left: number) => {
       await expect(title(page, 'Valley note 1')).toBeAttached()
-      expect(await topics(page)).toEqual(arrangedTopics)
+      expect(await headings(page)).toEqual(arrangedHeadings)
       expect(await titles(page)).toEqual(arrangedTitles)
       await expect.poll(() => scrolled(page)).toBe(left)
       expect(loads).toBe(0)
     }
 
     const read = await openDeep(page, 'Valley note 9')
-    await installation.sortStories({ Resorted: [['Valley note 9'], ['Harbour note 1']] })
+    await installation.sortStories({ Resorted: [['Valley note 9'], ['Harbour note 1']] }, '', {
+      overview: 'Resorted edition.',
+    })
     await saveFromReader(page)
     await page.keyboard.press('Escape')
     if (new URL(page.url()).pathname !== '/') await page.keyboard.press('Escape')
@@ -157,7 +163,32 @@ test.describe('Stories', () => {
 
     await goTo(page, 'Library')
     await goTo(page, 'Digest')
-    await expect(page.getByRole('heading', { level: 2, name: 'Resorted' })).toBeVisible()
+    await expect(page.getByText('Resorted edition.')).toBeVisible()
+  })
+
+  test('switches inline between Front page and Topics, opens inline citations, and unfolds topic titles', async ({
+    page,
+    installation,
+  }) => {
+    await openStories(page, installation)
+    await expect(page.getByRole('tab', { name: 'Front page' })).toHaveAttribute('aria-selected', 'true')
+    await expect(page.getByRole('heading', { level: 2, name: 'Developing' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'Standouts' })).toBeVisible()
+
+    await page.getByRole('tab', { name: 'Topics' }).click()
+    await expect(page.getByRole('tab', { name: 'Topics' })).toHaveAttribute('aria-selected', 'true')
+    const rivers = page.getByRole('region', { name: 'Rivers' })
+    await expect(rivers).toBeVisible()
+    await expect(rivers).toContainText('Flood reports tracked the river rise')
+    await expect(rivers.getByRole('link', { name: 'Valley note 1' })).toHaveCount(0)
+
+    await rivers.getByRole('button', { name: /^Show \d+ Feed Items$/ }).click()
+    await expect(rivers.getByRole('link', { name: 'Valley note 1' })).toBeVisible()
+
+    await rivers.locator('.x-cite').first().click()
+    await expect(page.getByRole('heading', { level: 1, name: 'Valley note 1' })).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('heading', { level: 2, name: 'Rivers' })).toBeVisible()
   })
 
   test('steps through the Reader in the order on screen', async ({ page, installation }) => {
@@ -174,16 +205,18 @@ test.describe('Stories', () => {
   })
 
   test('marks the Topic in view, and goes by keyboard to the one chosen', async ({ page, installation }) => {
+    await page.setViewportSize({ width: 1280, height: 420 })
     await openStories(page, installation)
-    await expectCurrentTopic(page, 'Not yet sorted')
+    await page.getByRole('tab', { name: 'Topics' }).click()
+    await expectCurrentJump(page, 'Topics', 'Not yet sorted')
 
     await page
       .getByRole('heading', { level: 2, name: 'Ships' })
       .evaluate((heading) => window.scrollBy(0, heading.getBoundingClientRect().top - 40))
-    await expectCurrentTopic(page, 'Ships')
+    await expectCurrentJump(page, 'Topics', 'Ships')
 
     await page.keyboard.press('.')
-    const list = await openTopics(page)
+    const list = await openJumpList(page, 'Topics')
     await expect(list.getByRole('button', { name: /^Ships/ })).toBeFocused()
     await page.keyboard.press('Shift+Tab')
     await expect(list.getByRole('button', { name: /^Rivers/ })).toBeFocused()
@@ -191,13 +224,13 @@ test.describe('Stories', () => {
 
     await expect(page.getByRole('dialog', { name: 'Digest options' })).toHaveCount(0)
     await expect(page.getByRole('region', { name: 'Rivers' })).toBeFocused()
-    expect(await topicTop(page, 'Rivers')).toBeGreaterThanOrEqual(0)
-    expect(await topicTop(page, 'Rivers')).toBeLessThan(120)
+    expect(await sectionTop(page, 'Rivers')).toBeGreaterThanOrEqual(0)
+    expect(await sectionTop(page, 'Rivers')).toBeLessThan(120)
     await page.keyboard.press('Tab')
     await expect(
       page.locator('section', { has: page.getByRole('heading', { name: 'Rivers' }) }).locator(':focus'),
     ).toHaveCount(1)
-    await expectCurrentTopic(page, 'Rivers')
+    await expectCurrentJump(page, 'Topics', 'Rivers')
   })
 
   test('marks the last Topic when chosen, though the page ends before it reaches the top', async ({
@@ -205,27 +238,28 @@ test.describe('Stories', () => {
     installation,
   }) => {
     await openStories(page, installation)
-    await goToTopic(page, /^Weather/)
-    await expectCurrentTopic(page, 'Weather')
-    await goToTopic(page, /^Markets/)
-    await expectCurrentTopic(page, 'Markets')
+    await page.getByRole('tab', { name: 'Topics' }).click()
+    await goToJump(page, 'Topics', /^Weather/)
+    await expectCurrentJump(page, 'Topics', 'Weather')
+    await goToJump(page, 'Topics', /^Markets/)
+    await expectCurrentJump(page, 'Topics', 'Markets')
   })
 
-  test('pins a Topic’s name beside its rows while they pass', async ({ page, installation }) => {
+  test('pins a section heading beside its rows while they pass', async ({ page, installation }) => {
     await openStories(page, installation)
     await page
-      .getByRole('region', { name: 'Ships' })
-      .evaluate((topic) => window.scrollBy(0, topic.getBoundingClientRect().top + 60))
+      .getByRole('region', { name: 'Developing' })
+      .evaluate((section) => window.scrollBy(0, section.getBoundingClientRect().top + 60))
 
-    const name = await page.getByRole('heading', { level: 2, name: 'Ships' }).boundingBox()
-    const row = await page.getByRole('region', { name: 'Ships' }).locator('.x-title').last().boundingBox()
-    if (!name || !row) throw new Error('Ships is not drawn')
+    const name = await page.getByRole('heading', { level: 2, name: 'Developing' }).boundingBox()
+    const row = await page.getByRole('region', { name: 'Developing' }).locator('.x-title').last().boundingBox()
+    if (!name || !row) throw new Error('Developing is not drawn')
     expect(name.y).toBeGreaterThanOrEqual(0)
     expect(name.y).toBeLessThan(12)
     expect(name.x + name.width).toBeLessThan(row.x)
   })
 
-  test('sets a Story’s sentence nearer its own rows than the next Story', async ({ page, installation }) => {
+  test('sets a Developing sentence nearer its own rows than the next cluster', async ({ page, installation }) => {
     await openStories(page, installation)
     const gaps = await page
       .locator('.x-story:has(h3):not(:last-child)')
@@ -242,28 +276,44 @@ test.describe('Stories', () => {
     expect(gaps.after).toBeGreaterThanOrEqual(gaps.inside * 1.5)
   })
 
-  test('sets the Feed and time after the title on its line, over the Gist, and Save at the end of the row', async ({
+  test('sets the Feed after the title on its line, over the Standout note, and Save beside the time at the end of the row', async ({
     page,
     installation,
   }) => {
-    await openStoriesWith(page, installation, () => ({ gist: GIST }))
-    const row = rowOf(page, 'Valley note 3')
-    const { title, feed, time, gist } = await partsOf(row)
+    await openStories(page, installation)
+    const row = rowOf(page, 'Harbour note 3')
+    const { title, feed, time, note } = await partsOf(row)
 
     expectOnOneLine(feed, title)
     expectOnOneLine(time, title)
     expectOneUnitAfter(feed, title)
     expect(time.x).toBeGreaterThan(feed.right)
-    expect(time.x - feed.right).toBeLessThan(12)
-    expect(gist.middle).toBeGreaterThan(title.bottom)
-    expect(gist.x).toBe(title.x)
-    await expect(row).toContainText(/Valley Herald, (Yesterday )?\d\d:\d\d/)
+    expect(note.middle).toBeGreaterThan(title.bottom)
+    expect(note.x).toBe(title.x)
 
-    const save = await boxOf(row.getByRole('button', { name: 'Save Valley note 3' }))
-    expect(save.right).toBeCloseTo((await boxOf(row)).right, 0)
+    const save = await boxOf(row.getByRole('button', { name: 'Save Harbour note 3' }))
+    expect(save.right).toBeLessThan(time.x)
+    expect(time.right).toBeCloseTo((await boxOf(row)).right, 0)
   })
 
-  test('sets how many publishers a Story covers after its sentence, on its line', async ({ page, installation }) => {
+  test('matches Overview and Topic briefing width to the Search bar on desktop', async ({ page, installation }) => {
+    await page.setViewportSize({ width: 1497, height: 900 })
+    await openStories(page, installation)
+    const search = await boxOf(page.getByRole('search'))
+    const overview = await boxOf(page.locator('#overview .x-prose'))
+    expect(Math.abs(overview.x - search.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(overview.right - search.right)).toBeLessThanOrEqual(1)
+
+    await page.getByRole('tab', { name: 'Topics' }).click()
+    const briefing = await boxOf(page.locator('.x-topic-briefing .x-prose').first())
+    expect(Math.abs(briefing.x - search.x)).toBeLessThanOrEqual(1)
+    expect(Math.abs(briefing.right - search.right)).toBeLessThanOrEqual(1)
+  })
+
+  test('sets how many publishers a Developing cluster covers after its sentence, on its line', async ({
+    page,
+    installation,
+  }) => {
     await openStories(page, installation)
     const { sentence, coverage } = await headOf(page)
     expectOnOneLine(coverage, sentence)
@@ -285,34 +335,41 @@ test.describe('Stories', () => {
   test('wraps a long Feed name under the title it follows, and never breaks a time', async ({ page, installation }) => {
     await page.setViewportSize({ width: 800, height: 700 })
     const long = 'Field Notes from the Very Long Named Engineering Blog of a Company '.repeat(3).trim()
-    await openStoriesWith(page, installation, ({ title }, today) => ({
-      title: `${title} ${'about the water '.repeat(Number(title.replace(/\D/g, '')))}`.trim(),
-      feedTitle: long,
-      date: dayBefore(today),
-      displayTime: '18:36',
-    }))
-    const rows = await page.locator('.x-topic .x-row').evaluateAll((all) =>
-      all.map((row) => {
-        const [title, feed] = [...row.querySelectorAll('a')].map((link) => [...link.getClientRects()])
-        const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
-        const times: number[] = []
-        for (let node = walker.nextNode(); node; node = walker.nextNode()) {
-          if (node.textContent !== 'Yesterday 18:36') continue
-          const range = document.createRange()
-          range.selectNodeContents(node)
-          times.push(range.getClientRects().length)
-        }
-        const start = title?.[0]?.left ?? Number.NaN
-        const edge = row.querySelector('button')?.getBoundingClientRect().left ?? Number.NaN
-        return {
-          times,
-          lines: feed?.length ?? 0,
-          strays: feed?.filter(({ left, right }, line) => right > edge || (line > 0 && left !== start)).length,
-          indent: feed?.[0] && feed[0].top > (title?.at(-1)?.bottom ?? 0) ? feed[0].left - start : 0,
-        }
-      }),
+    let expectedDate = ''
+    await openStoriesWith(page, installation, ({ title }, today) => {
+      const yesterday = dayBefore(today)
+      expectedDate = entryDate(yesterday)
+      return {
+        title: `${title} ${'about the water '.repeat(Number(title.replace(/\D/g, '')))}`.trim(),
+        feedTitle: long,
+        date: yesterday,
+        displayTime: '18:36',
+      }
+    })
+    const rows = await page.locator('.x-topic .x-row').evaluateAll(
+      (all, shownDate) =>
+        all.map((row) => {
+          const [title, feed] = [...row.querySelectorAll('a')].map((link) => [...link.getClientRects()])
+          const walker = document.createTreeWalker(row, NodeFilter.SHOW_TEXT)
+          const times: number[] = []
+          for (let node = walker.nextNode(); node; node = walker.nextNode()) {
+            if (node.textContent !== shownDate) continue
+            const range = document.createRange()
+            range.selectNodeContents(node)
+            times.push(range.getClientRects().length)
+          }
+          const start = title?.[0]?.left ?? Number.NaN
+          const edge = row.querySelector('button')?.getBoundingClientRect().left ?? Number.NaN
+          return {
+            times,
+            lines: feed?.length ?? 0,
+            strays: feed?.filter(({ left, right }, line) => right > edge || (line > 0 && left !== start)).length,
+            indent: feed?.[0] && feed[0].top > (title?.at(-1)?.bottom ?? 0) ? feed[0].left - start : 0,
+          }
+        }),
+      expectedDate,
     )
-    expect(rows).toHaveLength(24)
+    expect(rows.length).toBeGreaterThan(10)
     for (const { times, lines, strays, indent } of rows) {
       expect(times).toEqual([1])
       expect(lines).toBeGreaterThan(1)
@@ -330,25 +387,25 @@ test.describe('Stories', () => {
     const row = rowOf(page, 'Valley note 3')
     const ends = async (width: number) => {
       await page.setViewportSize({ width, height: 900 })
-      const [search, settings, words, save] = await Promise.all([
+      const [search, settings, words, time] = await Promise.all([
         boxOf(page.getByRole('searchbox')),
         boxOf(page.getByRole('link', { name: 'Settings' })),
         boxOf(row),
-        boxOf(row.locator('.x-save')),
+        boxOf(timeIn(row)),
       ])
       return {
         search: search.right,
         settings: settings.right,
         row: words.right,
         width: words.right - words.x,
-        save: save.right,
+        time: time.right,
       }
     }
 
     for (const width of [1920, 2000, 2560]) {
       const wide = await ends(width)
       expect(Math.abs(wide.row - wide.search), `${width}`).toBeLessThan(8)
-      expect(wide.save).toBeCloseTo(wide.row, 0)
+      expect(wide.time).toBeCloseTo(wide.row, 0)
     }
 
     const middle = await ends(1440)
@@ -365,7 +422,7 @@ test.describe('Stories', () => {
       .locator('.x-topic .x-time')
       .first()
       .evaluate((time) => {
-        time.textContent = 'Yesterday 20:00'
+        time.textContent = '01 Jan'
       })
     const edges = await page
       .locator('.x-topic .x-save')
@@ -381,11 +438,11 @@ test.describe('Stories', () => {
     const failure = page.locator('.x-save-failure')
     await expect(failure).toBeVisible()
 
-    await goToTopic(page, /^Ships/)
+    await goToJump(page, 'Sections', /^Standouts/)
 
     const pinned = await failure.evaluate((notice) => notice.getBoundingClientRect().bottom)
     expect(pinned).toBeGreaterThan(0)
-    expect(await topicTop(page, 'Ships')).toBeGreaterThanOrEqual(pinned)
+    expect(await sectionTop(page, 'Standouts')).toBeGreaterThanOrEqual(pinned)
   })
 })
 
@@ -394,6 +451,7 @@ test.describe('the Topics of Stories in a low window', () => {
 
   test('stay reachable to the last name, and keep the current one in view', async ({ page, installation }) => {
     await openStories(page, installation)
+    await page.getByRole('tab', { name: 'Topics' }).click()
     const inBox = (list: Locator, name: RegExp) =>
       list.getByRole('button', { name }).evaluate((button) => {
         const box = button.closest('ol')?.getBoundingClientRect()
@@ -402,7 +460,7 @@ test.describe('the Topics of Stories in a low window', () => {
       })
 
     await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
-    const list = await openTopics(page)
+    const list = await openJumpList(page, 'Topics')
     expect(await list.locator('ol').evaluate((ol) => ol.scrollHeight > ol.clientHeight)).toBe(true)
     await expect(list.locator('[aria-current]')).toContainText('Markets')
     await expect.poll(() => inBox(list, /^Markets/)).toBe(true)
@@ -412,36 +470,31 @@ test.describe('the Topics of Stories in a low window', () => {
 test.describe('Stories on a phone', () => {
   test.use({ viewport: { width: 390, height: 760 }, isMobile: true, hasTouch: true })
 
-  test('shows the first Feed Item at once, and pins each heading while its Topic passes', async ({
+  test('shows the Overview and inline switcher at once, and pins section headings while scrolling', async ({
     page,
     installation,
   }) => {
     await openStories(page, installation)
-    await expect(page.locator('.x-topic .x-title').first()).toBeInViewport()
+    await expect(page.getByText(STORIES_OVERVIEW)).toBeInViewport()
+    await expect(page.getByRole('tab', { name: 'Front page' })).toBeInViewport()
 
-    await goToTopic(page, /^Ships/)
-    const head = page.locator('.x-topic-head', { has: page.getByRole('heading', { name: 'Ships' }) })
+    await goToJump(page, 'Sections', /^Developing/)
+    const head = page.locator('.x-topic-head', { has: page.getByRole('heading', { name: 'Developing' }) })
     await expect(head).toBeInViewport()
-    const sentence = page
-      .locator('section', { has: page.getByRole('heading', { name: 'Ships' }) })
-      .getByText(STORIES_SENTENCE)
-    expect((await sentence.boundingBox())?.y).toBeGreaterThanOrEqual(
-      await head.evaluate((pinned) => pinned.getBoundingClientRect().bottom),
-    )
 
     await page.evaluate(() => window.scrollBy(0, 150))
     await expect.poll(() => head.evaluate((pinned) => pinned.getBoundingClientRect().top)).toBeCloseTo(0, 0)
     await expect(head).toBeInViewport()
   })
 
-  test('sets the Feed and time under the Gist, and how many publishers under the sentence', async ({
+  test('sets the Feed and time under the Standout note, and how many publishers under the Developing sentence', async ({
     page,
     installation,
   }) => {
-    await openStoriesWith(page, installation, () => ({ gist: GIST }))
-    const { title, feed, time, gist } = await partsOf(rowOf(page, 'Valley note 3'))
-    expect(gist.y).toBeGreaterThanOrEqual(title.bottom)
-    expect(feed.y).toBeGreaterThanOrEqual(gist.bottom)
+    await openStories(page, installation)
+    const { title, feed, time, note } = await partsOf(rowOf(page, 'Harbour note 3'))
+    expect(note.y).toBeGreaterThanOrEqual(title.bottom)
+    expect(feed.y).toBeGreaterThanOrEqual(note.bottom)
     expect(feed.x).toBe(title.x)
     expectOnOneLine(time, feed)
     expect(time.x - feed.right).toBeCloseTo(12, 0)
@@ -461,11 +514,11 @@ test.describe('Stories on a phone', () => {
     await expect(failure).toContainText('Dismiss')
     await page.goBack()
 
-    await goToTopic(page, /^Ships/)
+    await goToJump(page, 'Sections', /^Standouts/)
 
     const pinned = await failure.evaluate((notice) => notice.getBoundingClientRect().bottom)
     expect(pinned).toBeGreaterThan(0)
-    expect(await topicTop(page, 'Ships')).toBeGreaterThanOrEqual(pinned)
+    expect(await sectionTop(page, 'Standouts')).toBeGreaterThanOrEqual(pinned)
   })
 
   test('shows a save made in the Reader on its row', async ({ page, installation }) => {

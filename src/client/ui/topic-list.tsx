@@ -11,7 +11,13 @@ export interface ListedTopic {
 
 const READING_LINE = 120
 
-export function TopicList({ topics }: { readonly topics: readonly ListedTopic[] }) {
+export function TopicList({
+  topics,
+  label = 'Topics',
+}: {
+  readonly topics: readonly ListedTopic[]
+  readonly label?: string
+}) {
   const list = useRef<HTMLOListElement>(null)
   const { current, choose } = useSectionInView(topics.map(({ id }) => id))
 
@@ -23,7 +29,7 @@ export function TopicList({ topics }: { readonly topics: readonly ListedTopic[] 
   }, [current])
 
   return (
-    <nav aria-label="Topics">
+    <nav aria-label={label}>
       <ol ref={list} className="x-topic-list">
         {topics.map(({ id, name, byModel, count }) => (
           <li key={id}>

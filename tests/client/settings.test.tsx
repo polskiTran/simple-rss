@@ -10,6 +10,8 @@ afterEach(() => {
   vi.unstubAllGlobals()
   localStorage.clear()
   delete document.documentElement.dataset.appearance
+  delete document.documentElement.dataset.uiText
+  delete document.documentElement.dataset.readingText
 })
 
 function openSettings(path = '/settings') {
@@ -330,6 +332,36 @@ describe('the Settings Stories key and model', () => {
   })
 })
 
+const PRIORITIES = '/api/settings/stories-priorities'
+
+describe('the Settings Stories priorities', () => {
+  it('loads saved priorities, updates them, and clears when blank', async () => {
+    const api = stubApi()
+      .on(`GET ${PRIORITIES}`, { body: { priorities: 'Surface long essays from quiet blogs.' } })
+      .on(`PUT ${PRIORITIES}`, (request) => ({
+        body: { priorities: (request.body as { priorities: string | null }).priorities },
+      }))
+    openSettings('/settings/stories')
+    const user = userEvent.setup()
+
+    const field = await screen.findByLabelText('Priorities')
+    expect(field).toHaveProperty('value', 'Surface long essays from quiet blogs.')
+
+    await user.clear(field)
+    await user.type(field, 'Focus on systems and security.')
+    await user.click(screen.getByRole('button', { name: 'Save priorities' }))
+
+    expect(await screen.findByText('Saved. Applied on the next sort.')).toBeDefined()
+    expect(api.requestsTo(`PUT ${PRIORITIES}`)[0]?.body).toEqual({ priorities: 'Focus on systems and security.' })
+
+    await user.clear(field)
+    await user.click(screen.getByRole('button', { name: 'Save priorities' }))
+
+    expect(await screen.findByText('Priorities cleared.')).toBeDefined()
+    expect(api.requestsTo(`PUT ${PRIORITIES}`)[1]?.body).toEqual({ priorities: null })
+  })
+})
+
 describe('the Settings pages', () => {
   const pages = () => within(screen.getByRole('navigation', { name: 'Settings' }))
 
@@ -415,5 +447,35 @@ describe('the Settings appearance', () => {
 
     expect(document.documentElement.dataset.appearance).toBeUndefined()
     expect(localStorage.getItem('appearance')).toBeNull()
+  })
+})
+
+describe('the Settings text sizes', () => {
+  it('sets Interface text and Reading text independently on this device', async () => {
+    const api = stubApi()
+    openSettings()
+    const user = userEvent.setup()
+
+    const uiGroup = within(await screen.findByRole('group', { name: 'Interface text' }))
+    const readingGroup = within(screen.getByRole('group', { name: 'Reading text' }))
+
+    expect(uiGroup.getByRole('button', { name: 'Small' }).getAttribute('aria-pressed')).toBe('true')
+    expect(readingGroup.getByRole('button', { name: 'Medium' }).getAttribute('aria-pressed')).toBe('true')
+
+    await user.click(uiGroup.getByRole('button', { name: 'Large' }))
+    expect(document.documentElement.dataset.uiText).toBe('large')
+    expect(localStorage.getItem('ui-text-size')).toBe('large')
+
+    await user.click(readingGroup.getByRole('button', { name: 'Large' }))
+    expect(document.documentElement.dataset.readingText).toBe('large')
+    expect(localStorage.getItem('text-size')).toBe('large')
+
+    await user.click(uiGroup.getByRole('button', { name: 'Small' }))
+    await user.click(readingGroup.getByRole('button', { name: 'Medium' }))
+    expect(document.documentElement.dataset.uiText).toBeUndefined()
+    expect(document.documentElement.dataset.readingText).toBeUndefined()
+    expect(localStorage.getItem('ui-text-size')).toBeNull()
+    expect(localStorage.getItem('text-size')).toBeNull()
+    expect(api.requests.filter(({ method }) => method !== 'GET')).toEqual([])
   })
 })

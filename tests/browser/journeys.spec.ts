@@ -314,7 +314,7 @@ test.describe('journey of stories', () => {
     await installation.sortStories({ Rivers: [['Valley note 1', 'Harbour note 1']] }, 'Both saw the river rise.')
 
     await goTo(page, 'Digest')
-    await expect(page.getByRole('heading', { level: 2, name: 'Rivers' })).toBeVisible()
+    await expect(page.getByRole('heading', { level: 2, name: 'Developing' })).toBeVisible()
     await expect(page.getByText('Both saw the river rise.')).toBeVisible()
     await capture(page, 'sorted')
     await inMain(page, 'Valley note 1').click()
@@ -322,6 +322,8 @@ test.describe('journey of stories', () => {
     await page.goBack()
     await expect(page.getByRole('button', { name: 'Saved Valley note 1' })).toBeVisible()
     await capture(page, 'back-with-the-save')
+    await page.getByRole('tab', { name: 'Topics' }).click()
+    await expect(page.getByRole('heading', { level: 2, name: 'Rivers' })).toBeVisible()
     expect(installation.stored('SELECT name FROM topics')).toEqual([{ name: 'Rivers' }])
   })
 })
