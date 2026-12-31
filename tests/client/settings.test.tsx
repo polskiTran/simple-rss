@@ -1,7 +1,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react'
 import { userEvent } from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { ApiErrorCode, ModelAccess } from '../../src/shared/api.js'
+import { DEFAULT_MODEL, type ApiErrorCode, type ModelAccess } from '../../src/shared/api.js'
 import { App } from '../../src/client/app.js'
 import { openCell } from './cell.js'
 import { stubApi } from './stub-api.js'
@@ -108,7 +108,7 @@ describe('the Settings timezone', () => {
 })
 
 const MODEL_ACCESS = '/api/settings/model-access'
-const HELD: ModelAccess = { kind: 'configured', keyEnding: '4f2a', model: 'google/gemini-helium' }
+const HELD: ModelAccess = { kind: 'configured', keyEnding: '4f2a', model: DEFAULT_MODEL }
 const KEY = 'sk-or-v1-secret-9c1d'
 
 const PRIVACY =
@@ -139,7 +139,7 @@ describe('the Settings Stories key and model', () => {
     expect(key).toHaveProperty('value', '')
     expect(key.getAttribute('placeholder')).toBeNull()
     expect(key.getAttribute('aria-describedby')).toBe(form.getByText('Stories need a key from OpenRouter.').id)
-    expect(model).toHaveProperty('value', 'google/gemini-helium')
+    expect(model).toHaveProperty('value', DEFAULT_MODEL)
     expect(screen.queryByRole('button', { name: 'Remove key' })).toBeNull()
   })
 
@@ -207,7 +207,7 @@ describe('the Settings Stories key and model', () => {
     reply.resolve()
 
     expect(await screen.findByText('Checked and saved.')).toBeDefined()
-    expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ key: KEY, model: 'google/gemini-helium' })
+    expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ key: KEY, model: DEFAULT_MODEL })
     expect(key).toHaveProperty('value', '')
     expect(key.getAttribute('placeholder')).toContain('9c1d')
     expect(document.documentElement.outerHTML).not.toContain(KEY)
@@ -243,14 +243,14 @@ describe('the Settings Stories key and model', () => {
     await submit()
 
     expect(await screen.findByText('Leave the key empty to keep the one ending 9c1d.')).toBeDefined()
-    expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ key: KEY, model: 'google/gemini-helium' })
+    expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ key: KEY, model: DEFAULT_MODEL })
   })
 
   it.each([
     ['invalid_model_key', 'Key', 'A key has no spaces, line breaks or accented letters. Copy it again.'],
     ['model_key_required', 'Key', 'Enter an OpenRouter key.'],
     ['model_key_refused', 'Key', 'OpenRouter refused the key. Copy it again, or make a new one there.'],
-    ['invalid_model_id', 'Model', 'Write the publisher and the model, such as google/gemini-helium.'],
+    ['invalid_model_id', 'Model', `Write the publisher and the model, such as ${DEFAULT_MODEL}.`],
     ['model_not_found', 'Model', 'OpenRouter has no model with this ID. Copy the ID from its page there.'],
     ['model_unsuitable', 'Model', 'This model can’t return the structured answers Stories need. Choose another.'],
   ] satisfies readonly [ApiErrorCode, string, string][])(

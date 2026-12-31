@@ -53,6 +53,7 @@ const STORIES = arranged({
     {
       topicId: 7,
       name: 'Rivers',
+      briefing: [],
       stories: [
         story(
           1,
@@ -76,6 +77,7 @@ const STORIES = arranged({
     {
       topicId: 9,
       name: 'Ships',
+      briefing: [],
       stories: [story(4, 2, [entry(8, 'Ferry sold', 1, 'Reports a sale.'), entry(9, 'Ferry bought', 2)], null)],
     },
   ],
@@ -231,7 +233,11 @@ describe('the arrangement', () => {
       at(2, 'Two', '2026-08-07', '20:10'),
       at(3, 'Three', '2026-08-08', '00:20'),
     ]
-    serving(arranged({ topics: [{ topicId: 1, name: 'Rivers', stories: [story(1, 2, entries, 'Both report.')] }] }))
+    serving(
+      arranged({
+        topics: [{ topicId: 1, name: 'Rivers', briefing: [], stories: [story(1, 2, entries, 'Both report.')] }],
+      }),
+    )
     open()
     await arrangement()
 
@@ -306,6 +312,7 @@ describe('the arrangement', () => {
           {
             topicId: 1,
             name: `Topic ${markup}`,
+            briefing: [],
             stories: [
               story(1, 2, [entry(1, 'One'), entry(2, 'Two', 2)], `Sentence ${markup}`),
               story(2, 1, [entry(3, 'Three', 1, `Gist ${markup}`)], null),
@@ -544,7 +551,7 @@ describe('the held arrangement', () => {
   const changedMeanwhile = (api: StubbedApi) =>
     api.on('GET /api/stories', {
       body: arranged({
-        topics: [{ topicId: 11, name: 'Resorted', stories: [story(9, 1, [entry(1, 'Moved')], null)] }],
+        topics: [{ topicId: 11, name: 'Resorted', briefing: [], stories: [story(9, 1, [entry(1, 'Moved')], null)] }],
       }),
     })
 

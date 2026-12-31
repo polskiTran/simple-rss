@@ -21,6 +21,14 @@ export function withEntrySaved(held: HeldStories, feedItemId: number, saved: boo
     ...held,
     stories: {
       ...stories,
+      developing: stories.developing.map((cluster) => ({
+        ...cluster,
+        entries: withSaved(cluster.entries, feedItemId, saved),
+      })),
+      standouts: stories.standouts.map((pick) => ({
+        ...pick,
+        entry: pick.entry.feedItemId === feedItemId ? { ...pick.entry, saved } : pick.entry,
+      })),
       notYetSorted: withSaved(stories.notYetSorted, feedItemId, saved),
       topics: stories.topics.map((topic) => ({
         ...topic,

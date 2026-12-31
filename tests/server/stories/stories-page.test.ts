@@ -60,13 +60,16 @@ describe('GET /api/stories', () => {
       ...titled(['One'], 1),
     ])
     openRouter.sorts(
-      arranging({
-        Rivers: [
-          ['Three', 'Five'],
-          ['Two', 'Eight'],
-        ],
-        Maths: [['One']],
-      }),
+      arranging(
+        {
+          Rivers: [
+            ['Three', 'Five'],
+            ['Two', 'Eight'],
+          ],
+          Maths: [['One']],
+        },
+        'Grouped together.',
+      ),
     )
 
     await service.wakeStories()
@@ -104,22 +107,69 @@ describe('GET /api/stories', () => {
     expect(shapeOf(await open())).toEqual({ topics: [['Rivers', [['New']]]], notYetSorted: [] })
   })
 
-  it('shows a sentence and both publishers, and no sentence once one publisher is left', async () => {
+  it('returns overview, developing clusters, standouts and resolved Topic briefings, dropping aged-out items cleanly', async () => {
     const { service, openRouter, subscribe, open } = await startStories()
-    await subscribe('journal', titled(['Report'], 35))
+    await subscribe('journal', [...titled(['Report'], 35), ...titled(['Essay'], 2)])
     await subscribe('gazette', titled(['Reply'], 1))
-    openRouter.sorts(arranging({ Rivers: [['Report', 'Reply']] }, 'Both cover the flood.'))
+    openRouter.sorts((asked) => {
+      const id = new Map(
+        asked.messages[1].content
+          .split(/^ITEMS \(\d+\)\n/m)[1]!
+          .split('\n')
+          .map((line) => JSON.parse(line) as { id: number; title: string })
+          .map((item) => [item.title, item.id]),
+      )
+      return completion(
+        JSON.stringify({
+          overview: 'Flooding led the news alongside a quiet essay.',
+          topics: [
+            {
+              id: 'n1',
+              name: 'Rivers',
+              briefing: `Flooding hit [[${id.get('Report')}]], with a reply [[${id.get('Reply')}]] and an essay [[${id.get('Essay')}]].`,
+              items: [id.get('Report')!, id.get('Reply')!, id.get('Essay')!],
+            },
+          ],
+          developing: [{ sentence: 'Both cover the flood.', items: [id.get('Report')!, id.get('Reply')!] }],
+          standouts: [{ itemId: id.get('Essay')!, note: 'A deep look at river gauges.' }],
+        }),
+      )
+    })
     await service.wakeStories()
 
-    expect((await open()).topics[0]?.stories).toMatchObject([
-      { sentence: 'Both cover the flood.', publishers: ['journal.example', 'gazette.example'] },
+    const before = await open()
+    expect(before.overview).toBe('Flooding led the news alongside a quiet essay.')
+    expect(before.developing).toMatchObject([
+      {
+        sentence: 'Both cover the flood.',
+        entries: [{ title: 'Report' }, { title: 'Reply' }],
+      },
+    ])
+    expect(before.standouts).toMatchObject([{ entry: { title: 'Essay' }, note: 'A deep look at river gauges.' }])
+    expect(before.topics[0]?.briefing).toEqual([
+      { kind: 'text', text: 'Flooding hit ' },
+      { kind: 'citation', feedItemId: before.developing[0]!.entries[0]!.feedItemId, feedTitle: 'journal' },
+      { kind: 'text', text: ', with a reply ' },
+      { kind: 'citation', feedItemId: before.developing[0]!.entries[1]!.feedItemId, feedTitle: 'gazette' },
+      { kind: 'text', text: ' and an essay ' },
+      { kind: 'citation', feedItemId: before.standouts[0]!.entry.feedItemId, feedTitle: 'journal' },
+      { kind: 'text', text: '.' },
     ])
 
     service.clock.advance(2 * HOUR_MS)
-    expect((await open()).topics[0]?.stories).toMatchObject([{ sentence: null, publishers: ['gazette.example'] }])
+    const after = await open()
+    expect(after.developing).toEqual([])
+    expect(after.standouts).toMatchObject([{ entry: { title: 'Essay' } }])
+    expect(after.topics[0]?.briefing).toEqual([
+      { kind: 'text', text: 'Flooding hit , with a reply ' },
+      { kind: 'citation', feedItemId: before.developing[0]!.entries[1]!.feedItemId, feedTitle: 'gazette' },
+      { kind: 'text', text: ' and an essay ' },
+      { kind: 'citation', feedItemId: before.standouts[0]!.entry.feedItemId, feedTitle: 'journal' },
+      { kind: 'text', text: '.' },
+    ])
   })
 
-  it('counts a publisher once, however many of its Feeds a Story holds', async () => {
+  it('shows a sentence for a developing cluster from one publisher too', async () => {
     const { service, openRouter, subscribe, open } = await startStories()
     await subscribe('journal', titled(['Report']))
     await subscribe('journal/second', titled(['Reply']))
@@ -127,7 +177,13 @@ describe('GET /api/stories', () => {
 
     await service.wakeStories()
 
-    expect((await open()).topics[0]?.stories).toMatchObject([{ sentence: null, publishers: ['journal.example'] }])
+    const page = await open()
+    expect(page.developing).toMatchObject([
+      { sentence: 'Both cover the flood.', entries: [{ title: 'Report' }, { title: 'Reply' }] },
+    ])
+    expect(page.topics[0]?.stories).toMatchObject([
+      { sentence: 'Both cover the flood.', publishers: ['journal.example'] },
+    ])
   })
 
   it('names another publisher’s copy by its Custom Title, once, and never the same publisher’s', async () => {

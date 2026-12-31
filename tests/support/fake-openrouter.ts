@@ -48,6 +48,40 @@ export const HELIUM = {
     supported_efforts: ['xhigh', 'high', 'medium', 'low', 'minimal'],
     default_effort: 'medium',
   },
+  pricing: {
+    prompt: '0.0000015',
+    completion: '0.0000075',
+  },
+}
+
+export const DEEPSEEK_FLASH = {
+  id: 'deepseek/deepseek-v4.1-flash-1214',
+  canonical_slug: 'deepseek/deepseek-v4.1-flash-1214',
+  name: 'DeepSeek: DeepSeek V4.1 Flash',
+  context_length: 1_048_576,
+  supported_parameters: [
+    'include_reasoning',
+    'max_tokens',
+    'reasoning',
+    'reasoning_effort',
+    'response_format',
+    'seed',
+    'stop',
+    'structured_outputs',
+    'temperature',
+    'tool_choice',
+    'tools',
+    'top_p',
+  ],
+  reasoning: {
+    mandatory: false,
+    supported_efforts: ['max', 'high', 'low', 'none'],
+    default_effort: 'high',
+  },
+  pricing: {
+    prompt: '0.0000003',
+    completion: '0.0000012',
+  },
 }
 
 export function answered(body: unknown, status = 200): FixtureResponse {
@@ -75,8 +109,9 @@ const askedItemSchema = z
     id: z.number(),
     topic: z.string().optional(),
     title: z.string(),
-    publisher: z.string(),
-    gist: z.string().optional(),
+    feed: z.string(),
+    rhythm: z.enum(['monthly', 'weekly']).optional(),
+    note: z.string().optional(),
   })
   .strict()
 
@@ -85,38 +120,75 @@ export function itemsAsked(asked: AskedCompletion) {
   return items.split('\n').map((line) => askedItemSchema.parse(JSON.parse(line)))
 }
 
-export interface SortedStory {
-  readonly topic: string
+export interface SortedTopic {
+  readonly id: string
+  readonly name: string
+  readonly briefing?: string
   readonly items: readonly number[]
-  readonly sentence?: string
 }
 
-export function sortingAnswer(topics: Readonly<Record<string, string>>, stories: readonly SortedStory[]) {
+export interface SortedDeveloping {
+  readonly sentence: string
+  readonly items: readonly number[]
+}
+
+export interface SortedStandout {
+  readonly itemId: number
+  readonly note: string
+}
+
+export interface SortingPayload {
+  readonly overview?: string
+  readonly topics: readonly SortedTopic[]
+  readonly developing?: readonly SortedDeveloping[]
+  readonly standouts?: readonly SortedStandout[]
+}
+
+export function sortingAnswer(payload: SortingPayload) {
   return completion(
     JSON.stringify({
-      topics: Object.entries(topics).map(([id, name]) => ({ id, name })),
-      stories: stories.map((story) => ({ sentence: '', ...story })),
+      overview: payload.overview ?? '',
+      topics: payload.topics.map((topic) => ({ briefing: '', ...topic })),
+      developing: payload.developing ?? [],
+      standouts: payload.standouts ?? [],
     }),
   )
+}
+
+export interface ArrangeExtras {
+  readonly overview?: string
+  readonly briefings?: Readonly<Record<string, string>>
+  readonly standouts?: readonly { readonly title: string; readonly note: string }[]
 }
 
 export function arranging(
   topics: Readonly<Record<string, readonly (readonly string[])[]>>,
   sentence = '',
+  extras: ArrangeExtras = {},
 ): (asked: AskedCompletion) => FixtureResponse {
   return (asked) => {
     const idByTitle = new Map(itemsAsked(asked).map(({ id, title }) => [title, id]))
     const keys = new Map(Object.keys(topics).map((name, index) => [name, currentKeyOf(asked, name) ?? `n${index}`]))
-    return sortingAnswer(
-      Object.fromEntries([...keys].map(([name, key]) => [key, name])),
-      Object.entries(topics).flatMap(([name, stories]) =>
-        stories.map((titles) => ({
-          topic: keys.get(name) ?? '',
-          items: titles.map((title) => idByTitle.get(title) ?? -1),
-          sentence,
-        })),
-      ),
-    )
+    const developing: SortedDeveloping[] = []
+    const sortedTopics: SortedTopic[] = Object.entries(topics).map(([name, groups]) => {
+      const items: number[] = []
+      for (const titles of groups) {
+        const ids = titles.map((title) => idByTitle.get(title) ?? -1)
+        items.push(...ids)
+        if (ids.length >= 2 && sentence !== '') developing.push({ sentence, items: ids })
+      }
+      return {
+        id: keys.get(name) ?? '',
+        name,
+        briefing: extras.briefings?.[name] ?? '',
+        items,
+      }
+    })
+    const standouts: SortedStandout[] = (extras.standouts ?? []).map(({ title, note }) => ({
+      itemId: idByTitle.get(title) ?? -1,
+      note,
+    }))
+    return sortingAnswer({ overview: extras.overview ?? '', topics: sortedTopics, developing, standouts })
   }
 }
 
@@ -130,10 +202,9 @@ export class FakeOpenRouter {
   readonly #upstream: UpstreamFixtures
   #gistAnswer: Respond = gistAnswer('Argues that rivers rise.')
   #sortingAnswer: Respond = (asked) =>
-    sortingAnswer(
-      { n1: 'Rivers' },
-      itemsAsked(asked).map(({ id }) => ({ topic: 'n1', items: [id] })),
-    )
+    sortingAnswer({
+      topics: [{ id: 'n1', name: 'Rivers', items: itemsAsked(asked).map(({ id }) => id) }],
+    })
   readonly #keys = new Set<string>()
 
   constructor(upstream: UpstreamFixtures) {
@@ -162,10 +233,13 @@ export class FakeOpenRouter {
     return this
   }
 
-  offer(model: string, supportedParameters: readonly string[] = HELIUM.supported_parameters): this {
+  offer(model: string, supportedParameters?: readonly string[]): this {
+    const base = model === DEEPSEEK_FLASH.id ? DEEPSEEK_FLASH : HELIUM
     this.#upstream.stub(
       modelCheckUrl(model),
-      answered({ data: { ...HELIUM, id: model, supported_parameters: supportedParameters } }),
+      answered({
+        data: { ...base, id: model, supported_parameters: supportedParameters ?? base.supported_parameters },
+      }),
     )
     return this
   }

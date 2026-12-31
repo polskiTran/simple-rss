@@ -53,7 +53,7 @@ describe('the sorting request', () => {
     await subscribe('journal', [
       ...titled(['Depths'], 1),
       ...titled(['Shallows "quoted"'], 3),
-      { guid: 'untitled', hoursAgo: 4, content: '<p>Words.</p>' },
+      { guid: 'untitled', hoursAgo: 4 },
     ])
 
     await service.wakeStories()
@@ -70,13 +70,13 @@ describe('the sorting request', () => {
               '(none yet)',
               '',
               'ITEMS (3)',
-              '{"id":3,"title":"Untitled","publisher":"journal.example"}',
-              '{"id":2,"title":"Shallows \\"quoted\\"","publisher":"journal.example"}',
-              '{"id":1,"title":"Depths","publisher":"journal.example","gist":"Argues."}',
+              '{"id":3,"title":"Untitled","feed":"journal","rhythm":"monthly"}',
+              `{"id":2,"title":"Shallows \\"quoted\\"","feed":"journal","rhythm":"monthly","note":"${`Shallows \\"quoted\\" ${'The survey crew measured the river at dawn and wrote the depth down. '.repeat(10).trim()}`.slice(0, 179)}..."}`,
+              '{"id":1,"title":"Depths","feed":"journal","rhythm":"monthly","note":"Argues."}',
             ].join('\n'),
           },
         ],
-        reasoning: { effort: 'low' },
+        reasoning: { effort: 'max' },
         response_format: {
           type: 'json_schema',
           json_schema: {
@@ -85,38 +85,80 @@ describe('the sorting request', () => {
             schema: {
               type: 'object',
               properties: {
+                overview: { type: 'string' },
                 topics: {
                   type: 'array',
                   items: {
                     type: 'object',
-                    properties: { id: { type: 'string' }, name: { type: 'string' } },
-                    required: ['id', 'name'],
+                    properties: {
+                      id: { type: 'string' },
+                      name: { type: 'string' },
+                      briefing: { type: 'string' },
+                      items: { type: 'array', items: { type: 'integer' } },
+                    },
+                    required: ['id', 'name', 'briefing', 'items'],
                     additionalProperties: false,
                   },
                 },
-                stories: {
+                developing: {
                   type: 'array',
                   items: {
                     type: 'object',
                     properties: {
-                      topic: { type: 'string' },
-                      items: { type: 'array', items: { type: 'integer' } },
                       sentence: { type: 'string' },
+                      items: { type: 'array', items: { type: 'integer' } },
                     },
-                    required: ['topic', 'items', 'sentence'],
+                    required: ['sentence', 'items'],
+                    additionalProperties: false,
+                  },
+                },
+                standouts: {
+                  type: 'array',
+                  items: {
+                    type: 'object',
+                    properties: {
+                      itemId: { type: 'integer' },
+                      note: { type: 'string' },
+                    },
+                    required: ['itemId', 'note'],
                     additionalProperties: false,
                   },
                 },
               },
-              required: ['topics', 'stories'],
+              required: ['overview', 'topics', 'developing', 'standouts'],
               additionalProperties: false,
             },
           },
         },
-        max_tokens: 16_000,
+        max_tokens: 64_000,
         provider: { require_parameters: true, data_collection: 'deny' },
       },
     ])
+  })
+
+  it('includes reader priorities and falls back to trimmed non-Comments summary when an item has no Gist', async () => {
+    const { service, openRouter, user, subscribe } = await startStories()
+    openRouter.answers(gistAnswer(''))
+    const saved = await user.put('/api/settings/stories-priorities', {
+      priorities: '  Prioritize systems engineering and longform essays.  ',
+    })
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toEqual({ priorities: 'Prioritize systems engineering and longform essays.' })
+
+    await subscribe('journal', [
+      { guid: 'a', title: 'With summary', summary: 'Short publisher excerpt.' },
+      { guid: 'b', title: 'Aggregator item', summary: 'Comments' },
+    ])
+
+    await service.wakeStories()
+
+    const prompt = openRouter.sortings[0]!.messages[1].content
+    expect(prompt).toContain('READER PRIORITIES\nPrioritize systems engineering and longform essays.\n\nCURRENT TOPICS')
+    expect(itemsAsked(openRouter.sortings[0]!)).toMatchObject([
+      { title: 'With summary', note: 'Short publisher excerpt.' },
+      { title: 'Aggregator item' },
+    ])
+    expect(itemsAsked(openRouter.sortings[0]!)[1]?.note).toBeUndefined()
   })
 
   it('names the Topics that hold an entry still in the window, and where each old entry is', async () => {
@@ -167,7 +209,7 @@ describe('the sorting request', () => {
     held.resolve()
     await pass
 
-    expect(itemsAsked(openRouter.sortings[0]!).map(({ gist }) => gist)).toEqual(['Argues.', 'Argues.'])
+    expect(itemsAsked(openRouter.sortings[0]!).map(({ note }) => note)).toEqual(['Argues.', 'Argues.'])
   })
 })
 
@@ -193,7 +235,7 @@ describe('an answer to sorting', () => {
       0,
     ],
     ['invented', arranging({ Rivers: [['One', 'Nobody'], ['Nothing']] }), 2],
-    ['empty', sortingAnswer({}, []), 3],
+    ['empty', sortingAnswer({ topics: [] }), 3],
     ['malformed', completion('{"topics":"none"}'), 3],
     ['cut-off', cutOff, 3],
   ])('that is %s leaves every entry on the page exactly once', async (_, answer, unsorted) => {
@@ -210,7 +252,7 @@ describe('an answer to sorting', () => {
 
   it.each<[string, FixtureResponse]>([
     ['is cut off', cutOff],
-    ['places nothing', sortingAnswer({}, [])],
+    ['places nothing', sortingAnswer({ topics: [] })],
     ['is an error', noAnswer],
     ['refuses the key', openRouterError(401, 'No')],
     ['is not a completion', answered({ id: 'gen-1' })],
@@ -280,7 +322,7 @@ describe('an answer to sorting', () => {
   it('is lost to a crash without touching the arrangement, and is not asked for again within the hour', async () => {
     const stories = await sortedOnce()
     const before = await stories.open()
-    stories.openRouter.sorts({ ...sortingAnswer({}, []), heldUntil: new Promise(() => {}) })
+    stories.openRouter.sorts({ ...sortingAnswer({ topics: [] }), heldUntil: new Promise(() => {}) })
     await fifteenArriveLater(stories)
     stories.service.clock.advance(HOUR_MS)
     const pass = stories.service.wakeStories()
@@ -309,11 +351,13 @@ describe('Topics from one sort to the next', () => {
     stories.openRouter.sorts((asked) => {
       const id = new Map(itemsAsked(asked).map((item) => [item.title, item.id]))
       const maths = currentKeyOf(asked, 'Maths')!
-      return sortingAnswer({ a: 'Astronomy', b: 'RIVERS', [maths]: 'Mathematics' }, [
-        { topic: 'a', items: [id.get('Item 0')!] },
-        { topic: maths, items: [id.get('Second')!] },
-        { topic: 'b', items: [id.get('First')!, id.get('Item 1')!] },
-      ])
+      return sortingAnswer({
+        topics: [
+          { id: 'a', name: 'Astronomy', items: [id.get('Item 0')!] },
+          { id: maths, name: 'Mathematics', items: [id.get('Second')!] },
+          { id: 'b', name: 'RIVERS', items: [id.get('First')!, id.get('Item 1')!] },
+        ],
+      })
     })
     await fifteenArriveLater(stories)
     await wakeAfter(stories, HOUR_MS)
@@ -422,7 +466,7 @@ describe('when it sorts', () => {
   it.each([
     ['an hour after no answer', noAnswer, HOUR_MS],
     ['6 hours after a paid answer that was cut off', cutOff, 6 * HOUR_MS],
-    ['6 hours after a paid answer that placed nothing', sortingAnswer({}, []), 6 * HOUR_MS],
+    ['6 hours after a paid answer that placed nothing', sortingAnswer({ topics: [] }), 6 * HOUR_MS],
   ])('tries again %s, not before', async (_, answer, wait) => {
     const stories = await startStories()
     stories.openRouter.sorts(answer)

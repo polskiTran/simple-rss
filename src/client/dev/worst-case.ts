@@ -1,5 +1,6 @@
 import {
   ACCOUNT_FAILURES,
+  DEFAULT_MODEL,
   type DateKey,
   dateKeySchema,
   type DigestCalendar,
@@ -525,13 +526,17 @@ function storiesOf(dataset: Exclude<Dataset, 'demo'>): Arranged {
   return {
     kind: 'arranged',
     today: TODAY,
-    model: dataset === 'worst' ? MODEL : 'google/gemini-helium',
+    model: dataset === 'worst' ? MODEL : DEFAULT_MODEL,
     sortedAt: dataset === 'worst' ? { date: LAST_YEAR, displayTime: '23:50' } : { date: TODAY, displayTime: '16:50' },
     failure: null,
+    overview: null,
+    developing: [],
+    standouts: [],
     notYetSorted: seed.waiting.map(entryOf),
     topics: seed.topics.map(({ name, stories }, index) => ({
       topicId: index + 1,
       name,
+      briefing: [],
       stories: stories.map(storyOf),
     })),
   }

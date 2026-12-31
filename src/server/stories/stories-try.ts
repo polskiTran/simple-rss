@@ -1,5 +1,5 @@
 import { randomBytes } from 'node:crypto'
-import type { Stories, StoryEntry } from '../../shared/api.js'
+import type { BriefingPart, Stories, StoryEntry } from '../../shared/api.js'
 import type { Clock } from '../clock.js'
 import { IMAGE_URL_KEY_BYTES } from '../images/image-url-signature.js'
 import type { Logger } from '../logger.js'
@@ -76,23 +76,41 @@ class Charges {
   }
 }
 
-function printed({ model, topics, notYetSorted }: Arranged): string {
-  const sorted = topics.map(({ name, stories }) => {
+function printed({ model, overview, developing, standouts, topics, notYetSorted }: Arranged): string {
+  const sections: (readonly string[])[] = [[`Sorted by ${model}`]]
+  if (overview !== null) sections.push(['Overview', `  ${overview}`])
+  if (developing.length > 0) {
+    sections.push([
+      `Developing (${developing.length})`,
+      ...developing.flatMap(({ sentence, entries }) => [
+        `  "${sentence}"`,
+        ...entries.map(({ title, feedTitle }) => `    - ${title} [${feedTitle}]`),
+      ]),
+    ])
+  }
+  if (standouts.length > 0) {
+    sections.push([
+      `Standouts (${standouts.length})`,
+      ...standouts.flatMap(({ entry: { title, feedTitle }, note }) => [`  - ${title} [${feedTitle}]`, `      ${note}`]),
+    ])
+  }
+  for (const { name, briefing, stories } of topics) {
     const count = stories.reduce((sum, { entries }) => sum + entries.length, 0)
-    const lines = stories.flatMap(({ sentence, publishers, entries }) => [
-      ...(entries.length > 1 ? [`  Story: ${entries.length} entries, ${publishers.length} publishers`] : []),
+    const lines = stories.flatMap(({ sentence, entries }) => [
+      ...(entries.length > 1 ? [`  Story: ${entries.length} entries`] : []),
       ...(sentence === null ? [] : [`  "${sentence}"`]),
       ...entries.flatMap(printedEntry),
     ])
-    return [`${name} (${count})`, ...lines]
-  })
-  const unsorted =
-    notYetSorted.length === 0
-      ? []
-      : [[`Not yet sorted (${notYetSorted.length})`, ...notYetSorted.flatMap(printedEntry)]]
-  return [[`Sorted by ${model}`], ...sorted, ...unsorted]
-    .map((lines) => lines.map(withoutControlCharacters).join('\n'))
-    .join('\n\n')
+    sections.push([`${name} (${count})`, ...(briefing.length > 0 ? [`  ${renderedBriefing(briefing)}`] : []), ...lines])
+  }
+  if (notYetSorted.length > 0) {
+    sections.push([`Not yet sorted (${notYetSorted.length})`, ...notYetSorted.flatMap(printedEntry)])
+  }
+  return sections.map((lines) => lines.map(withoutControlCharacters).join('\n')).join('\n\n')
+}
+
+function renderedBriefing(parts: readonly BriefingPart[]): string {
+  return parts.map((part) => (part.kind === 'text' ? part.text : `[${part.feedTitle}]`)).join('')
 }
 
 function printedEntry({ title, feedTitle, gist }: StoryEntry): string[] {

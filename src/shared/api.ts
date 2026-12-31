@@ -147,7 +147,25 @@ export const updateTimezoneRequestSchema = z.object({
 })
 export type UpdateTimezoneRequest = z.infer<typeof updateTimezoneRequestSchema>
 
-export const DEFAULT_MODEL = 'google/gemini-helium'
+export const DEFAULT_MODEL = 'deepseek/deepseek-v4.1-flash-1214'
+
+const MAX_STORIES_PRIORITIES_LENGTH = 1_000
+
+export const storiesPrioritiesSchema = z
+  .string()
+  .trim()
+  .max(MAX_STORIES_PRIORITIES_LENGTH)
+  .transform((value) => (value === '' ? null : value))
+
+export const storiesPreferencesSchema = z.object({
+  priorities: z.string().nullable(),
+})
+export type StoriesPreferences = z.infer<typeof storiesPreferencesSchema>
+
+export const updateStoriesPrioritiesRequestSchema = z.object({
+  priorities: storiesPrioritiesSchema.nullable(),
+})
+export type UpdateStoriesPrioritiesRequest = z.infer<typeof updateStoriesPrioritiesRequestSchema>
 
 const MAX_MODEL_KEY_LENGTH = 512
 
@@ -471,6 +489,25 @@ const storyEntrySchema = digestItemSchema.extend({
 })
 export type StoryEntry = z.infer<typeof storyEntrySchema>
 
+const briefingPartSchema = z.discriminatedUnion('kind', [
+  z.object({ kind: z.literal('text'), text: z.string() }),
+  z.object({ kind: z.literal('citation'), feedItemId: z.number().int().positive(), feedTitle: z.string() }),
+])
+export type BriefingPart = z.infer<typeof briefingPartSchema>
+
+const developingStorySchema = z.object({
+  developingId: z.number().int().positive(),
+  sentence: z.string(),
+  entries: z.array(storyEntrySchema),
+})
+export type DevelopingStory = z.infer<typeof developingStorySchema>
+
+const standoutSchema = z.object({
+  entry: storyEntrySchema,
+  note: z.string(),
+})
+export type Standout = z.infer<typeof standoutSchema>
+
 const storySchema = z.object({
   storyId: z.number().int().positive(),
   sentence: z.string().nullable(),
@@ -482,6 +519,7 @@ export type Story = z.infer<typeof storySchema>
 const topicSchema = z.object({
   topicId: z.number().int().positive(),
   name: z.string(),
+  briefing: z.array(briefingPartSchema),
   stories: z.array(storySchema),
 })
 export type Topic = z.infer<typeof topicSchema>
@@ -494,6 +532,9 @@ export const storiesSchema = z.discriminatedUnion('kind', [
     model: z.string(),
     sortedAt: z.object({ date: dateKeySchema, displayTime: z.string() }).nullable(),
     failure: z.enum([...ACCOUNT_FAILURES, ...SORT_FAILURES]).nullable(),
+    overview: z.string().nullable(),
+    developing: z.array(developingStorySchema),
+    standouts: z.array(standoutSchema),
     notYetSorted: z.array(storyEntrySchema),
     topics: z.array(topicSchema),
   }),

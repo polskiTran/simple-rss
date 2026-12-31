@@ -185,7 +185,7 @@ describe('the request for a Gist', () => {
             content: `Title: Depths\nFeed: River Journal\nMaterial (the Feed's own content):\n${LONG_TEXT}`,
           },
         ],
-        reasoning: { effort: 'minimal' },
+        reasoning: { effort: 'none' },
         response_format: {
           type: 'json_schema',
           json_schema: {

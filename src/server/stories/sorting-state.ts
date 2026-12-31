@@ -25,6 +25,7 @@ const NEVER: Columns = {
   sortFailure: null,
   accountFailure: null,
   accountHeldUntil: null,
+  overview: null,
 }
 
 export class SortingState {
@@ -84,13 +85,14 @@ export class SortingState {
     this.#write({ sortFailure, heldUntil: after(sentAt, wait) })
   }
 
-  sorted(sentAt: Date, arrangedAt: Date, tx: DatabaseTransaction): void {
+  sorted(sentAt: Date, arrangedAt: Date, overview: string | null, tx: DatabaseTransaction): void {
     this.#write(
       {
         sentAt: sentAt.toISOString(),
         arrangedAt: arrangedAt.toISOString(),
         heldUntil: after(sentAt, BETWEEN_ATTEMPTS_MS),
         sortFailure: null,
+        overview,
       },
       tx,
     )

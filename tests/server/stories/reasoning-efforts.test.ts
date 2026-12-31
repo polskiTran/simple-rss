@@ -31,9 +31,34 @@ describe('the reasoning efforts a model is asked for', () => {
     ['a null list and mandatory reasoning', true, null, 'minimal', 'low'],
     ['no list', false, undefined, 'none', 'none'],
     ['no list and mandatory reasoning', true, undefined, null, null],
-  ])('for %s', (_, mandatory, supported_efforts, gist, sorting) => {
+  ])('for %s without cheap pricing', (_, mandatory, supported_efforts, gist, sorting) => {
     expect(
       reasoningEffortsFor({ supported_parameters: PARAMETERS, reasoning: { mandatory, supported_efforts } }),
     ).toEqual({ gist, sorting })
   })
+
+  it.each([
+    ['DeepSeek Flash ($1.20/M out)', '0.0000012', false, ['max', 'high', 'low', 'none'], 'none', 'max'],
+    ['at the $2/M threshold', '0.000002', false, ['xhigh', 'high', 'low', 'none'], 'none', 'xhigh'],
+    [
+      'above the $2/M threshold (Gemini Helium $7.50/M out)',
+      '0.0000075',
+      true,
+      ['xhigh', 'high', 'medium', 'low', 'minimal'],
+      'minimal',
+      'low',
+    ],
+    ['non-numeric pricing', 'varies', false, ['max', 'low', 'none'], 'none', 'low'],
+  ])(
+    'chooses sorting effort by completion price for %s',
+    (_, completion, mandatory, supported_efforts, gist, sorting) => {
+      expect(
+        reasoningEffortsFor({
+          supported_parameters: PARAMETERS,
+          reasoning: { mandatory, supported_efforts },
+          pricing: { completion },
+        }),
+      ).toEqual({ gist, sorting })
+    },
+  )
 })

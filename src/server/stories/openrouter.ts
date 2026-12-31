@@ -12,12 +12,19 @@ const errorAnswerSchema = z.object({
 
 const keyAnswerSchema = z.object({ data: z.object({}) })
 
+const MAX_COMPLETION_PRICE_FOR_HIGH_EFFORT = 2e-6
+
 const modelSchema = z.object({
   supported_parameters: z.array(z.string()),
   reasoning: z
     .object({
       mandatory: z.boolean().nullish(),
       supported_efforts: z.array(z.string()).nullish(),
+    })
+    .nullish(),
+  pricing: z
+    .object({
+      completion: z.union([z.string(), z.number()]).nullish(),
     })
     .nullish(),
 })
@@ -53,6 +60,7 @@ export async function checkKeyAndModel(retrieval: Retrieval, key: string, model:
 export function reasoningEffortsFor({
   supported_parameters: parameters,
   reasoning,
+  pricing,
 }: z.infer<typeof modelSchema>): ReasoningEfforts {
   if (!parameters.includes('reasoning') || !reasoning) return { gist: null, sorting: null }
 
@@ -60,7 +68,21 @@ export function reasoningEffortsFor({
     (effort) => effort !== 'none' || reasoning.mandatory !== true,
   )
   const lowest = available[0] ?? null
-  return { gist: lowest, sorting: available.includes('low') ? 'low' : lowest }
+  const highest = available.at(-1) ?? null
+  const completionPrice = completionPricePerToken(pricing?.completion)
+  const sorting =
+    completionPrice !== undefined && completionPrice <= MAX_COMPLETION_PRICE_FOR_HIGH_EFFORT
+      ? highest
+      : available.includes('low')
+        ? 'low'
+        : lowest
+  return { gist: lowest, sorting }
+}
+
+function completionPricePerToken(value: string | number | null | undefined): number | undefined {
+  if (value === null || value === undefined || value === '') return undefined
+  const parsed = Number(value)
+  return Number.isFinite(parsed) && parsed >= 0 ? parsed : undefined
 }
 
 function offeredEfforts(listed: readonly string[] | null | undefined): readonly ReasoningEffort[] {

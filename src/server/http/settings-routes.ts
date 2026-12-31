@@ -1,9 +1,12 @@
 import { Hono } from 'hono'
 import {
+  DEFAULT_MODEL,
   saveModelAccessRequestSchema,
+  updateStoriesPrioritiesRequestSchema,
   updateTimezoneRequestSchema,
   type InstallationPreferences,
   type ModelAccess,
+  type StoriesPreferences,
 } from '../../shared/api.js'
 import type { Clock } from '../clock.js'
 import type { InstallationSettingsStore } from '../persistence/installation-settings.js'
@@ -19,7 +22,7 @@ export interface SettingsRouteDependencies {
 
 const SAVE_REFUSALS = {
   invalid_model_key: { status: 400, message: 'A key holds no spaces, line breaks or non-ASCII characters' },
-  invalid_model_id: { status: 400, message: 'A model ID is a publisher and a model, such as google/gemini-helium' },
+  invalid_model_id: { status: 400, message: `A model ID is a publisher and a model, such as ${DEFAULT_MODEL}` },
   model_key_required: { status: 400, message: 'No OpenRouter key is stored, so one is needed' },
   model_key_refused: { status: 422, message: 'OpenRouter refused the key' },
   model_not_found: { status: 422, message: 'OpenRouter has no model with that ID' },
@@ -60,6 +63,18 @@ export function settingsRoutes(deps: SettingsRouteDependencies): Hono {
   app.delete('/settings/model-access', (c) => {
     deps.modelAccess.remove()
     return c.json<ModelAccess>(deps.modelAccess.shown())
+  })
+
+  app.get('/settings/stories-priorities', (c) =>
+    c.json<StoriesPreferences>({ priorities: deps.settings.storiesPriorities() }),
+  )
+
+  app.put('/settings/stories-priorities', async (c) => {
+    const body = await readJsonBody(c, updateStoriesPrioritiesRequestSchema)
+    if (!body.ok) return body.response
+
+    const priorities = deps.settings.setStoriesPriorities(body.value.priorities, deps.clock.now())
+    return c.json<StoriesPreferences>({ priorities })
   })
 
   return app

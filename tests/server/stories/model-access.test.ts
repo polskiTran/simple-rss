@@ -41,7 +41,7 @@ function storedRows(service: TestService) {
   return service.database.$client.prepare('SELECT * FROM model_access').all()
 }
 
-const STORED = { id: 1, key: KEY, model: DEFAULT_MODEL, gist_effort: 'minimal', sorting_effort: 'low' }
+const STORED = { id: 1, key: KEY, model: DEFAULT_MODEL, gist_effort: 'none', sorting_effort: 'max' }
 
 interface Refusal {
   readonly name: string
@@ -373,5 +373,23 @@ describe('the stored key', () => {
     expect(text).toContain(refusal.code)
     expect(text).not.toContain(key)
     expect(JSON.stringify(service.logs)).not.toContain(key)
+  })
+})
+
+describe('Stories priorities', () => {
+  const PRIORITIES = '/api/settings/stories-priorities'
+
+  it('defaults to null, saves trimmed text, clears on blank or null, and refuses over 1,000 characters', async () => {
+    const { service, user } = await start()
+    expect((await new Device(service).get(PRIORITIES)).status).toBe(401)
+    expect(await (await user.get(PRIORITIES)).json()).toEqual({ priorities: null })
+
+    const saved = await user.put(PRIORITIES, { priorities: '  Focus on systems engineering.  ' })
+    expect(saved.status).toBe(200)
+    expect(await saved.json()).toEqual({ priorities: 'Focus on systems engineering.' })
+    expect(await (await user.get(PRIORITIES)).json()).toEqual({ priorities: 'Focus on systems engineering.' })
+
+    expect(await (await user.put(PRIORITIES, { priorities: '   ' })).json()).toEqual({ priorities: null })
+    expect((await user.put(PRIORITIES, { priorities: 'x'.repeat(1_001) })).status).toBe(400)
   })
 })

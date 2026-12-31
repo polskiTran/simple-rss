@@ -1,12 +1,30 @@
-import { inArray, notInArray } from 'drizzle-orm'
+import { eq, inArray, notInArray } from 'drizzle-orm'
 import { UNTITLED_FEED_ITEM_TITLE, type AccountFailure, type SortFailure } from '../../shared/api.js'
 import type { JsonValue } from '../../shared/json.js'
+import { rhythmOf, type Rhythm } from '../../shared/rhythm.js'
 import type { Clock } from '../clock.js'
+import { stripCadenceByFeed } from '../digest/cadence-window.js'
 import type { Logger } from '../logger.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
-import { feedItems, stories, storyPlacements, topics } from '../persistence/schema.js'
+import type { InstallationSettingsStore } from '../persistence/installation-settings.js'
+import {
+  developingStories,
+  developingStoryItems,
+  feedItems,
+  stories,
+  storyPlacements,
+  storyStandouts,
+  topics,
+} from '../persistence/schema.js'
 import type { Retrieval } from '../upstream/retrieval.js'
-import { arrangementOf, sortingAnswerSchema, topicKey, type CurrentTopic, type SortingAnswer } from './arrangement.js'
+import {
+  arrangementOf,
+  sortingAnswerSchema,
+  topicKey,
+  type ArrangedDeveloping,
+  type CurrentTopic,
+  type SortingAnswer,
+} from './arrangement.js'
 import type { ModelAccessService } from './model-access.js'
 import { askModel } from './openrouter.js'
 import { SORT_PROMPT } from './sort-prompt.js'
@@ -17,13 +35,19 @@ const ENOUGH_ARRIVALS = 15
 
 const LONGEST_WAIT_MS = 6 * 60 * 60 * 1_000
 
-const MAX_TOKENS = 16_000
+const MAX_TOKENS = 64_000
+
+const FALLBACK_SUMMARY_CHARACTERS = 180
 
 const TEXT = { type: 'string' }
 
+const INTEGERS = { type: 'array', items: { type: 'integer' } }
+
 const SORTING_JSON_SCHEMA = objectOf({
-  topics: listOf({ id: TEXT, name: TEXT }),
-  stories: listOf({ topic: TEXT, items: { type: 'array', items: { type: 'integer' } }, sentence: TEXT }),
+  overview: TEXT,
+  topics: listOf({ id: TEXT, name: TEXT, briefing: TEXT, items: INTEGERS }),
+  developing: listOf({ sentence: TEXT, items: INTEGERS }),
+  standouts: listOf({ itemId: { type: 'integer' }, note: TEXT }),
 })
 
 export type SortAttempt =
@@ -34,6 +58,7 @@ export type SortAttempt =
 export interface SortingOptions {
   readonly db: DrizzleDatabase
   readonly clock: Clock
+  readonly settings: Pick<InstallationSettingsStore, 'effectiveTimezone' | 'storiesPriorities'>
   readonly retrieval: Retrieval
   readonly modelAccess: Pick<ModelAccessService, 'held'>
   readonly state: SortingState
@@ -43,6 +68,7 @@ export interface SortingOptions {
 export class Sorting {
   readonly #db: DrizzleDatabase
   readonly #clock: Clock
+  readonly #settings: Pick<InstallationSettingsStore, 'effectiveTimezone' | 'storiesPriorities'>
   readonly #retrieval: Retrieval
   readonly #modelAccess: Pick<ModelAccessService, 'held'>
   readonly #state: SortingState
@@ -51,6 +77,7 @@ export class Sorting {
   constructor(options: SortingOptions) {
     this.#db = options.db
     this.#clock = options.clock
+    this.#settings = options.settings
     this.#retrieval = options.retrieval
     this.#modelAccess = options.modelAccess
     this.#state = options.state
@@ -75,13 +102,15 @@ export class Sorting {
     if (entries.length === 0) return { kind: 'nothing-to-sort' }
 
     const currentTopics = topicsHolding(entries)
+    const rhythmByFeedId = this.#rhythmsOf(entries, sentAt)
+    const priorities = this.#settings.storiesPriorities()
     this.#state.sortAttempted(sentAt)
     const answer = await askModel(this.#retrieval, {
       key: access.key,
       model: access.model,
       effort: access.sortingEffort,
       system: SORT_PROMPT,
-      user: questionAbout(entries, currentTopics),
+      user: questionAbout(entries, currentTopics, rhythmByFeedId, priorities),
       maxTokens: MAX_TOKENS,
       answerName: 'sorting',
       answerJsonSchema: SORTING_JSON_SCHEMA,
@@ -91,6 +120,12 @@ export class Sorting {
     if (answer.kind === 'unusable') return { kind: 'unusable-answer' }
     if (answer.kind !== 'answered') return answer
     return this.#replaceArrangement(answer.value, entries, currentTopics, sentAt)
+  }
+
+  #rhythmsOf(entries: readonly WindowEntry[], now: Date): ReadonlyMap<number, Rhythm> {
+    const feedIds = [...new Set(entries.map(({ leader }) => leader.feedId))]
+    const cadenceOf = stripCadenceByFeed(this.#db, this.#settings.effectiveTimezone(), now, feedIds)
+    return new Map(feedIds.map((feedId) => [feedId, rhythmOf(cadenceOf(feedId))]))
   }
 
   #replaceArrangement(
@@ -109,30 +144,59 @@ export class Sorting {
           .all()
           .map(({ id }) => id),
       )
-      const publisherOf = new Map(
-        entries.filter(({ leader }) => kept.has(leader.id)).map(({ leader, publisher }) => [leader.id, publisher]),
-      )
-      const arrangement = arrangementOf(answer, publisherOf, currentTopics)
-      if (arrangement.length === 0 && publisherOf.size > 0) return { kind: 'unusable-answer' }
+      const arrangement = arrangementOf(answer, kept, currentTopics)
+      if (arrangement.topics.length === 0 && kept.size > 0) return { kind: 'unusable-answer' }
 
       tx.delete(stories).run()
-      const keptTopicIds = arrangement.flatMap(({ currentId }) => currentId ?? [])
-      tx.delete(topics).where(notInArray(topics.id, keptTopicIds)).run()
-      for (const { currentId, name, stories: arranged } of arrangement) {
-        const topicId = currentId ?? tx.insert(topics).values({ name }).returning({ id: topics.id }).get().id
-        for (const { feedItemIds, sentence } of arranged) {
-          const story = tx.insert(stories).values({ topicId, sentence }).returning({ id: stories.id }).get()
+      tx.delete(developingStories).run()
+      tx.delete(storyStandouts).run()
+      const keptTopicIds = arrangement.topics.flatMap(({ currentId }) => currentId ?? [])
+      if (keptTopicIds.length > 0) tx.delete(topics).where(notInArray(topics.id, keptTopicIds)).run()
+      else tx.delete(topics).run()
+
+      for (const { currentId, name, briefing, feedItemIds } of arrangement.topics) {
+        let topicId = currentId
+        if (topicId === null) {
+          topicId = tx.insert(topics).values({ name, briefing }).returning({ id: topics.id }).get().id
+        } else {
+          tx.update(topics).set({ briefing }).where(eq(topics.id, topicId)).run()
+        }
+        for (const group of groupedForTopic(feedItemIds, arrangement.developing)) {
+          const story = tx
+            .insert(stories)
+            .values({ topicId, sentence: group.sentence })
+            .returning({ id: stories.id })
+            .get()
           tx.insert(storyPlacements)
-            .values(feedItemIds.map((feedItemId) => ({ feedItemId, storyId: story.id })))
+            .values(group.feedItemIds.map((feedItemId) => ({ feedItemId, storyId: story.id })))
             .run()
         }
       }
-      this.#state.sorted(sentAt, this.#clock.now(), tx)
+
+      for (const [position, cluster] of arrangement.developing.entries()) {
+        const row = tx
+          .insert(developingStories)
+          .values({ position, sentence: cluster.sentence })
+          .returning({ id: developingStories.id })
+          .get()
+        tx.insert(developingStoryItems)
+          .values(cluster.feedItemIds.map((feedItemId) => ({ developingStoryId: row.id, feedItemId })))
+          .run()
+      }
+
+      if (arrangement.standouts.length > 0) {
+        tx.insert(storyStandouts)
+          .values(arrangement.standouts.map((pick, position) => ({ ...pick, position })))
+          .run()
+      }
+
+      this.#state.sorted(sentAt, this.#clock.now(), arrangement.overview, tx)
       this.#logger.info('stories.sorted', {
         entries: entries.length,
-        placed: arrangement.flatMap((topic) => topic.stories.flatMap(({ feedItemIds }) => feedItemIds)).length,
-        topics: arrangement.length,
-        stories: arrangement.flatMap((topic) => topic.stories).length,
+        placed: arrangement.topics.reduce((sum, topic) => sum + topic.feedItemIds.length, 0),
+        topics: arrangement.topics.length,
+        developing: arrangement.developing.length,
+        standouts: arrangement.standouts.length,
       })
       return { kind: 'sorted' }
     })
@@ -153,18 +217,59 @@ function topicsHolding(entries: readonly WindowEntry[]): HeldTopic[] {
   return [...held.values()].sort((a, b) => a.id - b.id)
 }
 
-function questionAbout(entries: readonly WindowEntry[], currentTopics: readonly HeldTopic[]): string {
+function groupedForTopic(
+  feedItemIds: readonly number[],
+  developing: readonly ArrangedDeveloping[],
+): { readonly sentence: string | null; readonly feedItemIds: readonly number[] }[] {
+  const inTopic = new Set(feedItemIds)
+  const used = new Set<number>()
+  const groups: { readonly sentence: string | null; readonly feedItemIds: readonly number[] }[] = []
+
+  for (const cluster of developing) {
+    const members = cluster.feedItemIds.filter((id) => inTopic.has(id) && !used.has(id))
+    if (members.length < 2) continue
+    for (const id of members) used.add(id)
+    groups.push({ sentence: cluster.sentence, feedItemIds: members })
+  }
+  for (const id of feedItemIds) {
+    if (!used.has(id)) groups.push({ sentence: null, feedItemIds: [id] })
+  }
+  return groups
+}
+
+function questionAbout(
+  entries: readonly WindowEntry[],
+  currentTopics: readonly HeldTopic[],
+  rhythmByFeedId: ReadonlyMap<number, Rhythm>,
+  priorities: string | null,
+): string {
+  const sections: string[] = []
+  if (priorities !== null) sections.push(`READER PRIORITIES\n${priorities}`)
   const current = currentTopics.map(({ id, name, entries: count }) => `${topicKey(id)} "${name}" (${count} items)`)
-  const items = entries.map(({ leader, publisher, gist, placement }) =>
-    JSON.stringify({
+  sections.push(`CURRENT TOPICS\n${current.join('\n') || '(none yet)'}`)
+  const items = entries.map(({ leader, feedTitle, gist, summary, placement }) => {
+    const rhythm = rhythmByFeedId.get(leader.feedId)
+    const quiet = rhythm === 'monthly' || rhythm === 'weekly' ? rhythm : undefined
+    const note = noteFor(gist, summary)
+    return JSON.stringify({
       id: leader.id,
       ...(placement ? { topic: topicKey(placement.topicId) } : {}),
       title: leader.title ?? UNTITLED_FEED_ITEM_TITLE,
-      publisher,
-      ...(gist === null ? {} : { gist }),
-    }),
-  )
-  return `CURRENT TOPICS\n${current.join('\n') || '(none yet)'}\n\nITEMS (${entries.length})\n${items.join('\n')}`
+      feed: feedTitle,
+      ...(quiet === undefined ? {} : { rhythm: quiet }),
+      ...(note === null ? {} : { note }),
+    })
+  })
+  sections.push(`ITEMS (${entries.length})\n${items.join('\n')}`)
+  return sections.join('\n\n')
+}
+
+function noteFor(gist: string | null, summary: string | null): string | null {
+  if (gist !== null) return gist
+  if (summary === null) return null
+  const clean = summary.replace(/\s+/g, ' ').trim()
+  if (clean === '' || /^comments$/i.test(clean)) return null
+  return clean.length > FALLBACK_SUMMARY_CHARACTERS ? `${clean.slice(0, FALLBACK_SUMMARY_CHARACTERS - 3)}...` : clean
 }
 
 function objectOf<Properties extends Readonly<Record<string, JsonValue>>>(properties: Properties) {

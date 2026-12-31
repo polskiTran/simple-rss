@@ -1,4 +1,4 @@
-import type { ApiErrorCode } from '../shared/api.js'
+import { DEFAULT_MODEL, type ApiErrorCode } from '../shared/api.js'
 import { hasOwn } from '../shared/record.js'
 import { ApiError } from './api.js'
 import type { Feedback } from './password-failure.js'
@@ -19,7 +19,7 @@ const EXPLANATIONS = {
   },
   invalid_model_id: {
     field: 'model',
-    reason: 'Write the publisher and the model, such as google/gemini-helium.',
+    reason: `Write the publisher and the model, such as ${DEFAULT_MODEL}.`,
   },
   model_not_found: {
     field: 'model',

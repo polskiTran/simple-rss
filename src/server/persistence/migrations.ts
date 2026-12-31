@@ -532,6 +532,43 @@ export const migrations: readonly Migration[] = [
       );
     `,
   },
+  {
+    version: 26,
+    name: 'unified-stories',
+    sql: `
+      ALTER TABLE topics ADD COLUMN briefing TEXT;
+
+      ALTER TABLE story_sorting ADD COLUMN overview TEXT;
+
+      ALTER TABLE installation_settings ADD COLUMN stories_priorities TEXT
+        CHECK (stories_priorities IS NULL OR length(stories_priorities) BETWEEN 1 AND 1000);
+
+      CREATE TABLE developing_stories (
+        id       INTEGER PRIMARY KEY AUTOINCREMENT,
+        position INTEGER NOT NULL,
+        sentence TEXT    NOT NULL CHECK (sentence <> '')
+      );
+
+      CREATE TABLE developing_story_items (
+        id                  INTEGER PRIMARY KEY AUTOINCREMENT,
+        developing_story_id INTEGER NOT NULL REFERENCES developing_stories (id) ON DELETE CASCADE,
+        feed_item_id        INTEGER NOT NULL REFERENCES feed_items (id) ON DELETE CASCADE,
+        UNIQUE (developing_story_id, feed_item_id)
+      );
+
+      CREATE INDEX developing_story_items_feed_item_id ON developing_story_items (feed_item_id);
+
+      CREATE TABLE story_standouts (
+        feed_item_id INTEGER PRIMARY KEY REFERENCES feed_items (id) ON DELETE CASCADE,
+        position     INTEGER NOT NULL,
+        note         TEXT    NOT NULL CHECK (note <> '')
+      );
+
+      UPDATE model_access
+      SET sorting_effort = 'max'
+      WHERE model = 'deepseek/deepseek-v4.1-flash-1214' AND sorting_effort = 'low';
+    `,
+  },
 ]
 
 const MIGRATION_TABLE = `

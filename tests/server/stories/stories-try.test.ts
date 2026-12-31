@@ -36,7 +36,10 @@ describe('stories:try', () => {
     const { service, openRouter, subscribe } = await startStories()
     await subscribe('journal', titled(['Report', 'Alone', 'Left\u001b[31m out']))
     await subscribe('gazette', titled(['Reply']))
-    const arrange = arranging({ Rivers: [['Report', 'Reply']], Maths: [['Alone']] }, 'Both cover the flood.')
+    const arrange = arranging({ Rivers: [['Report', 'Reply']], Maths: [['Alone']] }, 'Both cover the flood.', {
+      overview: 'Flooding led the day.',
+      standouts: [{ title: 'Alone', note: 'A thorough solo note.' }],
+    })
     openRouter
       .answers(charged(completion('{"gist":"Argues."}'), { cost: 0.001 }))
       .sorts((asked) => charged(arrange(asked), { cost: 0.01, cost_details: { upstream_inference_cost: 0.05 } }))
@@ -45,7 +48,16 @@ describe('stories:try', () => {
     const { code, printed } = await tryIt(service)
 
     expect(code).toBe(0)
-    for (const line of ['Rivers (2)', '"Both cover the flood."', '- Reply [gazette]', 'Argues.', 'Maths (1)']) {
+    for (const line of [
+      'Overview\n  Flooding led the day.',
+      'Developing (1)\n  "Both cover the flood."',
+      'Standouts (1)\n  - Alone [journal]\n      A thorough solo note.',
+      'Rivers (2)',
+      '"Both cover the flood."',
+      '- Reply [gazette]',
+      'Argues.',
+      'Maths (1)',
+    ]) {
       expect(printed).toContain(line)
     }
     expect(printed).toContain('Not yet sorted (1)\n  - Left')
@@ -119,7 +131,7 @@ describe('stories:try', () => {
   })
 
   it.each([
-    ['older', 'DELETE FROM schema_migrations WHERE version = 25', 24],
+    ['older', 'DELETE FROM schema_migrations WHERE version = 26', 25],
     ['newer', `INSERT INTO schema_migrations VALUES (999, 'later', '')`, 999],
   ])('refuses a database at an %s schema version, and migrates nothing', async (_, change, version) => {
     const { service } = await startStories()
@@ -129,7 +141,7 @@ describe('stories:try', () => {
     const { code, printed } = await tryIt(service)
 
     expect(code).toBe(1)
-    expect(printed).toBe(`The database is at schema version ${version}, and stories:try needs this release's 25`)
+    expect(printed).toBe(`The database is at schema version ${version}, and stories:try needs this release's 26`)
     expect(everyRow(service)).toEqual(before)
   })
 

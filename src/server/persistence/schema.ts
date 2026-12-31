@@ -14,6 +14,7 @@ import {
 export const installationSettings = sqliteTable('installation_settings', {
   id: integer('id').primaryKey(),
   timezone: text('timezone').notNull(),
+  storiesPriorities: text('stories_priorities'),
   createdAt: text('created_at').notNull(),
   updatedAt: text('updated_at').notNull(),
 })
@@ -127,6 +128,7 @@ export const gists = sqliteTable('gists', {
 export const topics = sqliteTable('topics', {
   id: integer('id').primaryKey({ autoIncrement: true }),
   name: text('name').notNull(),
+  briefing: text('briefing'),
 })
 
 export const stories = sqliteTable('stories', {
@@ -140,6 +142,24 @@ export const storyPlacements = sqliteTable('story_placements', {
   storyId: integer('story_id').notNull(),
 })
 
+export const developingStories = sqliteTable('developing_stories', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  position: integer('position').notNull(),
+  sentence: text('sentence').notNull(),
+})
+
+export const developingStoryItems = sqliteTable('developing_story_items', {
+  id: integer('id').primaryKey({ autoIncrement: true }),
+  developingStoryId: integer('developing_story_id').notNull(),
+  feedItemId: integer('feed_item_id').notNull(),
+})
+
+export const storyStandouts = sqliteTable('story_standouts', {
+  feedItemId: integer('feed_item_id').primaryKey(),
+  position: integer('position').notNull(),
+  note: text('note').notNull(),
+})
+
 export const storySorting = sqliteTable('story_sorting', {
   id: integer('id').primaryKey(),
   openedAt: text('opened_at'),
@@ -149,6 +169,7 @@ export const storySorting = sqliteTable('story_sorting', {
   sortFailure: text('sort_failure', { enum: SORT_FAILURES }),
   accountFailure: text('account_failure', { enum: ACCOUNT_FAILURES }),
   accountHeldUntil: text('account_held_until'),
+  overview: text('overview'),
 })
 
 export const libraryItems = sqliteTable('library_items', {

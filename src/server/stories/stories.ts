@@ -26,7 +26,7 @@ export function createStories({ db, clock, settings, retrieval, extractor, logge
   const state = new SortingState(db)
   const materials = new GistMaterials({ retrieval, extractor })
   const gists = new Gists({ db, clock, retrieval, modelAccess, materials, logger })
-  const sorting = new Sorting({ db, clock, retrieval, modelAccess, state, logger })
+  const sorting = new Sorting({ db, clock, settings, retrieval, modelAccess, state, logger })
   return {
     modelAccess,
     stories: new StoriesService({ db, clock, settings, modelAccess, state }),
