@@ -280,7 +280,6 @@
 
 .x-field-note {
   min-height: var(--x-line);
-  text-wrap: pretty;
 }
 
 .x-segments {
@@ -320,7 +319,6 @@
 
 .x .x-gate-reason {
   margin-top: var(--x-three-quarters);
-  text-wrap: pretty;
 
   & + & {
     margin-top: 0;
@@ -455,7 +453,6 @@
   grid-column: 1 / 7;
   min-width: 0;
   overflow-wrap: anywhere;
-  text-wrap: pretty;
 }
 
 .x-f {
@@ -559,7 +556,6 @@
   grid-column: 1;
   padding: var(--x-quarter) 0;
   overflow-wrap: anywhere;
-  text-wrap: pretty;
 }
 
 .x .x-story-sentence {
@@ -1065,7 +1061,6 @@
       overflow: hidden;
       overflow-wrap: normal;
       text-overflow: ellipsis;
-      text-wrap: wrap;
 
       &:has(> .x-also-in) {
         overflow-wrap: anywhere;

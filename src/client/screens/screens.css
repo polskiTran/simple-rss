@@ -176,7 +176,6 @@
   color: var(--x-grey);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 4;
-  text-wrap: pretty;
 }
 
 .x-stories-note {
@@ -239,7 +238,6 @@
   max-width: 66ch;
   margin-bottom: calc(var(--x-read-leading) * 1.5);
   font: 400 var(--x-read) / var(--x-read-leading) var(--x-sans);
-  text-wrap: balance;
   overflow-wrap: anywhere;
 
   &:has(+ .x-reader-excerpt) {
@@ -263,7 +261,6 @@
   overflow: hidden;
   font: 400 var(--x-read) / var(--x-read-leading) var(--x-sans);
   color: var(--x-grey);
-  text-wrap: pretty;
   overflow-wrap: break-word;
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 3;
@@ -385,7 +382,6 @@
 
   & .x-c-main {
     overflow-wrap: anywhere;
-    text-wrap: pretty;
   }
 
   & .x-c-side {
@@ -417,7 +413,6 @@
   margin: 0;
   font: 400 var(--x-read) / var(--x-read-leading) var(--x-sans);
   color: var(--x-ink);
-  text-wrap: pretty;
   overflow-wrap: break-word;
 
   & :where(p, ul, ol, blockquote, .article-table, .katex-display, hr, section, [data-streamdown='code-block']) {
@@ -438,7 +433,6 @@
     font-weight: 600;
     line-height: inherit;
     color: var(--x-ink);
-    text-wrap: balance;
     scroll-margin-top: var(--x-unit);
 
     & + * {
@@ -885,7 +879,6 @@
   color: var(--x-grey);
   -webkit-box-orient: vertical;
   -webkit-line-clamp: 2;
-  text-wrap: pretty;
 }
 
 .x-search-feed {
@@ -933,10 +926,6 @@
 
 .x-settings-form {
   row-gap: var(--x-unit);
-
-  & > p {
-    text-wrap: pretty;
-  }
 
   & > .x-actions {
     margin-inline-start: calc(-1 * var(--x-bleed));
@@ -1085,7 +1074,6 @@
     margin-bottom: calc(var(--x-unit) * 2);
     padding: var(--x-quarter) 0;
     overflow-wrap: anywhere;
-    text-wrap: pretty;
   }
 
   .x .x-day[data-lane] .x-rows,
