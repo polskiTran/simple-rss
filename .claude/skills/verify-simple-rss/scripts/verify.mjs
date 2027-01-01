@@ -3,6 +3,7 @@ import { spawn, execFile, execFileSync } from 'node:child_process'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, openSync, readFileSync, readdirSync, rmSync, writeFileSync } from 'node:fs'
 import { createRequire } from 'node:module'
+import { createServer } from 'node:net'
 import { availableParallelism, freemem } from 'node:os'
 import { join, resolve } from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -14,9 +15,10 @@ const ROOT = resolve(SCRIPTS, '../../../..')
 const EVIDENCE = join(ROOT, '.temp/verify')
 const RUN = join(EVIDENCE, '.run')
 const PID_FILE = join(RUN, 'vite.pid')
+const PORT_FILE = join(RUN, 'vite.port')
 const LOG_FILE = join(RUN, 'vite.log')
-const ORIGIN = 'http://127.0.0.1:5199'
-const LIVE_PORT = '5198'
+const PREFERRED_PORT = 5199
+const PREFERRED_LIVE_PORT = 5198
 const LIVE_PID_FILE = join(LIVE, 'service.pid')
 const LIVE_LOG = join(LIVE, 'service.log')
 const DEV_STORE_KEY = 'break-ui:data'
@@ -138,9 +140,38 @@ async function stop(own) {
   if (own()) throw new Error(`pid ${pid} has not stopped`)
 }
 
-async function up() {
+function tryListen(port) {
+  return new Promise((done, fail) => {
+    const server = createServer()
+    server.unref()
+    server.once('error', fail)
+    server.listen(port, '127.0.0.1', () => {
+      const assigned = server.address().port
+      server.close(() => done(assigned))
+    })
+  })
+}
+
+async function pickPort(preferred) {
+  try {
+    return await tryListen(preferred)
+  } catch (error) {
+    if (error?.code !== 'EADDRINUSE') throw error
+    return tryListen(0)
+  }
+}
+
+function viteOrigin() {
+  const port = existsSync(PORT_FILE) ? Number(readFileSync(PORT_FILE, 'utf8').trim()) : PREFERRED_PORT
+  return `http://127.0.0.1:${port}`
+}
+
+async function up(args = []) {
   const running = ownVite()
-  if (running) return console.log(`already up, pid ${running}, ${ORIGIN}`)
+  if (running) return console.log(`already up, pid ${running}, ${viteOrigin()}`)
+  const { port: requested } = options(args)
+  const port = requested ? Number(requested) : await pickPort(PREFERRED_PORT)
+  const origin = `http://127.0.0.1:${port}`
   mkdirSync(RUN, { recursive: true })
   const log = openSync(LOG_FILE, 'a')
   const vite = spawn(
@@ -150,14 +181,15 @@ async function up() {
       cwd: ROOT,
       detached: true,
       stdio: ['ignore', log, log],
-      env: { ...process.env, VERIFY_VITE_CACHE: join(RUN, 'vite-cache') },
+      env: { ...process.env, VERIFY_VITE_CACHE: join(RUN, 'vite-cache'), VERIFY_PORT: String(port) },
     },
   )
   vite.unref()
   writeFileSync(PID_FILE, String(vite.pid))
+  writeFileSync(PORT_FILE, String(port))
 
   for (let wait = 0; wait < 300 && ownVite(); wait += 1) {
-    if (await fetch(`${ORIGIN}/`).catch(() => undefined)) break
+    if (await fetch(`${origin}/`).catch(() => undefined)) break
     await new Promise((done) => setTimeout(done, 100))
   }
 
@@ -165,7 +197,7 @@ async function up() {
   try {
     const page = await browser.newPage()
     await page.addInitScript(([key]) => sessionStorage.setItem(key, 'worst'), [DEV_STORE_KEY])
-    await page.goto(`${ORIGIN}/`, { timeout: 60_000 })
+    await page.goto(`${origin}/`, { timeout: 60_000 })
     await page.waitForSelector(SCREENS.digest.ready, { timeout: 60_000 })
   } catch (error) {
     console.error(`not ready: ${error.message.split('\n')[0]}`)
@@ -175,7 +207,7 @@ async function up() {
     process.exit(1)
   }
   await browser.close()
-  console.log(`ready, pid ${vite.pid}, ${ORIGIN}`)
+  console.log(`ready, pid ${vite.pid}, ${origin}`)
 }
 
 async function down() {
@@ -185,13 +217,22 @@ async function down() {
 }
 
 async function live(args) {
-  const { fresh } = options(args)
+  const { fresh, port: requested } = options(args)
   await stop(ownLive)
   rmSync(LIVE, { recursive: true, force: true })
   mkdirSync(LIVE, { recursive: true })
   const log = openSync(LIVE_LOG, 'a')
   const inRoot = { cwd: ROOT, stdio: ['ignore', log, log] }
   try {
+    const livePort = requested
+      ? Number(requested)
+      : await tryListen(PREFERRED_LIVE_PORT).then(
+          () => PREFERRED_LIVE_PORT,
+          (error) => {
+            if (error?.code === 'EADDRINUSE') return 0
+            throw error
+          },
+        )
     execFileSync(
       process.execPath,
       [join(ROOT, 'node_modules/vite/bin/vite.js'), 'build', '--outDir', join(LIVE, 'client')],
@@ -199,7 +240,13 @@ async function live(args) {
     )
     const service = spawn(
       process.execPath,
-      ['--import=tsx', join(SCRIPTS, 'live-service.ts'), LIVE, LIVE_PORT, fresh === 'true' ? 'fresh' : 'signed-in'],
+      [
+        '--import=tsx',
+        join(SCRIPTS, 'live-service.ts'),
+        LIVE,
+        String(livePort),
+        fresh === 'true' ? 'fresh' : 'signed-in',
+      ],
       { ...inRoot, detached: true },
     )
     service.unref()
@@ -282,10 +329,11 @@ async function doctor() {
 
   if (existsSync(PID_FILE) || !existsSync(LIVE)) {
     const pid = ownVite()
+    const origin = viteOrigin()
     check('instance is ours', Boolean(pid), pid ? `pid ${pid}` : 'run: verify.mjs up')
-    const entry = await fetch(`${ORIGIN}/main.tsx`).catch(() => undefined)
-    check('serves this checkout', entry?.ok === true, ORIGIN)
-    const api = await fetch(`${ORIGIN}/api/meta`).catch(() => undefined)
+    const entry = await fetch(`${origin}/main.tsx`).catch(() => undefined)
+    check('serves this checkout', entry?.ok === true, origin)
+    const api = await fetch(`${origin}/api/meta`).catch(() => undefined)
     const json = api?.headers.get('content-type')?.includes('json')
     check('cannot reach a real server', api !== undefined && !json, 'no proxy, so /api answers without JSON')
   }
@@ -294,8 +342,9 @@ async function doctor() {
   check('memory for a browser', freeMb >= MIN_FREE_MB, `${freeMb}MB available`)
 
   if (existsSync(LIVE)) {
-    const answer = await fetch(`http://127.0.0.1:${LIVE_PORT}/api/auth/status`).catch(() => undefined)
-    check('live installation is ours and answers', Boolean(ownLive()) && answer?.ok === true, `port ${LIVE_PORT}`)
+    const liveUrl = existsSync(join(LIVE, 'installation.json')) ? installation().url : undefined
+    const answer = liveUrl ? await fetch(`${liveUrl}/api/auth/status`).catch(() => undefined) : undefined
+    check('live installation is ours and answers', Boolean(ownLive()) && answer?.ok === true, liveUrl ?? 'not started')
   }
 
   const [chromium, webkit] = await Promise.all(['chromium', 'webkit'].map(starts))
@@ -305,10 +354,6 @@ async function doctor() {
     `build   ${git('branch', '--show-current')} ${git('rev-parse', '--short', 'HEAD')}, ${dirty} changed files`,
   )
   if (!webkit) console.log('note    webkit does not start, so --browser webkit is unavailable')
-  for (const port of [5173, 5174, 8080]) {
-    const taken = await fetch(`http://127.0.0.1:${port}/`).catch(() => undefined)
-    if (taken) console.log(`note    ${port} is someone else's instance. Do not drive it.`)
-  }
   for (const { name, ok, detail } of checks) console.log(`${ok ? 'ok  ' : 'FAIL'}    ${name}: ${detail}`)
   if (checks.some(({ ok }) => !ok)) process.exit(1)
 }
@@ -572,6 +617,7 @@ async function sweep(args) {
   if (reads && !READS.includes(reads)) throw new Error(`--reads takes ${READS.join(' or ')}`)
   if (reads) params.push(`${READS_PARAM}=${reads}`)
   if (!ownVite()) throw new Error('no instance of ours. Run: verify.mjs up')
+  const origin = viteOrigin()
   const out = join(EVIDENCE, tag)
   const browser = await playwright[engine].launch(engine === 'chromium' ? { args: SOFTWARE_WEBGL } : {})
   const metrics = {}
@@ -612,15 +658,15 @@ async function sweep(args) {
       const { path, stored = {}, open, ready, needsData } = SCREENS[screen]
       if (needsData && data === 'empty') continue
       const joined = query ? `${path}${path.includes('?') ? '&' : '?'}${query}` : path
-      await page.goto(`${ORIGIN}${SCRIPT_PAGE}`)
+      await page.goto(`${origin}${SCRIPT_PAGE}`)
       await page.evaluate((choices) => {
         localStorage.clear()
         for (const [key, chosen] of Object.entries(choices)) localStorage.setItem(key, chosen)
       }, stored)
-      await page.goto(`${ORIGIN}${open ? path : joined}`)
+      await page.goto(`${origin}${open ? path : joined}`)
       if (open) {
         const href = await page.locator(open).first().getAttribute('href')
-        await page.goto(`${ORIGIN}${href}${query ? `${href.includes('?') ? '&' : '?'}${query}` : ''}`)
+        await page.goto(`${origin}${href}${query ? `${href.includes('?') ? '&' : '?'}${query}` : ''}`)
       }
       if (reads) {
         await page.waitForSelector('main')

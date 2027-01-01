@@ -30,6 +30,18 @@ function preloadTextFont(): Plugin {
   }
 }
 
+function readPort(raw: string | undefined, fallback: number): number {
+  if (raw === undefined || raw.trim() === '') return fallback
+  const parsed = Number(raw)
+  if (!Number.isInteger(parsed) || parsed < 1 || parsed > 65_535) {
+    throw new Error(`invalid port: ${raw}`)
+  }
+  return parsed
+}
+
+const clientPort = readPort(process.env.VITE_PORT, 5173)
+const apiTarget = `http://127.0.0.1:${readPort(process.env.PORT, 8080)}`
+
 export default defineConfig({
   root: fileURLToPath(new URL('./src/client', import.meta.url)),
   plugins: [react(), tailwindcss(), preloadTextFont()],
@@ -46,12 +58,13 @@ export default defineConfig({
     },
   },
   server: {
-    port: 5173,
+    port: clientPort,
+    strictPort: true,
     // CONSTRAINT: Vite rewrites Host for a string target, and the same-origin check then refuses every write.
     proxy: {
       // CONSTRAINT: a plain '/api' prefix also matches the client's own /api.ts module.
-      '^/api/': { target: 'http://127.0.0.1:8080', changeOrigin: false },
-      '^/health(/|$)': { target: 'http://127.0.0.1:8080', changeOrigin: false },
+      '^/api/': { target: apiTarget, changeOrigin: false },
+      '^/health(/|$)': { target: apiTarget, changeOrigin: false },
     },
   },
 })

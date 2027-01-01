@@ -31,7 +31,7 @@ Exercise the service through `tests/support/service-harness.ts` with its clock, 
 
 [DESIGN.md](DESIGN.md) explains the design choices. Compose screens from `src/client/ui/index.ts`. Check the [design tests](tests/client/design-foundation.test.ts) and [browser invariants](tests/browser/design-invariants.spec.ts) when changing primitives.
 
-Use [verify-simple-rss](.claude/skills/verify-simple-rss/SKILL.md) for screenshots and interaction checks. Feel free to drive ports 5173, 5174 or 8080 for development.
+Use [verify-simple-rss](.claude/skills/verify-simple-rss/SKILL.md) for screenshots and interaction checks. Share `pnpm dev` for interactive development in the active checkout; in parallel worktrees, either rely on `pnpm test` / `pnpm test:browser` or set distinct `PORT`, `VITE_PORT` and `PUBLIC_ORIGIN` for a separate dev server.
 
 ## Verification
 

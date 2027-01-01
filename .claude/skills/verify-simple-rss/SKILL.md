@@ -5,7 +5,7 @@ description: Inspect Simple RSS screens with Playwright, compare renders and exe
 
 # Verify Simple RSS
 
-Never drive ports 5173, 5174 or 8080. Those can reach the developer's Feeds and Session. Use the project's Playwright browsers and a harness you started in this checkout. Install Chromium with `pnpm exec playwright install --with-deps chromium` if missing.
+Use the shared `pnpm dev` server for live interactive UI work in the active checkout; use this Playwright harness for isolated visual sweeps, before/after diffs and disposable full-stack checks. Install Chromium with `pnpm exec playwright install --with-deps chromium` if missing.
 
 From the repo root, use this function for the [feature recipes](features/README.md).
 
@@ -15,7 +15,7 @@ verify() { node .claude/skills/verify-simple-rss/scripts/verify.mjs "$@"; }
 
 ## Inspect a change
 
-For layout, start the mock with `verify up` on 127.0.0.1 port 5199, then run `verify doctor`. Resolve failures before trusting the results. Capture the affected screens before and after editing. Include other screens that share a changed primitive.
+For layout, start the mock with `verify up`, then run `verify doctor`. Resolve failures before trusting the results. Capture the affected screens before and after editing. Include other screens that share a changed primitive.
 
 ```sh
 verify pass --tag before --screens search,search-feed,feeds
@@ -33,7 +33,7 @@ For motion, focus, layout shift and scroll, exercise the transition in a browser
 
 Run `verify journey --feature saving` with the relevant feature name. It builds its own client and runs a real service with fixture upstreams. Inspect captures under `.temp/verify/journeys/`. A sweep against the mock cannot establish persistence. Add missing paths to `tests/browser/journeys.spec.ts`.
 
-For manual checks use `verify live` on port 5198. It starts over with a temporary database each time. Use `--fresh true` for setup. Run `verify doctor` and use a Playwright probe under `.temp/verify/`.
+For manual checks use `verify live`. It starts over with a temporary database each time. Use `--fresh true` for setup. Run `verify doctor` and use a Playwright probe under `.temp/verify/`.
 
 ```js
 import { openLive } from '../../.claude/skills/verify-simple-rss/scripts/live.mjs'
