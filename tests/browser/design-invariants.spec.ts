@@ -9,6 +9,7 @@ import {
   goTo,
   openCell,
   openStories,
+  pressInFeed,
   saveFromReader,
   settingsPage,
   test,
@@ -43,6 +44,27 @@ async function assertNoStraySurfacesOrOverflow(page: Page) {
   expect(report.overflow).toBeLessThanOrEqual(0)
   expect(report.strayRadii).toEqual([])
   expect(report.strayShadows).toEqual([])
+}
+
+async function expectActionsMarked(page: Page): Promise<string[]> {
+  const actions = await page.locator('main .x-action').evaluateAll((all) =>
+    all.map((action) => {
+      const words = action.querySelector('.x-either > :not([aria-hidden])') ?? action
+      const marked = action.matches('.x-underlined')
+        ? getComputedStyle(words).textDecorationLine === 'underline'
+        : action.matches('.x-filled, .x-tonal') && getComputedStyle(action).backgroundColor !== 'rgba(0, 0, 0, 0)'
+      return { words: words.textContent ?? '', marked }
+    }),
+  )
+  expect(actions.filter(({ marked }) => !marked)).toEqual([])
+  return actions.map(({ words }) => words)
+}
+
+async function expectOneFilledActionPerForm(page: Page): Promise<void> {
+  const filled = await page
+    .locator('main form')
+    .evaluateAll((forms) => forms.map((form) => form.querySelectorAll('.x-filled').length))
+  for (const count of filled) expect(count).toBeLessThanOrEqual(1)
 }
 
 test.describe('design invariants on desktop', () => {
@@ -87,7 +109,7 @@ test.describe('design invariants on desktop', () => {
     expect(height).toBe(line)
   })
 
-  test('keeps every control in Settings on the same two edges, under one filled action at most', async ({
+  test('keeps every control in Settings on the same two edges, with one filled action at most in each form', async ({
     page,
     installation,
   }) => {
@@ -102,13 +124,13 @@ test.describe('design invariants on desktop', () => {
         const box = await control.boundingBox()
         edges.add(`${box?.x} to ${(box?.x ?? 0) + (box?.width ?? 0)}`)
       }
-      expect(await page.locator('main .x-filled').count(), name).toBeLessThanOrEqual(1)
+      await expectOneFilledActionPerForm(page)
       await assertNoStraySurfacesOrOverflow(page)
     }
     expect([...edges]).toHaveLength(1)
   })
 
-  test('draws every action in Settings underlined or filled at rest, so none reads as plain text', async ({
+  test('draws every action in Settings underlined, tonal or filled at rest, so none reads as plain text', async ({
     page,
     installation,
   }) => {
@@ -119,21 +141,70 @@ test.describe('design invariants on desktop', () => {
     for (const name of ['Stories', 'Export', 'Account']) {
       await settingsPage(page, name)
       await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
-      const actions = await page.locator('main .x-action').evaluateAll((all) =>
-        all.map((action) => {
-          const words = action.querySelector('.x-either > :not([aria-hidden])') ?? action
-          const underlined = getComputedStyle(words).textDecorationLine === 'underline'
-          const filled = getComputedStyle(action).backgroundColor !== 'rgba(0, 0, 0, 0)'
-          return { words: words.textContent ?? '', marked: underlined || filled }
-        }),
-      )
-      expect(actions.filter(({ marked }) => !marked)).toEqual([])
-      seen.push(...actions.map(({ words }) => words))
+      seen.push(...(await expectActionsMarked(page)))
     }
-    expect(seen).toEqual(expect.arrayContaining(['Check and save', 'Show', 'Subscriptions as OPML', 'Sign out']))
+    expect(seen).toEqual(
+      expect.arrayContaining(['Check and save', 'Save priorities', 'Subscriptions as OPML', 'Sign out']),
+    )
   })
 
-  test('outlines every field, choice and filled action in Settings when colours are forced', async ({
+  test('marks every action at the gate and on a Feed the same way', async ({ page, installation }) => {
+    await page.goto(installation.url)
+    await expect(page.getByRole('form', { name: 'Claim this installation' })).toBeVisible()
+    expect(await expectActionsMarked(page)).toEqual(['Claim installation'])
+
+    await claim(page, installation.url)
+    await addFeed(page, installation.feedUrl)
+    await expect(page.getByRole('heading', { level: 1, name: 'Field Notes' })).toBeVisible()
+    await pressInFeed(page, 'Edit')
+    await expect(page.getByRole('button', { name: 'Save changes' })).toBeVisible()
+    await expectOneFilledActionPerForm(page)
+    expect(await expectActionsMarked(page)).toEqual(['Save changes', 'Cancel'])
+    await page.getByRole('button', { name: 'Cancel' }).click()
+    await pressInFeed(page, 'Unsubscribe')
+    await expect(page.getByRole('button', { name: 'Cancel' })).toBeVisible()
+    expect(await expectActionsMarked(page)).toEqual(['Unsubscribe from Field Notes', 'Cancel'])
+
+    await goTo(page, 'Settings')
+    await settingsPage(page, 'Account')
+    await page.getByRole('button', { name: 'Sign out' }).click()
+    await expect(page.getByRole('form', { name: 'Sign in' })).toBeVisible()
+    expect(await expectActionsMarked(page)).toEqual(['Sign in'])
+  })
+
+  test('draws Reveal within the height of its field in Settings and at the gate', async ({ page, installation }) => {
+    const expectRevealInsideFields = async () => {
+      const fields = await page.locator('main :is(.x-control, .x-column-field):has(.x-reveal)').evaluateAll((all) =>
+        all.map((field) => {
+          const line = Number.parseFloat(getComputedStyle(field).lineHeight)
+          const padding = Number.parseFloat(getComputedStyle(document.body).getPropertyValue('--x-unit'))
+          const reveal = field.querySelector('.x-reveal')?.getBoundingClientRect()
+          const box = field.getBoundingClientRect()
+          return {
+            grown: box.height - line - padding,
+            endGap: box.right - (reveal?.right ?? 0),
+            target: Math.min(reveal?.width ?? 0, reveal?.height ?? 0),
+          }
+        }),
+      )
+      expect(fields.length).toBeGreaterThan(0)
+      for (const { grown, endGap, target } of fields) {
+        expect(grown).toBeCloseTo(0, 1)
+        expect(endGap).toBeCloseTo(0, 1)
+        expect(target).toBeGreaterThanOrEqual(24)
+      }
+    }
+    await page.goto(installation.url)
+    await expect(page.getByRole('button', { name: 'Show setup secret' })).toBeVisible()
+    await expectRevealInsideFields()
+    await claim(page, installation.url)
+    await goTo(page, 'Settings')
+    await settingsPage(page, 'Stories')
+    await expect(page.getByRole('button', { name: 'Show key' })).toBeVisible()
+    await expectRevealInsideFields()
+  })
+
+  test('outlines every field, choice, filled and tonal action in Settings when colours are forced', async ({
     page,
     installation,
   }) => {
@@ -144,7 +215,7 @@ test.describe('design invariants on desktop', () => {
       await settingsPage(page, name)
       await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
       const outlines = await page
-        .locator('main :is(.x-control, .x-select, .x-segments, .x-filled)')
+        .locator('main :is(.x-control, .x-select, .x-segments, .x-filled, .x-tonal)')
         .evaluateAll((drawn) => drawn.map((element) => getComputedStyle(element).outlineStyle))
       expect(outlines.length, name).toBeGreaterThan(0)
       for (const outline of outlines) expect(outline, name).toBe('solid')

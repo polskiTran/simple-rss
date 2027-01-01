@@ -24,7 +24,7 @@ export function AddFeedRows({
       actions={
         onCancel ? (
           <ActionRow>
-            <Action tone="grey" disabled={adding.subscribing} onClick={onCancel}>
+            <Action look="tonal" disabled={adding.subscribing} onClick={onCancel}>
               Cancel
             </Action>
           </ActionRow>
@@ -57,7 +57,11 @@ export function AddFeedRows({
       <div className="x-add" aria-live="polite">
         {lookup.kind === 'reading' ? <p className="x-grey">Reading {lookup.host}</p> : null}
         {adding.refusal ? <p>{adding.refusal}</p> : null}
-        {failure?.retry ? <Action onClick={adding.proceed}>Retry</Action> : null}
+        {failure?.retry ? (
+          <Action look="tonal" onClick={adding.proceed}>
+            Retry
+          </Action>
+        ) : null}
         {answer ? (
           <>
             {answer.feeds.length > 1 ? (
@@ -73,7 +77,12 @@ export function AddFeedRows({
               />
             ) : null}
             <Preview feed={answer.chosen} named={answer.feeds.length === 1} />
-            <Action busy={adding.subscribing} disabled={answer.chosen.subscribed} onClick={adding.proceed}>
+            <Action
+              look="filled"
+              busy={adding.subscribing}
+              disabled={answer.chosen.subscribed}
+              onClick={adding.proceed}
+            >
               {answer.chosen.subscribed
                 ? 'Already among your Subscriptions'
                 : adding.subscribing

@@ -818,7 +818,7 @@
 .x-add:not(:empty) {
   display: grid;
   justify-items: start;
-  row-gap: var(--x-quarter);
+  row-gap: var(--x-half);
   margin-top: var(--x-three-quarters);
 }
 

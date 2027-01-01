@@ -3,7 +3,7 @@ import type { ReactNode, Ref } from 'react'
 import type { SubscriptionSummary } from '../../shared/api.js'
 import { rhythmOf } from '../../shared/rhythm.js'
 import type { OlderState } from '../use-resource.js'
-import { Action } from './action.js'
+import { Action, ActionRow } from './action.js'
 import { FeedLink, TitleLink } from './links.js'
 import { SaveButton, useSaveToggle } from './save.js'
 
@@ -194,16 +194,18 @@ export function OlderDays<Cursor extends string>({
   return (
     <div className="x-grid x-older">
       <div className="x-c-main">
-        <Action busy={older === 'loading'} onClick={() => onMore(nextFrom)}>
-          {older === 'loading'
-            ? `Loading older ${noun}`
-            : older === 'failed'
-              ? `Retry older ${noun}`
-              : `Show older ${noun}`}
-        </Action>
-        <span className="x-grey" role="status">
-          {older === 'failed' ? ` Older ${noun} are out of reach.` : ''}
-        </span>
+        <ActionRow>
+          <Action look="tonal" busy={older === 'loading'} onClick={() => onMore(nextFrom)}>
+            {older === 'loading'
+              ? `Loading older ${noun}`
+              : older === 'failed'
+                ? `Retry older ${noun}`
+                : `Show older ${noun}`}
+          </Action>
+          <span className="x-grey" role="status">
+            {older === 'failed' ? `Older ${noun} are out of reach.` : ''}
+          </span>
+        </ActionRow>
       </div>
     </div>
   )

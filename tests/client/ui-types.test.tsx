@@ -1,5 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { ActionCell, ActionLink, LedgerRow, ModelText, Section, Story, TextField } from '../../src/client/ui/index.js'
+import {
+  Action,
+  ActionCell,
+  ActionLink,
+  LedgerRow,
+  ModelText,
+  Section,
+  Story,
+  TextField,
+} from '../../src/client/ui/index.js'
 
 function verifyUnrepresentableStates() {
   return [
@@ -23,6 +32,10 @@ function verifyUnrepresentableStates() {
     <ActionLink key="both-link" href="/export" download="out.json" onNavigate={() => {}}>
       Export
     </ActionLink>,
+    // @ts-expect-error Only a filled Action is dangerous
+    <Action key="tonal-danger" look="tonal" tone="danger" />,
+    // @ts-expect-error Only an underlined Action is muted
+    <Action key="filled-grey" look="filled" tone="grey" />,
     // @ts-expect-error LedgerRow end and actions occupy the same columns and are mutually exclusive
     <LedgerRow key="both-end" label="Row" end="12" actions="Edit" />,
     // @ts-expect-error Section rhythm and labelExtra are mutually exclusive

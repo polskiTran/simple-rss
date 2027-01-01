@@ -2,35 +2,41 @@ import { Button } from '@base-ui/react/button'
 import type { ComponentProps, ReactNode } from 'react'
 import { RoutedLink } from './links.js'
 
-type ActionLook = 'word' | 'underlined' | 'filled'
+type ActionLook = 'underlined' | 'tonal' | 'filled'
 
 const LOOK_CLASS = {
-  word: 'x-action',
   underlined: 'x-action x-underlined',
+  tonal: 'x-action x-tonal',
   filled: 'x-action x-filled',
 } as const satisfies Record<ActionLook, string>
 
-type ActionProps = Omit<ComponentProps<typeof Button>, 'className' | 'focusableWhenDisabled'> & {
-  readonly busy?: boolean
-  readonly busyLabel?: string
-  readonly look?: ActionLook
-  readonly tone?: 'ink' | 'grey'
-  readonly className?: string
-  readonly focusableWhenDisabled?: boolean
-}
+type LookAndTone =
+  | { readonly look?: 'underlined'; readonly tone?: 'ink' | 'grey' }
+  | { readonly look: 'tonal'; readonly tone?: 'ink' }
+  | { readonly look: 'filled'; readonly tone?: 'ink' | 'danger' }
+
+const TONE_CLASS = { ink: '', grey: ' x-grey', danger: ' x-danger' } as const
+
+type ActionProps = Omit<ComponentProps<typeof Button>, 'className' | 'focusableWhenDisabled'> &
+  LookAndTone & {
+    readonly busy?: boolean
+    readonly busyLabel?: string
+    readonly className?: string
+    readonly focusableWhenDisabled?: boolean
+  }
 
 export function Action({
   busy = false,
   busyLabel,
   disabled,
-  look = 'word',
+  look = 'underlined',
   tone = 'ink',
   className,
   focusableWhenDisabled = true,
   children,
   ...props
 }: ActionProps) {
-  const base = tone === 'grey' ? `${LOOK_CLASS[look]} x-grey` : LOOK_CLASS[look]
+  const base = `${LOOK_CLASS[look]}${TONE_CLASS[tone]}`
   return (
     <Button
       {...props}
@@ -76,7 +82,7 @@ type ActionLinkProps = { readonly look?: ActionLook } & (
     }
 )
 
-export function ActionLink({ href, download, onNavigate, look = 'word', children }: ActionLinkProps) {
+export function ActionLink({ href, download, onNavigate, look = 'underlined', children }: ActionLinkProps) {
   if (onNavigate) {
     return (
       <RoutedLink className={LOOK_CLASS[look]} href={href} onNavigate={onNavigate}>
@@ -105,33 +111,4 @@ export function LinkAction({
 }) {
   const base = tone === 'grey' ? 'x-grey x-link' : 'x-link'
   return <Button {...props} className={className ? `${base} ${className}` : base} />
-}
-
-export function FileAction({
-  label,
-  busy = false,
-  accept,
-  onFile,
-}: {
-  readonly label: string
-  readonly busy?: boolean
-  readonly accept: string
-  onFile(file: File): void
-}) {
-  return (
-    <label className="x-action x-file" aria-busy={busy}>
-      {label}
-      <input
-        className="visually-hidden"
-        type="file"
-        accept={accept}
-        disabled={busy}
-        onChange={(event) => {
-          const [file] = event.target.files ?? []
-          event.target.value = ''
-          if (file) onFile(file)
-        }}
-      />
-    </label>
-  )
 }

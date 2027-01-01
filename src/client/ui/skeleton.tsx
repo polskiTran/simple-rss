@@ -44,8 +44,8 @@ export function Skeleton(props: SkeletonProps) {
             </span>
           ) : (
             <span className="x-day-label x-search-feed">
-              {LABELS.slice(0, props.labelLines).map((width) => (
-                <span className="x-skeleton-line" key={width}>
+              {LABELS.slice(0, props.labelLines).map((width, index) => (
+                <span className={index === 2 ? 'x-skeleton-line x-tonal' : 'x-skeleton-line'} key={width}>
                   <Bone width={width} />
                 </span>
               ))}

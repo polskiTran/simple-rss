@@ -11,7 +11,7 @@ After a week away, a reader should be able to open today's Digest without feelin
 
 ## Colors
 
-Against neutral ink and paper, a Feed's colour conveys its Rhythm. Even an Inactive Feed can be available. A pink wash marks a saved Feed Item. In long passages an underline alone was easy to miss, so links use blue to stand out without suggesting a save. Both themes share these roles in `@src/client/ui/tokens.css`.
+Against neutral ink and paper, a Feed's colour conveys its Rhythm. Even an Inactive Feed can be available. A pink wash marks a saved Feed Item. In long passages an underline alone was easy to miss, so links use blue to stand out without suggesting a save. On the ledger, red is kept for confirming a removal, not error copy or the button that opens it. Both themes share these roles in `@src/client/ui/tokens.css`.
 
 ## Typography
 
@@ -32,6 +32,8 @@ A fade on every step through Feed Items interrupts reading. The action cell open
 Save belongs with the Feed Item it affects. A layout choice affects the whole view and belongs in the action cell. Its pink star and recessed controls in `@src/client/ui/cell.css` stand apart from the flat ledger. Both use the primitives in `@src/client/ui/index.ts`.
 
 Permanent rows of options pushed the first Feed Item down on every visit, so they moved into the action cell at the cost of an extra press. The Stories lens switch in `@src/client/screens/stories-layout.tsx` stays inline below the shared Overview because readers flip between both views within one visit and it leaves the Overview at the top of the screen. Controls inside the cell pair icons with short captions so readers scan by shape rather than prose, while sustained forms open on the ledger to avoid mobile keyboard collisions and cramped previews. In Settings the choices are the content; they stay on pages of labelled fields because forms that opened between rows pushed other settings out of view, and the star stays in the corner so every loaded signed-in screen shares the same landmark.
+
+A bare word did not read as something to press, so `@src/client/ui/action.tsx` marks every ledger action at rest. Fill only the action that commits a form or removal, so the eye finds it first; keep `underlined` for actions inside a sentence or a group's inline disclosure, where a box would interrupt reading, and `tonal` for standalone and secondary buttons.
 
 Base UI supplies keyboard and focus behaviour. Native controls stay where a phone's own picker is better, as with timezones and files.
 

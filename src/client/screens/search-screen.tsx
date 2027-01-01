@@ -219,7 +219,11 @@ function FeedMatches({
       labelExtra={
         <>
           <span className="x-grey">{counted(matches.length, 'Feed Item')}</span>
-          {narrowed ? null : <Action onClick={onNarrow}>Search only here</Action>}
+          {narrowed ? null : (
+            <Action look="tonal" onClick={onNarrow}>
+              Search only here
+            </Action>
+          )}
         </>
       }
     >

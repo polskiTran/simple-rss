@@ -5,6 +5,7 @@ import type { BriefingPart } from '../../shared/api.js'
 import type { Rhythm } from '../../shared/rhythm.js'
 import { playFold, playUnfold } from '../motion.js'
 import { readerPath } from '../routing.js'
+import { Action } from './action.js'
 import { RoutedLink, TitleLink } from './links.js'
 import { type ListedItem, Row } from './list.js'
 import { ModelText } from './model-text.js'
@@ -248,9 +249,9 @@ export function TopicDisclosure({
   }
   return (
     <div ref={box} className="x-topic-disclosure-box">
-      <Button ref={head} className="x-topic-disclosure" aria-expanded={open} onClick={() => void press()}>
+      <Action ref={head} tone="grey" aria-expanded={open} onClick={() => void press()}>
         {open ? openLabel : label}
-      </Button>
+      </Action>
       {open ? <div className="x-topic-items">{children}</div> : null}
     </div>
   )
@@ -360,9 +361,9 @@ export function Story(props: StoryProps) {
           {props.coverage !== undefined && props.overflow ? (
             <Row
               main={
-                <Button className="x-topic-disclosure" onClick={props.overflow.onExpand}>
+                <Action tone="grey" onClick={props.overflow.onExpand}>
                   {props.overflow.label}
-                </Button>
+                </Action>
               }
             />
           ) : null}

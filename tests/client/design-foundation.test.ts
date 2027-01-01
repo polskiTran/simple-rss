@@ -44,8 +44,8 @@ describe('colour', () => {
   })
 
   it('binds each colour token once for both schemes', () => {
-    const bound = ledger.match(/--x-(?:paper|tone|tone-deep|ink|grey|wash)\s*:\s*[^;]+/g) ?? []
-    expect(bound.length).toBe(6)
+    const bound = ledger.match(/--x-(?:paper|tone|tone-deep|ink|grey|wash|danger)\s*:\s*[^;]+/g) ?? []
+    expect(bound.length).toBe(7)
     for (const token of bound) expect(token).toMatch(/:\s*light-dark\(/)
   })
 })
@@ -109,6 +109,9 @@ const CONTRAST_PROMISES: readonly ContrastPromise[] = [
   { text: 'pink-ink', ground: 'pink', leastRatio: 4.5 },
   { text: 'link', ground: 'paper', leastRatio: 4.5 },
   { text: 'link', ground: 'tone', leastRatio: 4.5 },
+  { text: 'danger', ground: 'paper', leastRatio: 7 },
+  { text: 'danger', ground: 'tone', leastRatio: 6.9 },
+  { text: 'paper', ground: 'danger', leastRatio: 7 },
 ]
 
 describe('contrast', () => {
@@ -246,6 +249,10 @@ describe('focus and reduced motion', () => {
       '.x-link',
       '.x-feed',
       '.x-action',
+      '.x-underlined',
+      '.x-tonal',
+      '.x-filled',
+      '.x-reveal',
       '.x-title',
       '.x-opt',
       '.x-save',
@@ -273,6 +280,8 @@ describe('focus and reduced motion', () => {
       within.some((outer) => /prefers-reduced-motion:\s*reduce/.test(outer)),
     )
     expect(reducedRules.length).toBeGreaterThan(5)
+    const still = reducedRules.map(({ prelude }) => prelude).join('\n')
+    for (const selector of ['.x-action', '.x-reveal']) expect(still, selector).toContain(selector)
   })
 })
 
@@ -430,10 +439,10 @@ describe('primitive boundary', () => {
       'x-calendar',
       'x-choices',
       'x-control',
+      'x-danger',
       'x-day-label',
       'x-feed',
       'x-field',
-      'x-file',
       'x-field-note',
       'x-filled',
       'x-fold-toggle',
@@ -449,6 +458,7 @@ describe('primitive boundary', () => {
       'x-older',
       'x-opt',
       'x-row',
+      'x-reveal',
       'x-rows',
       'x-save',
       'x-save-failure',
@@ -456,6 +466,7 @@ describe('primitive boundary', () => {
       'x-select',
       'x-story',
       'x-title',
+      'x-tonal',
       'x-topic',
       'x-topic-list',
       'x-underlined',

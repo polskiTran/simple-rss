@@ -50,7 +50,7 @@ const SCREENS = {
   feed: { path: '/feeds/1', ready: '.x-day:not(.x-skeleton)', needsData: true },
   settings: { path: '/settings', ready: '.x-select:not(.x-skeleton)' },
   'settings-stories': { path: '/settings/stories', ready: '.x-control' },
-  'settings-export': { path: '/settings/export', ready: '.x-underlined' },
+  'settings-export': { path: '/settings/export', ready: '.x-tonal' },
   'settings-account': { path: '/settings/account', ready: '.x-control' },
   search: { path: '/search?q=hi', ready: '.x-day:not(.x-skeleton)' },
   'search-feed': { path: '/search?q=hi&feed=1', ready: '.x-search-query + [role=status]:not(:empty)', needsData: true },
@@ -211,7 +211,7 @@ async function live(args) {
 
     const { page, close, installation: running } = await openLive()
     try {
-      if (fresh === 'true') await page.getByLabel('Setup secret').waitFor()
+      if (fresh === 'true') await page.getByLabel('Setup secret', { exact: true }).waitFor()
       else {
         await page.getByLabel('Password', { exact: true }).fill(running.password)
         await page.getByRole('button', { name: 'Sign in' }).click()

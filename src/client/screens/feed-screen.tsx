@@ -449,10 +449,10 @@ function IdentityForm({
         label="Reading Source"
         actions={
           <ActionRow>
-            <Action type="submit" busy={saving} disabled={!changed}>
+            <Action look="filled" type="submit" busy={saving} disabled={!changed}>
               {saving ? 'Saving' : 'Save changes'}
             </Action>
-            <Action tone="grey" disabled={saving} onClick={onDone}>
+            <Action look="tonal" disabled={saving} onClick={onDone}>
               Cancel
             </Action>
           </ActionRow>

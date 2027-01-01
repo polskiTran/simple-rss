@@ -24,25 +24,25 @@ export function Confirmation({
   const confirm = useRef<HTMLButtonElement>(null)
   useEffect(() => confirm.current?.focus(), [])
 
-  const inForm = layout === 'form'
   const question = (
     <div className="x-confirm">
       <p className="x-grey">{consequence}</p>
       <ActionRow>
         <Action
           ref={confirm}
-          look={inForm ? 'filled' : 'word'}
+          look="filled"
+          tone="danger"
           busy={busy}
           {...(busyLabel === undefined ? {} : { busyLabel })}
           onClick={onConfirm}
         >
           {children}
         </Action>
-        <Action look={inForm ? 'underlined' : 'word'} tone="grey" disabled={busy} onClick={onCancel}>
+        <Action look="tonal" disabled={busy} onClick={onCancel}>
           Cancel
         </Action>
       </ActionRow>
     </div>
   )
-  return inForm ? question : <LedgerRow label="">{question}</LedgerRow>
+  return layout === 'form' ? question : <LedgerRow label="">{question}</LedgerRow>
 }

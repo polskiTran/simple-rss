@@ -5,9 +5,9 @@ const SESSION_COOKIE = 'simple_rss_session'
 
 async function claim(page: Page, installation: Installation, password = USER_PASSWORD): Promise<void> {
   await page.goto(installation.url)
-  await page.getByLabel('Setup secret').fill(SETUP_SECRET)
+  await page.getByLabel('Setup secret', { exact: true }).fill(SETUP_SECRET)
   await page.getByLabel('Password', { exact: true }).fill(password)
-  await page.getByLabel('Confirm password').fill(password)
+  await page.getByLabel('Confirm password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Claim installation' }).click()
   await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
 }

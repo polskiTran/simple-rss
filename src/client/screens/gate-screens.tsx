@@ -46,7 +46,7 @@ function Unanswered({ kind, onRetry }: { readonly kind: 'unreachable' | 'unavail
       </p>
       <div className="x-gate-body">
         <ActionRow>
-          <Action busy={retrying} onClick={() => startRetry(onRetry)}>
+          <Action look="tonal" busy={retrying} onClick={() => startRetry(onRetry)}>
             {retrying ? 'Retrying' : 'Retry'}
           </Action>
         </ActionRow>

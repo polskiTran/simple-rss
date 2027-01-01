@@ -9,7 +9,7 @@ export {
   cellChoice,
 } from './action-cell.js'
 export type { CellIconName } from './cell-icons.js'
-export { Action, ActionLink, ActionRow, FileAction, LinkAction } from './action.js'
+export { Action, ActionLink, ActionRow, LinkAction } from './action.js'
 export { CadenceGrid, DayCalendar } from './calendar.js'
 export { Options } from './choice.js'
 export { Confirmation } from './confirmation.js'

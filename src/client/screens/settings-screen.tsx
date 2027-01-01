@@ -198,16 +198,20 @@ function ReadingTextSize() {
 function Export() {
   return (
     <>
-      <div>
-        <ActionLink look="underlined" href="/api/subscriptions/export" download="subscriptions.opml">
-          Subscriptions as OPML
-        </ActionLink>
+      <div className="x-settings-form">
+        <ActionRow>
+          <ActionLink look="tonal" href="/api/subscriptions/export" download="subscriptions.opml">
+            Subscriptions as OPML
+          </ActionLink>
+        </ActionRow>
         <p className="x-grey">Opens in another RSS reader.</p>
       </div>
-      <div>
-        <ActionLink look="underlined" href="/api/export" download="simple-rss-export.json">
-          Everything as JSON
-        </ActionLink>
+      <div className="x-settings-form">
+        <ActionRow>
+          <ActionLink look="tonal" href="/api/export" download="simple-rss-export.json">
+            Everything as JSON
+          </ActionLink>
+        </ActionRow>
         <p className="x-grey">Every Feed and Feed Item, and what you saved.</p>
       </div>
     </>
@@ -232,10 +236,12 @@ function SignOut({ onLeft }: { onLeft(status: AuthStatus): void }) {
   }
 
   return (
-    <div>
-      <Action look="underlined" busy={leaving} busyLabel="Signing out" onClick={leave}>
-        Sign out
-      </Action>
+    <div className="x-settings-form">
+      <ActionRow>
+        <Action look="tonal" busy={leaving} busyLabel="Signing out" onClick={leave}>
+          Sign out
+        </Action>
+      </ActionRow>
       <InlineStatus grey={failure === ''} message={failure || 'Other devices stay signed in.'} />
     </div>
   )
@@ -403,7 +409,7 @@ function StoriesPrioritiesForm({
         }}
       />
       <ActionRow>
-        <Action look="underlined" type="submit" busy={saving} busyLabel="Saving">
+        <Action look="filled" type="submit" busy={saving} busyLabel="Saving">
           Save priorities
         </Action>
       </ActionRow>
@@ -525,7 +531,7 @@ function ModelAccessForm({ held, onSettled }: { readonly held: ModelAccess; onSe
           {held.kind === 'configured' ? (
             <Action
               ref={remover}
-              look="underlined"
+              look="tonal"
               disabled={saving}
               onClick={() => {
                 setOutcome('')

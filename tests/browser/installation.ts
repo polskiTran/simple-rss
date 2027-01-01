@@ -74,9 +74,9 @@ export { expect } from '@playwright/test'
 
 export async function claim(page: Page, url: string): Promise<void> {
   await page.goto(url)
-  await page.getByLabel('Setup secret').fill(SETUP_SECRET)
+  await page.getByLabel('Setup secret', { exact: true }).fill(SETUP_SECRET)
   await page.getByLabel('Password', { exact: true }).fill(USER_PASSWORD)
-  await page.getByLabel('Confirm password').fill(USER_PASSWORD)
+  await page.getByLabel('Confirm password', { exact: true }).fill(USER_PASSWORD)
   await page.getByRole('button', { name: 'Claim installation' }).click()
   await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
 }

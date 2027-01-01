@@ -1,5 +1,7 @@
+import { Button } from '@base-ui/react/button'
+import { Eye, EyeOff } from 'lucide-react'
 import { type ComponentProps, type ReactNode, type Ref, useId, useState } from 'react'
-import { Action, EitherLabel } from './action.js'
+import { Action, ActionRow } from './action.js'
 
 type TextFieldType = 'text' | 'url' | 'search' | 'password' | 'email'
 
@@ -151,20 +153,18 @@ function FormField({
 
 function Reveal({
   label,
-  layout = 'stack',
   revealed,
   onToggle,
 }: {
   readonly label: string
-  readonly layout?: FormLayout | undefined
   readonly revealed: boolean
   onToggle(): void
 }) {
+  const Icon = revealed ? EyeOff : Eye
   return (
-    <Action look={layout === 'column' ? 'word' : 'underlined'} tone="grey" onClick={onToggle}>
-      <EitherLabel first="Show" second="Hide" showSecond={revealed} />
-      <span className="visually-hidden"> {label.toLowerCase()}</span>
-    </Action>
+    <Button className="x-reveal" aria-label={`${revealed ? 'Hide' : 'Show'} ${label.toLowerCase()}`} onClick={onToggle}>
+      <Icon size={15} strokeWidth={1.75} aria-hidden="true" />
+    </Button>
   )
 }
 
@@ -174,14 +174,7 @@ export function PasswordField(props: FormFieldProps & { readonly autoComplete: s
     <FormField
       {...props}
       type={revealed ? 'text' : 'password'}
-      trailing={
-        <Reveal
-          label={props.label}
-          layout={props.layout}
-          revealed={revealed}
-          onToggle={() => setRevealed((shown) => !shown)}
-        />
-      }
+      trailing={<Reveal label={props.label} revealed={revealed} onToggle={() => setRevealed((shown) => !shown)} />}
     />
   )
 }
@@ -204,14 +197,7 @@ export function KeyField(props: FormFieldProps) {
       autoComplete="off"
       autoCapitalize="none"
       longNote
-      trailing={
-        <Reveal
-          label={props.label}
-          layout={props.layout}
-          revealed={revealed}
-          onToggle={() => setRevealed((shown) => !shown)}
-        />
-      }
+      trailing={<Reveal label={props.label} revealed={revealed} onToggle={() => setRevealed((shown) => !shown)} />}
     />
   )
 }
@@ -281,9 +267,11 @@ export function SubmitRow({
 }) {
   return (
     <div className="x-column-submit">
-      <Action type="submit" busy={busy}>
-        {children}
-      </Action>
+      <ActionRow>
+        <Action look="filled" type="submit" busy={busy}>
+          {children}
+        </Action>
+      </ActionRow>
       <p role="status">{note}</p>
     </div>
   )
