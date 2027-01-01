@@ -644,8 +644,9 @@
   background: var(--x-tone);
 
   & .x-rows {
-    grid-column: 3 / 9;
     grid-template-columns: minmax(0, 1fr);
+    min-width: 0;
+    max-width: 66ch;
   }
 }
 
@@ -663,8 +664,9 @@
 }
 
 .x-topic-briefing {
-  grid-column: 3 / 9;
+  grid-column: 3 / 13;
   min-width: 0;
+  max-width: 66ch;
   margin-bottom: var(--x-half);
 }
 
@@ -1083,10 +1085,6 @@
 
   .x .x-topic:has(> .x-topic-briefing) > .x-day-label {
     grid-row: auto;
-  }
-
-  .x .x-overview-band .x-rows {
-    grid-column: 1 / -1;
   }
 
   .x-ledger-row > :is(.x-c-side, .x-c-end:not(.x-ledger-actions)),

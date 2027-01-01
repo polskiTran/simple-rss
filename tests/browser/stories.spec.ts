@@ -296,18 +296,38 @@ test.describe('Stories', () => {
     expect(time.right).toBeCloseTo((await boxOf(row)).right, 0)
   })
 
-  test('matches Overview and Topic briefing width to the Search bar on desktop', async ({ page, installation }) => {
+  test('keeps Overview and Topic briefing at a steady reading measure across every viewport width', async ({
+    page,
+    installation,
+  }) => {
     await page.setViewportSize({ width: 1497, height: 900 })
     await openStories(page, installation)
-    const search = await boxOf(page.getByRole('search'))
-    const overview = await boxOf(page.locator('#overview .x-prose'))
-    expect(Math.abs(overview.x - search.x)).toBeLessThanOrEqual(1)
-    expect(Math.abs(overview.right - search.right)).toBeLessThanOrEqual(1)
+    const measureAt = async (width: number) => {
+      await page.setViewportSize({ width, height: 900 })
+      const [overview, rows] = await Promise.all([
+        boxOf(page.locator('#overview .x-prose')),
+        boxOf(page.locator('.x-topic .x-rows').first()),
+      ])
+      await page.getByRole('tab', { name: 'Topics' }).click()
+      const briefing = await boxOf(page.locator('.x-topic-briefing .x-prose').first())
+      await page.getByRole('tab', { name: 'Front page' }).click()
+      return { overview, briefing, rows }
+    }
 
-    await page.getByRole('tab', { name: 'Topics' }).click()
-    const briefing = await boxOf(page.locator('.x-topic-briefing .x-prose').first())
-    expect(Math.abs(briefing.x - search.x)).toBeLessThanOrEqual(1)
-    expect(Math.abs(briefing.right - search.right)).toBeLessThanOrEqual(1)
+    const desktop = await measureAt(1497)
+    const measure = desktop.overview.width
+    expect(measure).toBeGreaterThanOrEqual(550)
+    expect(measure).toBeLessThanOrEqual(700)
+
+    for (const width of [320, 390, 640, 760, 761, 820, 1024, 1025, 1280, 1497, 1920, 2560]) {
+      const { overview, briefing, rows } = await measureAt(width)
+      expect(Math.abs(overview.x - rows.x), `overview x at ${width}`).toBeLessThanOrEqual(1)
+      expect(Math.abs(briefing.x - overview.x), `briefing x at ${width}`).toBeLessThanOrEqual(1)
+      expect(Math.abs(briefing.width - overview.width), `briefing width at ${width}`).toBeLessThanOrEqual(1)
+      expect(overview.right, `overview right at ${width}`).toBeLessThanOrEqual(rows.right + 1)
+      const expected = Math.min(rows.width, measure)
+      expect(Math.abs(overview.width - expected), `overview width at ${width}`).toBeLessThanOrEqual(1)
+    }
   })
 
   test('sets how many publishers a Developing cluster covers after its sentence, on its line', async ({
