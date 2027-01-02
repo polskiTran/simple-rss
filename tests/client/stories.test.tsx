@@ -235,7 +235,7 @@ describe('Front page (default Stories view)', () => {
     expect(screen.getByRole('link', { name: 'Harbour dispatch 1' })).toBeDefined()
   })
 
-  it('caps large Developing clusters at 4 entries until expanded', async () => {
+  it('caps large Developing clusters at 3 entries until expanded', async () => {
     const six = Array.from({ length: 6 }, (_, index) => entry(30 + index, `Cluster item ${index + 1}`, (index % 3) + 1))
     serving(
       arranged({
@@ -247,9 +247,25 @@ describe('Front page (default Stories view)', () => {
     open()
     await frontPageReady()
 
-    expect(titles()).toHaveLength(4)
-    await userEvent.setup().click(screen.getByRole('button', { name: '+2 more' }))
+    expect(titles()).toHaveLength(3)
+    await userEvent.setup().click(screen.getByRole('button', { name: '+3 more' }))
     expect(titles()).toHaveLength(6)
+  })
+
+  it('shows all 4 entries of a Developing cluster instead of a button that hides 1', async () => {
+    const four = Array.from({ length: 4 }, (_, index) => entry(30 + index, `Cluster item ${index + 1}`, 1))
+    serving(
+      arranged({
+        overview: 'Big story.',
+        developing: [{ developingId: 1, sentence: 'Four posts covered one event.', entries: four }],
+        topics: [{ topicId: 1, name: 'News', briefing: [], stories: [story(1, 1, four, null)] }],
+      }),
+    )
+    open()
+    await frontPageReady()
+
+    expect(titles()).toHaveLength(4)
+    expect(screen.queryByRole('button', { name: /more$/ })).toBeNull()
   })
 
   it('lists Front page sections in the action cell and jumps to the chosen section', async () => {

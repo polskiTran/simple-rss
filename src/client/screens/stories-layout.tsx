@@ -56,7 +56,7 @@ const VIEW_OPTIONS = [
   { value: 'topics', label: 'Topics' },
 ] as const satisfies readonly { readonly value: StoriesView; readonly label: string }[]
 
-const MAX_CLUSTER_VISIBLE = 4
+const MAX_CLUSTER_VISIBLE = 3
 
 const OPENROUTER_CREDITS = 'https://openrouter.ai/settings/credits'
 
@@ -462,7 +462,9 @@ function DevelopingCluster({
 }) {
   const publishers = new Set(cluster.entries.map((entry) => entry.feedId)).size
   const coverage = `${counted(publishers, 'publisher')}, ${counted(cluster.entries.length, 'item')}`
-  const visible = expanded ? cluster.entries : representativeEntries(cluster.entries, MAX_CLUSTER_VISIBLE)
+  const wouldHideOnlyOne = cluster.entries.length === MAX_CLUSTER_VISIBLE + 1
+  const visible =
+    expanded || wouldHideOnlyOne ? cluster.entries : representativeEntries(cluster.entries, MAX_CLUSTER_VISIBLE)
   const hiddenCount = cluster.entries.length - visible.length
   return (
     <Story
