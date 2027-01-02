@@ -52,7 +52,7 @@ describe('opening one Feed', () => {
 
     await user.click(await screen.findByRole('link', { name: 'Field Notes' }))
 
-    const grid = await screen.findByRole('group', { name: '26 weeks of Cadence for Field Notes' })
+    const grid = await screen.findByRole('group', { name: '26-week cadence for Field Notes' })
     expect(window.location.pathname).toBe('/feeds/1')
     expect(screen.getByRole('heading', { level: 1, name: 'Field Notes' })).toBeDefined()
     const home = screen.getByRole('link', { name: 'journal.example' })
@@ -74,7 +74,7 @@ describe('opening one Feed', () => {
     feedApi().on('GET /api/feeds/1', { body: { ...DETAIL, description: 'Notes from the field' } })
     openFeed()
 
-    await screen.findByRole('group', { name: /26 weeks of Cadence/ })
+    await screen.findByRole('group', { name: /26-week cadence/ })
     expect(screen.getByText('Notes from the field')).toBeDefined()
   })
 
@@ -113,7 +113,7 @@ describe('opening one Feed', () => {
     openFeed()
     const user = userEvent.setup()
 
-    const picked = await screen.findByRole('button', { name: /2 Feed Items on 3 June 2026, show that day/i })
+    const picked = await screen.findByRole('button', { name: /2 items on 3 June 2026, show that day/i })
     picked.focus()
     await user.keyboard('{Enter}')
 
@@ -132,11 +132,11 @@ describe('opening one Feed', () => {
     await screen.findByRole('link', { name: 'First light' })
     expect(screen.queryByRole('link', { name: 'A June letter' })).toBeNull()
 
-    await user.click(screen.getByRole('button', { name: 'Show older days' }))
+    await user.click(screen.getByRole('button', { name: 'Older days' }))
 
     expect(await screen.findByRole('link', { name: 'A June letter' })).toBeDefined()
     expect(screen.getByRole('link', { name: 'First light' })).toBeDefined()
-    expect(screen.queryByRole('button', { name: 'Show older days' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Older days' })).toBeNull()
     expect(api.requestsTo('GET /api/feeds/1/items?from=2026-06-03')).toHaveLength(1)
   })
 
@@ -152,7 +152,7 @@ describe('opening one Feed', () => {
     const user = userEvent.setup()
 
     await screen.findByRole('link', { name: 'First light' })
-    await user.click(screen.getByRole('button', { name: /2 Feed Items on 3 June 2026, show that day/i }))
+    await user.click(screen.getByRole('button', { name: /2 items on 3 June 2026, show that day/i }))
 
     await waitFor(() => expect(document.activeElement).toBe(screen.getByRole('region', { name: 'Wednesday 3 June' })))
     expect(document.activeElement?.textContent).toContain('A June letter')
@@ -210,9 +210,9 @@ describe('managing one Feed', () => {
     const user = userEvent.setup()
 
     await screen.findByText('journal.example')
-    await chooseInCell(user, 'Feed', 'Refresh now')
+    await chooseInCell(user, 'Feed', 'Refresh')
 
-    expect(await screen.findByText('Refreshed. The Feed shows 2 Feed Items.')).toBeDefined()
+    expect(await screen.findByText('Refreshed.')).toBeDefined()
     expect(api.requestsTo('POST /api/feeds/1/refresh')).toHaveLength(1)
   })
 
@@ -220,10 +220,10 @@ describe('managing one Feed', () => {
     feedApi().on('GET /api/feeds/1', { body: { ...DETAIL, availability: unavailable() } })
     openFeed()
 
-    expect(await screen.findByText(/the publisher is answering with an error/i)).toBeDefined()
+    expect(await screen.findByText(/returned an error/i)).toBeDefined()
     expect(screen.getByText(/last reached/i)).toBeDefined()
     expect(screen.getByRole('link', { name: 'First light' })).toBeDefined()
-    expect(screen.getByRole('button', { name: 'Refresh now', hidden: true })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Refresh', hidden: true })).toBeDefined()
   })
 
   it('says what unsubscribing means before doing it, and lets the User keep the Feed', async () => {
@@ -234,7 +234,7 @@ describe('managing one Feed', () => {
     await screen.findByText('journal.example')
     await user.click(within(await openCell(user, 'Feed')).getByRole('button', { name: 'Unsubscribe' }))
 
-    expect(screen.getByText('Its Feed Items leave the Digest. Saved ones stay in the Library.')).toBeDefined()
+    expect(screen.getByText('Saved items stay in Library.')).toBeDefined()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Unsubscribe from Field Notes' }))
     expect(api.requestsTo('DELETE /api/feeds/1')).toHaveLength(0)
 
@@ -269,7 +269,7 @@ describe('managing one Feed', () => {
     await user.click(within(await openCell(user, 'Feed')).getByRole('button', { name: 'Unsubscribe' }))
     await user.click(screen.getByRole('button', { name: 'Unsubscribe from Field Notes' }))
 
-    expect(await screen.findByText('The Feed couldn’t be unsubscribed. Try again in a moment.')).toBeDefined()
+    expect(await screen.findByText('Couldn’t unsubscribe. Try again.')).toBeDefined()
     expect(window.location.pathname).toBe('/feeds/1')
     expect(screen.queryByRole('button', { name: 'Unsubscribe from Field Notes' })).toBeNull()
   })
@@ -280,8 +280,8 @@ describe('the quiet states of one Feed', () => {
     feedApi(feedItems({ items: [] })).on('GET /api/feeds/1', { body: { ...DETAIL, cadence: cadence() } })
     const { container } = openFeed()
 
-    expect(await screen.findByText('Nothing retained from this Feed yet.')).toBeDefined()
-    expect(within(screen.getByRole('group', { name: /26 weeks of Cadence/ })).queryAllByRole('button')).toHaveLength(0)
+    expect(await screen.findByText('No items yet.')).toBeDefined()
+    expect(within(screen.getByRole('group', { name: /26-week cadence/ })).queryAllByRole('button')).toHaveLength(0)
     expect(container.textContent).not.toMatch(/unread/i)
   })
 
@@ -292,7 +292,7 @@ describe('the quiet states of one Feed', () => {
     })
     openFeed('/feeds/9')
 
-    expect(await screen.findByText('That Feed isn’t among your Subscriptions.')).toBeDefined()
+    expect(await screen.findByText('Feed not found.')).toBeDefined()
   })
 
   it('says when the reader cannot answer for the Feed', async () => {
@@ -302,7 +302,7 @@ describe('the quiet states of one Feed', () => {
     })
     openFeed()
 
-    expect(await screen.findByText(/The Feed didn’t load\./)).toBeDefined()
+    expect(await screen.findByText(/Feed didn’t load\./)).toBeDefined()
   })
 })
 
@@ -332,7 +332,7 @@ describe('moving from one Feed to the next', () => {
 
     window.history.back()
 
-    expect(await screen.findByText('Loading the Feed')).toBeDefined()
+    expect(await screen.findByText('Loading feed')).toBeDefined()
     expect(screen.queryByText('Other Wire')).toBeNull()
     expect(screen.queryByText('Second light')).toBeNull()
     expect(screen.queryByText('wire.example')).toBeNull()
@@ -347,7 +347,7 @@ describe('moving from one Feed to the next', () => {
     })
 
     expect(await screen.findByRole('heading', { level: 1, name: 'Morning Wire' })).toBeDefined()
-    expect(screen.getByText('Loading the Feed Items')).toBeDefined()
+    expect(screen.getByText('Loading items')).toBeDefined()
     expect(screen.queryByText('Second light')).toBeNull()
     expect(screen.queryByText('wire.example')).toBeNull()
   })

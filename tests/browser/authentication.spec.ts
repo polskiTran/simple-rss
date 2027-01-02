@@ -9,7 +9,7 @@ async function claim(page: Page, installation: Installation, password = USER_PAS
   await page.getByLabel('Password', { exact: true }).fill(password)
   await page.getByLabel('Confirm password', { exact: true }).fill(password)
   await page.getByRole('button', { name: 'Claim installation' }).click()
-  await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible()
 }
 
 test.describe('claiming an installation in a browser', () => {
@@ -19,8 +19,8 @@ test.describe('claiming an installation in a browser', () => {
     await expect(page.getByRole('form', { name: 'Claim this installation' })).toBeVisible()
     await claim(page, installation)
 
-    await expect(page.getByText(/No Feeds yet\./)).toBeVisible()
-    await expect(page.getByRole('main').getByRole('link', { name: 'Add a Feed' })).toBeVisible()
+    await expect(page.getByText(/No feeds yet\./)).toBeVisible()
+    await expect(page.getByRole('main').getByRole('link', { name: 'Add a feed' })).toBeVisible()
   })
 })
 
@@ -31,7 +31,7 @@ test.describe('the session cookie', () => {
 
     await page.reload()
 
-    await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible()
   })
 })
 
@@ -55,7 +55,7 @@ test.describe('a page on another origin', () => {
 
     await expect(page.locator('body')).toContainText('forbidden_origin')
     await page.goto(installation.url)
-    await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible()
   })
 
   test('cannot read the API with a credentialed fetch', async ({ page, installation, foreign }) => {

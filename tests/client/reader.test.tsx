@@ -70,19 +70,19 @@ describe('Reader View', () => {
       })
     render(<App />)
     const user = userEvent.setup()
-    expect(await screen.findByText('Reading the Original webpage')).toBeDefined()
+    expect(await screen.findByText('Loading webpage')).toBeDefined()
     expect(screen.queryByRole('heading', { name: 'Feed methods' })).toBeNull()
     pending.resolve()
     await screen.findByRole('button', { name: 'Retry' })
     expect(await screen.findByRole('heading', { name: 'Feed methods' })).toBeDefined()
-    expect(screen.getByText('Feed content for now, 2 min read, shortened')).toBeDefined()
+    expect(screen.getByText('Feed content · 2 min read, truncated')).toBeDefined()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(1)
 
     healed = true
     await user.click(screen.getByRole('button', { name: 'Retry' }))
     await screen.findByRole('heading', { name: 'Dawn' })
     expect(screen.getByText('4 min read')).toBeDefined()
-    expect(screen.queryByText(/for now/)).toBeNull()
+    expect(screen.queryByText(/Feed content ·/)).toBeNull()
     expect(screen.queryByRole('heading', { name: 'Feed methods' })).toBeNull()
 
     await chooseInCell(user, 'Reader View', 'Feed content')
@@ -106,18 +106,18 @@ describe('Reader View', () => {
 
     expect(await screen.findByRole('heading', { name: 'Feed methods' })).toBeDefined()
     expect(screen.getByRole('button', { name: 'Feed content', hidden: true }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.getByText('1 min read, shortened')).toBeDefined()
+    expect(screen.getByText('1 min read, truncated')).toBeDefined()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(0)
 
     await chooseInCell(user, 'Reader View', 'Original webpage')
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(1)
-    expect(screen.getByText('Reading the Original webpage')).toBeDefined()
+    expect(screen.getByText('Loading webpage')).toBeDefined()
     await chooseInCell(user, 'Reader View', 'Feed content')
     original.resolve({ body: ARTICLE })
 
     await waitFor(() => expect(screen.getByRole('heading', { name: 'Feed methods' })).toBeDefined())
     expect(screen.queryByRole('heading', { name: 'Dawn' })).toBeNull()
-    expect(screen.queryByText(/for now/)).toBeNull()
+    expect(screen.queryByText(/Feed content ·/)).toBeNull()
   })
 
   it('uses the Original webpage when Feed Content is preferred but unavailable', async () => {
@@ -125,7 +125,7 @@ describe('Reader View', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Dawn' })).toBeDefined()
-    expect(screen.queryByRole('group', { name: 'Reading Source', hidden: true })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Reading source', hidden: true })).toBeNull()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(1)
   })
 
@@ -155,8 +155,8 @@ describe('Reader View', () => {
     render(<App />)
 
     expect(await screen.findByRole('heading', { name: 'Feed methods' })).toBeDefined()
-    expect(screen.queryByRole('group', { name: 'Reading Source', hidden: true })).toBeNull()
-    expect(screen.queryByText(/couldn’t be read/)).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Reading source', hidden: true })).toBeNull()
+    expect(screen.queryByText(/Couldn’t load webpage/)).toBeNull()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(0)
   })
 
@@ -169,7 +169,7 @@ describe('Reader View', () => {
     expect(screen.getByText('Today, 07:15')).toBeDefined()
     await screen.findByText('4 min read')
 
-    const original = screen.getByRole('link', { name: 'Open the Original webpage', hidden: true })
+    const original = screen.getByRole('link', { name: 'Open original webpage', hidden: true })
     expect(original.getAttribute('href')).toBe('https://journal.example/first-light')
     expect(original.getAttribute('target')).toBe('_blank')
     expect(original.getAttribute('rel')).toBe('noopener noreferrer')
@@ -205,7 +205,7 @@ describe('Reader View', () => {
     render(<App />)
     const user = userEvent.setup()
 
-    await screen.findByText('Reading the Original webpage')
+    await screen.findByText('Loading webpage')
     const cell = await openCell(user, 'Reader View')
     expect(within(cell).getByRole('button', { name: 'Copy for agent' }).getAttribute('aria-busy')).toBe('true')
     await user.keyboard('{Escape}')
@@ -219,7 +219,7 @@ describe('Reader View', () => {
     expect(await navigator.clipboard.readText()).toBe(
       [
         '# First light',
-        'Original webpage: https://journal.example/first-light',
+        'URL: https://journal.example/first-light',
         ARTICLE.markdown,
         '![The ridge](https://journal.example/ridge_\\(dawn\\).jpg)',
       ].join('\n\n'),
@@ -238,8 +238,8 @@ describe('Reader View', () => {
     expect(await navigator.clipboard.readText()).toBe(
       [
         '# First light',
-        'Original webpage: https://journal.example/first-light',
-        'The Feed shortened this article. The full article is at the Original webpage.',
+        'URL: https://journal.example/first-light',
+        'Truncated by the feed. Full article at the URL above.',
         FEED_METHODS.markdown,
       ].join('\n\n'),
     )
@@ -259,8 +259,8 @@ describe('Reader View', () => {
     expect(await navigator.clipboard.readText()).toBe(
       [
         '# First light',
-        'Original webpage: https://journal.example/first-light',
-        'Only the summary could be read. The full article is at the Original webpage.',
+        'URL: https://journal.example/first-light',
+        'Summary only. Full article at the URL above.',
         'A clear morning over the valley.',
       ].join('\n\n'),
     )
@@ -294,7 +294,7 @@ describe('Reader View', () => {
     const toggle = within(await openCell(user, 'Reader View')).getByRole('button', { name: 'Save' })
     await user.click(toggle)
 
-    expect(await screen.findByText('“First light” couldn’t be saved. Try once more.')).toBeDefined()
+    expect(await screen.findByText('“First light” couldn’t be saved. Try again.')).toBeDefined()
     expect(toggle.getAttribute('aria-pressed')).toBe('false')
   })
 
@@ -334,7 +334,7 @@ describe('Reader View', () => {
     expect(window.location.pathname).toBe('/digest')
 
     answer.resolve()
-    expect(await screen.findByText('“First light” couldn’t be saved. Try once more.')).toBeDefined()
+    expect(await screen.findByText('“First light” couldn’t be saved. Try again.')).toBeDefined()
   })
 
   it('falls back to the stored summary, names the failure in the label, and a retry opens the article', async () => {
@@ -350,7 +350,7 @@ describe('Reader View', () => {
     expect(await screen.findByText('A clear morning over the valley.')).toBeDefined()
     const retry = await screen.findByRole('button', { name: 'Retry' })
     expect(retry.closest('.x-reader-label')).not.toBeNull()
-    expect(screen.queryByRole('link', { name: 'Open the Original webpage' })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Open original webpage' })).toBeNull()
 
     healed = true
     await user.click(retry)
@@ -375,7 +375,7 @@ describe('Reader View', () => {
 
       await act(() => vi.advanceTimersByTimeAsync(0))
       expect(screen.getByText('A clear morning over the valley.')).toBeDefined()
-      expect(screen.getByText('Waiting on the publisher')).toBeDefined()
+      expect(screen.getByText('Waiting on publisher')).toBeDefined()
       expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
 
       await act(() => vi.advanceTimersByTimeAsync(2_000))
@@ -388,8 +388,8 @@ describe('Reader View', () => {
   })
 
   it.each([
-    ['publisher', 'Waiting on the publisher', 'The publisher didn’t answer in time.'],
-    ['parsing', 'Still reading the Original webpage', 'Reading the Original webpage took too long.'],
+    ['publisher', 'Waiting on publisher', 'Publisher timed out.'],
+    ['parsing', 'Still loading webpage', 'Page took too long to load.'],
   ] as const)(
     'names the %s stage while waiting and once the quiet refetches are spent',
     async (stage, waiting, spent) => {
@@ -439,12 +439,12 @@ describe('Reader View', () => {
       await act(() => vi.advanceTimersByTimeAsync(0))
       await act(() => vi.advanceTimersByTimeAsync(2_000))
       await act(() => vi.advanceTimersByTimeAsync(2_000))
-      expect(screen.getByText(/Reading the Original webpage took too long\./)).toBeDefined()
+      expect(screen.getByText(/Page took too long to load\./)).toBeDefined()
 
       fireEvent.click(screen.getByRole('button', { name: 'Retry' }))
       await act(() => vi.advanceTimersByTimeAsync(0))
-      expect(screen.getByText('Reading the Original webpage')).toBeDefined()
-      expect(screen.queryByText('Still reading the Original webpage')).toBeNull()
+      expect(screen.getByText('Loading webpage')).toBeDefined()
+      expect(screen.queryByText('Still loading webpage')).toBeNull()
     } finally {
       vi.useRealTimers()
     }
@@ -457,7 +457,7 @@ describe('Reader View', () => {
     expect(await screen.findByText('A clear morning over the valley.')).toBeDefined()
     expect(screen.getByRole('heading', { level: 1, name: 'First light' })).toBeDefined()
     expect(screen.getByRole('button', { name: 'Save', hidden: true })).toBeDefined()
-    expect(screen.queryByRole('link', { name: 'Open the Original webpage', hidden: true })).toBeNull()
+    expect(screen.queryByRole('link', { name: 'Open original webpage', hidden: true })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
     expect(api.requestsTo('GET /api/items/3/reader')).toHaveLength(0)
   })
@@ -470,7 +470,7 @@ describe('Reader View', () => {
     })
     render(<App />)
 
-    expect(await screen.findByText(/Wait 21 seconds, then retry\./)).toBeDefined()
+    expect(await screen.findByText(/Wait 21 seconds\./)).toBeDefined()
   })
 
   it('goes back to where it was opened from', async () => {
@@ -554,7 +554,7 @@ describe('Reader View', () => {
       expect(glimpsed?.dataset.entering).toBe('whole')
       expect(within(glimpsed ?? document.body).getByText('Today, 07:15')).toBeDefined()
       expect(within(glimpsed ?? document.body).getByText(ITEM.summary ?? '')).toBeDefined()
-      expect(screen.queryByText('Opening the Feed Item')).toBeNull()
+      expect(screen.queryByText('Loading item')).toBeNull()
 
       answer.resolve()
       await screen.findByRole('link', { name: /Evening notes/ })

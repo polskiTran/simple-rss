@@ -10,26 +10,26 @@ type Explained = NonNullable<Feedback<ModelAccessField>>
 const EXPLANATIONS = {
   invalid_model_key: {
     field: 'key',
-    reason: 'A key has no spaces, line breaks or accented letters. Copy it again.',
+    reason: 'Invalid key format.',
   },
   model_key_required: { field: 'key', reason: 'Enter an OpenRouter key.' },
   model_key_refused: {
     field: 'key',
-    reason: 'OpenRouter refused the key. Copy it again, or make a new one there.',
+    reason: 'OpenRouter rejected this key.',
   },
   invalid_model_id: {
     field: 'model',
-    reason: `Write the publisher and the model, such as ${DEFAULT_MODEL}.`,
+    reason: `Use provider/model format, like ${DEFAULT_MODEL}.`,
   },
   model_not_found: {
     field: 'model',
-    reason: 'OpenRouter has no model with this ID. Copy the ID from its page there.',
+    reason: 'Model not found on OpenRouter.',
   },
   model_unsuitable: {
     field: 'model',
-    reason: 'This model can’t return the structured answers Stories need. Choose another.',
+    reason: 'This model doesn’t support structured output. Choose another.',
   },
-  openrouter_no_answer: { note: 'OpenRouter didn’t answer, so nothing was saved. Try again in a moment.' },
+  openrouter_no_answer: { note: 'OpenRouter didn’t respond. Try again.' },
 } satisfies Partial<Record<ApiErrorCode, Explained>>
 
 export function modelAccessFailure(cause: unknown): Explained {

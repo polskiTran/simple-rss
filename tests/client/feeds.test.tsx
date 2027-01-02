@@ -36,12 +36,12 @@ afterEach(() => {
 type User = ReturnType<typeof userEvent.setup>
 
 async function address(user: User) {
-  await screen.findByText(/^No Feeds yet\.$|Subscriptions?$/)
-  const existing = screen.queryByRole<HTMLInputElement>('textbox', { name: 'Add a Feed' })
+  await screen.findByText(/^No feeds yet\.$|^\d+ feeds?$/)
+  const existing = screen.queryByRole<HTMLInputElement>('textbox', { name: 'Add feed' })
   if (existing) return existing
   const cell = await openCell(user, 'Feeds')
-  await user.click(within(cell).getByRole('button', { name: 'Add a Feed' }))
-  return screen.getByRole<HTMLInputElement>('textbox', { name: 'Add a Feed' })
+  await user.click(within(cell).getByRole('button', { name: 'Add feed' }))
+  return screen.getByRole<HTMLInputElement>('textbox', { name: 'Add feed' })
 }
 
 async function lookUp(user: User, line: string) {
@@ -55,9 +55,9 @@ async function addByAddress(user: User, line: string) {
 }
 
 async function importFile(user: User, file: File) {
-  await screen.findByText(/^No Feeds yet\.$|Subscriptions?$/)
+  await screen.findByText(/^No feeds yet\.$|^\d+ feeds?$/)
   const cell = await openCell(user, 'Feeds')
-  await user.upload(within(cell).getByLabelText('Import an OPML file'), file)
+  await user.upload(within(cell).getByLabelText('Import OPML'), file)
 }
 
 function openFeeds() {
@@ -83,7 +83,7 @@ describe('Add a Feed', () => {
 
     await lookUp(user, 'https://journal.example/')
 
-    const choices = await screen.findByRole('group', { name: 'Feeds named by journal.example' })
+    const choices = await screen.findByRole('group', { name: 'Feeds from journal.example' })
     expect(within(choices).getByRole('button', { name: 'Field Notes' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByText('First light')).toBeDefined()
     expect(screen.queryByText('On First light')).toBeNull()
@@ -113,9 +113,9 @@ describe('Add a Feed', () => {
 
     await lookUp(user, PREVIEWED.feedUrl)
 
-    expect(await screen.findByText('Weekly, last Feed Item 3 days ago')).toBeDefined()
+    expect(await screen.findByText('Weekly, last item 3 days ago')).toBeDefined()
     expect(screen.getByText('First light')).toBeDefined()
-    expect(screen.queryByRole('group', { name: /Feeds named by/ })).toBeNull()
+    expect(screen.queryByRole('group', { name: /Feeds from/ })).toBeNull()
     expect(screen.getByRole('button', { name: 'Subscribe to Field Notes' }).getAttribute('aria-disabled')).not.toBe(
       'true',
     )
@@ -134,7 +134,7 @@ describe('Add a Feed', () => {
 
     await lookUp(user, PREVIEWED.feedUrl)
 
-    expect(await screen.findByText(/last Feed Item 2 years ago/)).toBeDefined()
+    expect(await screen.findByText(/last item 2 years ago/)).toBeDefined()
   })
 
   it('offers no Subscribe for a Feed already followed', async () => {
@@ -146,7 +146,7 @@ describe('Add a Feed', () => {
 
     await lookUp(user, PREVIEWED.feedUrl)
 
-    const held = await screen.findByRole('button', { name: 'Already among your Subscriptions' })
+    const held = await screen.findByRole('button', { name: 'Already subscribed' })
     expect(held.getAttribute('aria-disabled')).toBe('true')
   })
 
@@ -157,7 +157,7 @@ describe('Add a Feed', () => {
 
     await lookUp(user, 'journal.example')
 
-    expect(await screen.findByText('journal.example doesn’t name a feed. Try the feed’s own address.')).toBeDefined()
+    expect(await screen.findByText('No feed found at journal.example. Try the feed URL directly.')).toBeDefined()
     expect(screen.queryByRole('button', { name: /^Subscribe/ })).toBeNull()
   })
 
@@ -171,7 +171,7 @@ describe('Add a Feed', () => {
 
     await lookUp(user, 'journal.example')
 
-    expect(await screen.findByText('journal.example couldn’t be reached. Nothing was added.')).toBeDefined()
+    expect(await screen.findByText('journal.example couldn’t be reached.')).toBeDefined()
     api.on('POST /api/subscriptions/preview', { body: { kind: 'feed', feed: PREVIEWED } })
     await user.click(screen.getByRole('button', { name: 'Retry' }))
 
@@ -222,7 +222,7 @@ describe('Add a Feed', () => {
 
     await addByAddress(user, 'field notes')
 
-    expect(await screen.findByText('Enter a site or feed address, like lowtechmagazine.com.')).toBeDefined()
+    expect(await screen.findByText('Enter a site or feed URL, like lowtechmagazine.com.')).toBeDefined()
     expect(api.requestsTo('POST /api/subscriptions/preview')).toHaveLength(0)
   })
 
@@ -265,7 +265,7 @@ describe('Add a Feed', () => {
     await user.type(await address(user), 'field notes')
 
     expect(
-      await screen.findByText('Enter a site or feed address, like lowtechmagazine.com.', {}, { timeout: 2000 }),
+      await screen.findByText('Enter a site or feed URL, like lowtechmagazine.com.', {}, { timeout: 2000 }),
     ).toBeDefined()
     expect(api.requestsTo('POST /api/subscriptions/preview')).toHaveLength(0)
   })
@@ -279,7 +279,7 @@ describe('Add a Feed', () => {
 
     await lookUp(user, 'journal.example')
 
-    expect(await screen.findByText('Can’t reach simple. Nothing was added.')).toBeDefined()
+    expect(await screen.findByText('Can’t reach simple.')).toBeDefined()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeDefined()
   })
 
@@ -315,12 +315,12 @@ describe('Add a Feed', () => {
 
     await lookUp(user, PREVIEWED.feedUrl)
     await user.click(await screen.findByRole('button', { name: 'Subscribe to Field Notes' }))
-    await screen.findByText('journal.example couldn’t be reached. Nothing was added.')
+    await screen.findByText('journal.example couldn’t be reached.')
     api.on('POST /api/subscriptions', () => new Promise(() => {}))
     await user.click(await screen.findByRole('button', { name: 'Subscribe to Field Notes' }))
 
     expect(await screen.findByRole('button', { name: 'Subscribing' })).toBeDefined()
-    expect(screen.queryByText('journal.example couldn’t be reached. Nothing was added.')).toBeNull()
+    expect(screen.queryByText('journal.example couldn’t be reached.')).toBeNull()
   })
 })
 
@@ -336,7 +336,7 @@ describe('the Feeds list', () => {
     })
     openFeeds()
 
-    expect(await screen.findByText('2 Subscriptions')).toBeDefined()
+    expect(await screen.findByText('2 feeds')).toBeDefined()
     const daily = screen.getByRole('region', { name: 'Daily' })
     expect(within(daily).getByRole('link', { name: 'Busy' })).toBeDefined()
     expect(within(daily).getByText('20')).toBeDefined()
@@ -350,9 +350,9 @@ describe('the Feeds list', () => {
     stubApi()
     openFeeds()
 
-    expect(await screen.findByText('No Feeds yet.')).toBeDefined()
+    expect(await screen.findByText('No feeds yet.')).toBeDefined()
     await waitFor(async () =>
-      expect(document.activeElement).toBe(await screen.findByRole('textbox', { name: 'Add a Feed' })),
+      expect(document.activeElement).toBe(await screen.findByRole('textbox', { name: 'Add feed' })),
     )
   })
 })
@@ -363,8 +363,8 @@ describe('a Feeds list that does not load', () => {
     openFeeds()
     const user = userEvent.setup()
 
-    expect(await screen.findByText(/The Feeds didn’t load\./)).toBeDefined()
-    expect(screen.queryByText('Loading the Feeds')).toBeNull()
+    expect(await screen.findByText(/Feeds didn’t load\./)).toBeDefined()
+    expect(screen.queryByText('Loading Feeds')).toBeNull()
 
     api.on('GET /api/feeds', { body: { subscriptions: [FEED] } })
     await user.click(screen.getByRole('button', { name: 'Retry' }))
@@ -378,7 +378,7 @@ describe('a Feeds list that does not load', () => {
     })
     openFeeds()
 
-    expect(await screen.findByText(/The Feeds can’t be reached\./)).toBeDefined()
+    expect(await screen.findByText(/Feeds can’t be reached\./)).toBeDefined()
   })
 })
 
@@ -389,14 +389,14 @@ describe('Feed Availability', () => {
 
     expect(await screen.findByRole('link', { name: 'Field Notes' })).toBeDefined()
     expect(screen.queryByRole('button', { name: /^Retry/ })).toBeNull()
-    expect(screen.queryByText(/waiting for first check/i)).toBeNull()
+    expect(screen.queryByText(/not checked yet/i)).toBeNull()
   })
 
   it('notes a Subscription still waiting for its first check', async () => {
     stubApi().on('GET /api/feeds', { body: { subscriptions: [UNCHECKED_FEED] } })
     openFeeds()
 
-    expect(await screen.findByText('Waiting for first check')).toBeDefined()
+    expect(await screen.findByText('Not checked yet')).toBeDefined()
     expect(screen.queryByRole('button', { name: /^Retry/ })).toBeNull()
   })
 
@@ -404,11 +404,11 @@ describe('Feed Availability', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
     const api = stubApi().on('GET /api/feeds', { body: { subscriptions: [UNCHECKED_FEED] } })
     openFeeds()
-    expect(await screen.findByText('Waiting for first check')).toBeDefined()
+    expect(await screen.findByText('Not checked yet')).toBeDefined()
 
     api.on('GET /api/feeds', { body: { subscriptions: [FEED] } })
     await act(() => vi.advanceTimersByTimeAsync(2_000))
-    await waitFor(() => expect(screen.queryByText('Waiting for first check')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('Not checked yet')).toBeNull())
 
     const asked = api.requestsTo('GET /api/feeds').length
     await act(() => vi.advanceTimersByTimeAsync(10_000))
@@ -419,24 +419,24 @@ describe('Feed Availability', () => {
     vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'], shouldAdvanceTime: true })
     const api = stubApi().on('GET /api/feeds', { body: { subscriptions: [UNCHECKED_FEED] } })
     openFeeds()
-    expect(await screen.findByText('Waiting for first check')).toBeDefined()
+    expect(await screen.findByText('Not checked yet')).toBeDefined()
     screen.getByRole('button', { name: 'Feeds options' }).click()
     expect(await screen.findByRole('dialog', { name: 'Feeds options' })).toBeDefined()
 
     api.on('GET /api/feeds', { status: 503 })
     for (let poll = 0; poll < 2; poll += 1) await act(() => vi.advanceTimersByTimeAsync(2_000))
     expect(api.requestsTo('GET /api/feeds').length).toBeGreaterThan(2)
-    expect(screen.getByText('Waiting for first check')).toBeDefined()
+    expect(screen.getByText('Not checked yet')).toBeDefined()
     expect(screen.getByRole('dialog', { name: 'Feeds options' })).toBeDefined()
     expect(screen.queryByText(/didn’t load/)).toBeNull()
 
     for (let poll = 0; poll < 30; poll += 1) await act(() => vi.advanceTimersByTimeAsync(2_000))
-    expect(await screen.findByText(/The Feeds didn’t load\./)).toBeDefined()
-    expect(screen.getByText('Waiting for first check')).toBeDefined()
+    expect(await screen.findByText(/Feeds didn’t load\./)).toBeDefined()
+    expect(screen.getByText('Not checked yet')).toBeDefined()
 
     api.on('GET /api/feeds', { body: { subscriptions: [FEED] } })
     fireEvent.click(screen.getByText('Retry'))
-    await waitFor(() => expect(screen.queryByText('Waiting for first check')).toBeNull())
+    await waitFor(() => expect(screen.queryByText('Not checked yet')).toBeNull())
     expect(screen.queryByText(/didn’t load/)).toBeNull()
   })
 
@@ -444,7 +444,7 @@ describe('Feed Availability', () => {
     stubApi().on('GET /api/feeds', { body: { subscriptions: [UNAVAILABLE_FEED] } })
     openFeeds()
 
-    expect(await screen.findByText(/the publisher is answering with an error/i)).toBeDefined()
+    expect(await screen.findByText(/returned an error/i)).toBeDefined()
     expect(screen.getByText(/last reached/i)).toBeDefined()
     expect(screen.getByRole('button', { name: 'Retry Field Notes' })).toBeDefined()
   })
@@ -470,7 +470,7 @@ describe('Feed Availability', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Retry Field Notes' }))
 
-    expect(await screen.findByText('The Feed answered.')).toBeDefined()
+    expect(await screen.findByText('Refreshed.')).toBeDefined()
     await waitFor(() => expect(screen.queryByRole('button', { name: 'Retry Field Notes' })).toBeNull())
     expect(api.requestsTo('POST /api/feeds/1/refresh')).toHaveLength(1)
   })
@@ -488,7 +488,7 @@ describe('Feed Availability', () => {
 
     await user.click(await screen.findByRole('button', { name: 'Retry Field Notes' }))
 
-    expect(await screen.findByText('Checked a moment ago. Wait a little before retrying.')).toBeDefined()
+    expect(await screen.findByText('Checked a moment ago. Try again shortly.')).toBeDefined()
     expect(screen.getByRole('button', { name: 'Retry Field Notes' })).toBeDefined()
   })
 
@@ -503,7 +503,7 @@ describe('Feed Availability', () => {
       .on('POST /api/feeds/1/refresh', waitAgain)
     openFeeds()
     const user = userEvent.setup()
-    const answer = 'Checked a moment ago. Wait a little before retrying.'
+    const answer = 'Checked a moment ago. Try again shortly.'
 
     await user.click(await screen.findByRole('button', { name: 'Retry Field Notes' }))
     const line = await screen.findByText(answer)
@@ -531,7 +531,7 @@ describe('OPML import', () => {
     api.on('GET /api/feeds', { body: { subscriptions: [FEED] } })
     await importFile(user, new File([OPML], 'subscriptions.opml', { type: 'text/x-opml' }))
 
-    expect(await screen.findByText('Added 2 Feeds, 1 already followed, 1 not usable.')).toBeDefined()
+    expect(await screen.findByText('Added 2 feeds, 1 already subscribed, 1 skipped.')).toBeDefined()
     expect(api.requestsTo('POST /api/subscriptions/import')).toMatchObject([{ body: { opml: OPML } }])
     expect(await screen.findByRole('link', { name: 'Field Notes' })).toBeDefined()
   })
@@ -546,6 +546,6 @@ describe('OPML import', () => {
 
     await importFile(user, new File(['not xml'], 'notes.txt', { type: 'text/plain' }))
 
-    expect(await screen.findByText('That file isn’t an OPML subscription list.')).toBeDefined()
+    expect(await screen.findByText('Not an OPML file.')).toBeDefined()
   })
 })

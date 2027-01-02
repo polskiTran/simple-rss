@@ -102,7 +102,7 @@ async function headOf(page: Page) {
   const story = page.locator('.x-story', { has: page.getByRole('heading', { name: STORIES_SENTENCE }) }).first()
   const [sentence, coverage] = await Promise.all([
     boxOf(story.getByText(STORIES_SENTENCE)),
-    boxOf(story.getByText('2 publishers, 2 Feed Items')),
+    boxOf(story.getByText('2 publishers, 2 items')),
   ])
   return { sentence, coverage }
 }
@@ -182,7 +182,7 @@ test.describe('Stories', () => {
     await expect(rivers).toContainText('Flood reports tracked the river rise')
     await expect(rivers.getByRole('link', { name: 'Valley note 1' })).toHaveCount(0)
 
-    await rivers.getByRole('button', { name: /^Show \d+ Feed Items$/ }).click()
+    await rivers.getByRole('button', { name: /^Show \d+ items$/ }).click()
     await expect(rivers.getByRole('link', { name: 'Valley note 1' })).toBeVisible()
 
     await rivers.locator('.x-cite').first().click()

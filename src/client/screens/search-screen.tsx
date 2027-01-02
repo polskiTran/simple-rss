@@ -41,7 +41,7 @@ const SCOPE_LABELS = {
   everywhere: 'Everywhere',
   saved: 'Library',
   subscriptions: 'Feeds',
-  feed: 'This Feed',
+  feed: 'This feed',
 } as const satisfies Record<SearchScope['kind'], string>
 
 interface SearchScreenProps {
@@ -80,11 +80,13 @@ export function SearchScreen({
   const failed = found.kind === 'unavailable' || found.kind === 'unreachable'
   const tally = answer
     ? answer.scope === 'subscriptions'
-      ? counted(subscriptions.length, 'Feed')
-      : counted(results.length, 'Feed Item')
+      ? counted(subscriptions.length, 'feed')
+      : counted(results.length, 'item')
     : failed
       ? null
-      : `Searching ${place}`
+      : place
+        ? `Searching ${place}…`
+        : 'Searching…'
   const saved = (feedItemId: number, isSaved: boolean) =>
     set((current) =>
       'results' in current ? { ...current, results: withSaved(current.results, feedItemId, isSaved) } : current,
@@ -141,16 +143,15 @@ export function SearchScreen({
         </LedgerRow>
         {gone ? (
           <LedgerRow label="">
-            That Feed isn’t among your Subscriptions.{' '}
-            <Action onClick={() => onScope({ kind: 'everywhere' })}>Search everywhere</Action>
+            Feed not found. <Action onClick={() => onScope({ kind: 'everywhere' })}>Search everywhere</Action>
           </LedgerRow>
         ) : found.kind === 'unavailable' || found.kind === 'unreachable' ? (
           <LedgerRow label="">
-            <LoadFailure subject="The search" kind={found.kind} onRetry={retry} />
+            <LoadFailure subject="Search" kind={found.kind} onRetry={retry} />
           </LedgerRow>
         ) : answer && results.length === 0 && subscriptions.length === 0 ? (
           <LedgerRow label="">
-            <span role="status">Nothing in {place} matches.</span>
+            <span role="status">{place ? `No matches in ${place}.` : 'No matches.'}</span>
           </LedgerRow>
         ) : null}
       </Ledger>
@@ -218,10 +219,10 @@ function FeedMatches({
       label={<FeedLink feedId={feedId} title={first.feedTitle} rhythm={rhythm} onOpen={onOpenFeed} />}
       labelExtra={
         <>
-          <span className="x-grey">{counted(matches.length, 'Feed Item')}</span>
+          <span className="x-grey">{counted(matches.length, 'item')}</span>
           {narrowed ? null : (
             <Action look="tonal" onClick={onNarrow}>
-              Search only here
+              Only this feed
             </Action>
           )}
         </>

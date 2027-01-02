@@ -196,14 +196,10 @@ export function OlderDays<Cursor extends string>({
       <div className="x-c-main">
         <ActionRow>
           <Action look="tonal" busy={older === 'loading'} onClick={() => onMore(nextFrom)}>
-            {older === 'loading'
-              ? `Loading older ${noun}`
-              : older === 'failed'
-                ? `Retry older ${noun}`
-                : `Show older ${noun}`}
+            {older === 'loading' ? 'Loading…' : older === 'failed' ? 'Retry' : `Older ${noun}`}
           </Action>
           <span className="x-grey" role="status">
-            {older === 'failed' ? `Older ${noun} are out of reach.` : ''}
+            {older === 'failed' ? `Couldn’t load older ${noun}.` : ''}
           </span>
         </ActionRow>
       </div>

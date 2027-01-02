@@ -39,10 +39,10 @@ test('draws the top bar and starts the screen’s reads before the access check 
 
   await page.reload()
 
-  await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible()
   await digestAsked
   release()
-  await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible()
 })
 
 for (const { name, viewport, kept } of WIDTHS) {
@@ -142,7 +142,7 @@ test('asks for its text font before the app script runs', async ({ page, install
 
   await font
   app.resolve()
-  await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible()
 })
 
 const SHIMMER = [

@@ -43,7 +43,7 @@ describe('an installation nobody has claimed', () => {
     renderApp()
 
     expect(await screen.findByLabelText('Setup secret')).toBeDefined()
-    expect(screen.queryByRole('navigation', { name: 'Places' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Navigation' })).toBeNull()
   })
 
   it('names the screen, so it is not an unlabelled group of password boxes', async () => {
@@ -72,7 +72,7 @@ describe('an installation nobody has claimed', () => {
       password: 'a-calm-reading-password',
       timezone: Intl.DateTimeFormat().resolvedOptions().timeZone,
     })
-    expect(await screen.findByRole('navigation', { name: 'Places' })).toBeDefined()
+    expect(await screen.findByRole('navigation', { name: 'Navigation' })).toBeDefined()
   })
 
   it('refuses to send two passwords that do not match', async () => {
@@ -85,7 +85,7 @@ describe('an installation nobody has claimed', () => {
     await fill('Confirm password', 'a-clam-reading-password')
     await press('Claim installation')
 
-    expect(await screen.findByText(/aren’t the same/)).toBeDefined()
+    expect(await screen.findByText(/Passwords don’t match/)).toBeDefined()
     expect(api.requestsTo('POST /api/auth/setup')).toHaveLength(0)
     const confirm = screen.getByLabelText('Confirm password')
     expect(confirm.getAttribute('aria-invalid')).toBe('true')
@@ -136,7 +136,7 @@ describe('an installation nobody has claimed', () => {
     await fill('Confirm password', 'a-calm-reading-password')
     await press('Claim installation')
 
-    expect(await screen.findByText(/setup secret isn’t right/i)).toBeDefined()
+    expect(await screen.findByText(/Incorrect setup secret/i)).toBeDefined()
     expect(document.activeElement).toBe(screen.getByLabelText('Setup secret'))
   })
 
@@ -153,7 +153,7 @@ describe('an installation nobody has claimed', () => {
     await fill('Confirm password', 'a-calm-reading-password')
     await press('Claim installation')
 
-    expect(await screen.findByText(/SETUP_SECRET set to at least 16 characters/)).toBeDefined()
+    expect(await screen.findByText(/Set SETUP_SECRET to at least 16 characters/)).toBeDefined()
   })
 
   it('moves to the sign-in screen when someone else claimed it first', async () => {
@@ -184,7 +184,7 @@ describe('coming back to a claimed installation', () => {
 
     expect(await screen.findByLabelText('Password')).toBeDefined()
     expect(screen.queryByLabelText('Setup secret')).toBeNull()
-    expect(screen.queryByRole('navigation', { name: 'Places' })).toBeNull()
+    expect(screen.queryByRole('navigation', { name: 'Navigation' })).toBeNull()
   })
 
   it('leaves the mark as a mark, not a way into a reader that would refuse', async () => {
@@ -220,7 +220,7 @@ describe('coming back to a claimed installation', () => {
     await fill('Password', 'a-calm-reading-password')
     await press('Sign in')
 
-    expect(await screen.findByRole('navigation', { name: 'Places' })).toBeDefined()
+    expect(await screen.findByRole('navigation', { name: 'Navigation' })).toBeDefined()
   })
 
   it('says only that the password was wrong', async () => {
@@ -234,7 +234,7 @@ describe('coming back to a claimed installation', () => {
     await fill('Password', 'the-wrong-password')
     await press('Sign in')
 
-    const notice = await screen.findByText(/That password isn’t right/)
+    const notice = await screen.findByText(/Incorrect password/)
     expect(notice.textContent).not.toMatch(/user|claimed|attempt/i)
   })
 
@@ -249,7 +249,7 @@ describe('coming back to a claimed installation', () => {
     await fill('Password', 'the-wrong-password')
     await press('Sign in')
 
-    await screen.findByText(/isn’t right/)
+    await screen.findByText(/Incorrect password/)
     const field = screen.getByLabelText('Password')
     expect(field).toHaveProperty('value', '')
     expect(document.activeElement).toBe(field)
@@ -336,7 +336,7 @@ describe('leaving the reader', () => {
   it('signs out and returns to the sign-in screen', async () => {
     const api = stubApi().on('DELETE /api/auth/session', { status: 204 })
     renderApp('/settings/account')
-    await screen.findByRole('navigation', { name: 'Places' })
+    await screen.findByRole('navigation', { name: 'Navigation' })
 
     await press('Sign out')
 
@@ -350,20 +350,20 @@ describe('leaving the reader', () => {
       body: { error: { code: 'unavailable', message: 'Unavailable' } },
     })
     renderApp('/settings/account')
-    await screen.findByRole('navigation', { name: 'Places' })
+    await screen.findByRole('navigation', { name: 'Navigation' })
     const listening = screen.getAllByRole('status')
 
     await press('Sign out')
 
-    expect(listening).toContain(await screen.findByText('Couldn’t sign out. Try again in a moment.'))
-    expect(screen.getByRole('navigation', { name: 'Places' })).toBeDefined()
+    expect(listening).toContain(await screen.findByText('Couldn’t sign out. Try again.'))
+    expect(screen.getByRole('navigation', { name: 'Navigation' })).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Sign in' })).toBeNull()
   })
 
   it('changes the password and says every device must sign in again', async () => {
     const api = stubApi().on('POST /api/auth/password', { body: { claimed: true, authenticated: false } })
     renderApp('/settings/account')
-    await screen.findByRole('navigation', { name: 'Places' })
+    await screen.findByRole('navigation', { name: 'Navigation' })
 
     await fill('Current password', 'a-calm-reading-password')
     await fill('New password', 'a-replacement-password')
@@ -382,7 +382,7 @@ describe('leaving the reader', () => {
   it('keeps Change password pressable and refuses an empty change on the Current password line', async () => {
     const api = stubApi()
     renderApp('/settings/account')
-    await screen.findByRole('navigation', { name: 'Places' })
+    await screen.findByRole('navigation', { name: 'Navigation' })
 
     const submit = within(screen.getByRole('form', { name: 'Change password' })).getByRole('button', {
       name: 'Change password',
@@ -400,9 +400,9 @@ describe('leaving the reader', () => {
   it('warns before the change that it signs out every device', async () => {
     stubApi()
     renderApp('/settings/account')
-    await screen.findByRole('navigation', { name: 'Places' })
+    await screen.findByRole('navigation', { name: 'Navigation' })
 
-    expect(screen.getByText(/signs out every device/i)).toBeDefined()
+    expect(screen.getByText(/signs out all devices/i)).toBeDefined()
   })
 
   it('keeps the User where they are when the current password is wrong', async () => {
@@ -411,7 +411,7 @@ describe('leaving the reader', () => {
       body: { error: { code: 'invalid_credentials', message: 'Invalid credentials' } },
     })
     renderApp('/settings/account')
-    await screen.findByRole('navigation', { name: 'Places' })
+    await screen.findByRole('navigation', { name: 'Navigation' })
 
     await fill('Current password', 'not-the-current-one')
     await fill('New password', 'a-replacement-password')
@@ -420,7 +420,7 @@ describe('leaving the reader', () => {
       within(screen.getByRole('form', { name: 'Change password' })).getByRole('button', { name: 'Change password' }),
     )
 
-    expect(await screen.findByText(/That password isn’t right/)).toBeDefined()
+    expect(await screen.findByText(/Incorrect password/)).toBeDefined()
     expect(screen.getByRole('form', { name: 'Change password' })).toBeDefined()
     expect(window.location.pathname).toBe('/settings/account')
   })

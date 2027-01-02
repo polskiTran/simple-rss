@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { LibraryItem } from '../../shared/api.js'
 import { fetchLibrary } from '../api.js'
 import { useScreenTitle } from '../arrival.js'
-import { counted, monthName, relativeDay, shortDate } from '../day-names.js'
+import { monthName, relativeDay, shortDate } from '../day-names.js'
 import { useKept } from '../routing.js'
 import {
   ActionCell,
@@ -23,9 +23,9 @@ import { usePagedResource, valueInView } from '../use-resource.js'
 import type { ReaderGlimpse } from './reader-screen.js'
 
 const ORDERS = [
-  { value: 'newest', label: 'Newest saved', shortLabel: 'Newest', icon: 'order-newest' },
-  { value: 'oldest', label: 'Oldest saved', shortLabel: 'Oldest', icon: 'order-oldest' },
-  { value: 'feed', label: 'By Feed', shortLabel: 'By Feed', icon: 'order-feed' },
+  { value: 'newest', label: 'Newest', shortLabel: 'Newest', icon: 'order-newest' },
+  { value: 'oldest', label: 'Oldest', shortLabel: 'Oldest', icon: 'order-oldest' },
+  { value: 'feed', label: 'By feed', shortLabel: 'By feed', icon: 'order-feed' },
 ] as const
 const orderSchema = z.enum(['newest', 'oldest', 'feed'])
 type Order = z.infer<typeof orderSchema>
@@ -90,7 +90,7 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
     <div className="x-library">
       <ActionCell
         name="Library"
-        note={listed ? counted(library.total - unsaved.size, 'saved Feed Item') : undefined}
+        note={listed ? `${(library.total - unsaved.size).toLocaleString('en-GB')} saved` : undefined}
         view={[cellChoice('Order', ORDERS, order, chooseOrder)]}
       />
       {listed ? (
@@ -98,15 +98,15 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
       ) : state.kind === 'loading' && !library ? (
         <>
           <h1 className="visually-hidden">Library</h1>
-          <Skeleton shape="rows" label="Loading the Library" plain={byFeed} />
+          <Skeleton shape="rows" label="Loading Library" plain={byFeed} />
         </>
       ) : (
         <Ledger>
           <LedgerRow label={<h1 className="visually-hidden">Library</h1>} mobile="side">
             {library ? (
-              'Nothing saved yet. Save a Feed Item from the Digest, a Feed or the Reader View.'
+              'Nothing saved yet.'
             ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
-              <LoadFailure subject="The Library" kind={state.kind} onRetry={retry} />
+              <LoadFailure subject="Library" kind={state.kind} onRetry={retry} />
             ) : null}
           </LedgerRow>
         </Ledger>
@@ -132,7 +132,7 @@ export function LibraryScreen({ onOpenItem, onOpenFeed }: LibraryScreenProps) {
               })}
             </Section>
           ))}
-          <OlderDays nextFrom={library.nextCursor} older={older} noun="saves" onMore={loadMore} />
+          <OlderDays nextFrom={library.nextCursor} older={older} noun="items" onMore={loadMore} />
         </div>
       ) : null}
 

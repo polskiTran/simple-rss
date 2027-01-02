@@ -22,7 +22,7 @@ test.describe('the top bar', () => {
       )
     }
 
-    expect(stops.map((stop) => stop.name)).toEqual(['Digest', 'Library', 'Feeds', 'Search your reading', 'Settings'])
+    expect(stops.map((stop) => stop.name)).toEqual(['Digest', 'Library', 'Feeds', 'Search', 'Settings'])
     const xs = stops.map((stop) => stop.x)
     expect(xs).toEqual([...xs].sort((left, right) => left - right))
   })

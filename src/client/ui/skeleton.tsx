@@ -24,9 +24,9 @@ const LABEL_WIDTHS = {
   site: '8.5em',
   day: '5.5em',
   rhythm: '4em',
-  activity: '18em',
-  availability: '15.5em',
-  subscribed: '11em',
+  activity: '11em',
+  availability: '9.5em',
+  subscribed: '9.5em',
   cadence: '4em',
   weeks: '4.5em',
 } as const

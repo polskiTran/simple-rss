@@ -20,7 +20,7 @@ export function AddFeedRows({
 
   return (
     <LedgerRow
-      label={<label htmlFor={addressId}>Add a Feed</label>}
+      label={<label htmlFor={addressId}>Add feed</label>}
       actions={
         onCancel ? (
           <ActionRow>
@@ -44,7 +44,7 @@ export function AddFeedRows({
           id={addressId}
           type="text"
           inputMode="url"
-          placeholder="Site or Feed address"
+          placeholder="Site or feed URL"
           autoComplete="off"
           spellCheck={false}
           enterKeyHint="go"
@@ -55,7 +55,7 @@ export function AddFeedRows({
         />
       </form>
       <div className="x-add" aria-live="polite">
-        {lookup.kind === 'reading' ? <p className="x-grey">Reading {lookup.host}</p> : null}
+        {lookup.kind === 'reading' ? <p className="x-grey">Checking {lookup.host}</p> : null}
         {adding.refusal ? <p>{adding.refusal}</p> : null}
         {failure?.retry ? (
           <Action look="tonal" onClick={adding.proceed}>
@@ -66,7 +66,7 @@ export function AddFeedRows({
           <>
             {answer.feeds.length > 1 ? (
               <Options
-                label={`Feeds named by ${answer.host}`}
+                label={`Feeds from ${answer.host}`}
                 look="lines"
                 options={answer.feeds.map((feed) => ({ value: feed.feedUrl, label: feed.title }))}
                 value={answer.chosen.feedUrl}
@@ -84,7 +84,7 @@ export function AddFeedRows({
               onClick={adding.proceed}
             >
               {answer.chosen.subscribed
-                ? 'Already among your Subscriptions'
+                ? 'Already subscribed'
                 : adding.subscribing
                   ? 'Subscribing'
                   : `Subscribe to ${answer.chosen.title}`}
@@ -102,7 +102,7 @@ function Preview({ feed, named }: { readonly feed: FeedPreview; readonly named: 
       {named ? <p className="x-add-name">{feed.title}</p> : null}
       <p className="x-grey">
         {RHYTHM_LABELS[rhythmOf(feed.cadence)]},{' '}
-        {feed.lastItemDate === null ? 'no Feed Items yet' : `last Feed Item ${ago(feed.lastItemDate, feed.today)}`}
+        {feed.lastItemDate === null ? 'no items yet' : `last item ${ago(feed.lastItemDate, feed.today)}`}
       </p>
       {feed.items.slice(0, PREVIEW_TITLES).map(({ title }, index) => (
         // biome-ignore lint/suspicious/noArrayIndexKey: the newest titles in Feed order; two may share a title, and the list never reorders while shown.

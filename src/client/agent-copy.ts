@@ -8,14 +8,10 @@ export interface AgentCopyBody {
 const PROXIED_IMAGE = new RegExp(`${READER_IMAGE_PATH}\\?((?:\\\\.|[^\\s()\\\\])*)`, 'g')
 
 export function agentCopy(item: Pick<ReaderItem, 'title' | 'link' | 'summary'>, body: AgentCopyBody | undefined) {
-  const fullTextAt = item.link ? ' The full article is at the Original webpage.' : ''
-  const note = !body
-    ? `Only the summary could be read.${fullTextAt}`
-    : body.truncated
-      ? `The Feed shortened this article.${fullTextAt}`
-      : undefined
+  const fullTextAt = item.link ? ' Full article at the URL above.' : ''
+  const note = !body ? `Summary only.${fullTextAt}` : body.truncated ? `Truncated by the feed.${fullTextAt}` : undefined
   const text = body ? withOriginalImages(body.markdown) : item.summary
-  return [`# ${item.title}`, item.link && `Original webpage: ${item.link}`, note, text].filter(Boolean).join('\n\n')
+  return [`# ${item.title}`, item.link && `URL: ${item.link}`, note, text].filter(Boolean).join('\n\n')
 }
 
 function withOriginalImages(markdown: string) {

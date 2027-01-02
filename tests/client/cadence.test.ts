@@ -28,7 +28,7 @@ describe('the cadence grid', () => {
 
 describe('a represented day', () => {
   it('is described for a screen reader with its count and calendar day', () => {
-    expect(cadenceDayLabel({ date: day('2026-06-03'), count: 2, level: 2 })).toBe('2 Feed Items on 3 June 2026')
-    expect(cadenceDayLabel({ date: day('2026-08-08'), count: 1, level: 1 })).toBe('1 Feed Item on 8 August 2026')
+    expect(cadenceDayLabel({ date: day('2026-06-03'), count: 2, level: 2 })).toBe('2 items on 3 June 2026')
+    expect(cadenceDayLabel({ date: day('2026-08-08'), count: 1, level: 1 })).toBe('1 item on 8 August 2026')
   })
 })

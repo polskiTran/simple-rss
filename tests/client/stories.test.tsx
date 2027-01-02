@@ -189,17 +189,17 @@ describe('Front page (default Stories view)', () => {
 
     const heads = [...main().querySelectorAll('section > :first-child')].map((head) => head.textContent)
     expect(heads).toEqual([
-      'Overview9 Feed Items from 3 FeedsSorted at 16:50',
-      'Not yet sorted1 Feed Item from 1 Feed',
+      'Overview9 items from 3 feedsSorted at 16:50',
+      'Not yet sorted1 item from 1 feed',
       'Developing1 story',
       'Standouts1 pick',
-      'Also in your feeds5 Feed Items from 3 Feeds4 shown, 1 folded',
+      'Also in feeds5 items from 3 feeds',
     ])
 
     expect(titles()).toEqual(FRONT_PAGE_ORDER.slice(0, -1))
-    expect(screen.getByRole('button', { name: 'Show 1 Feed Item from Wire' })).toBeDefined()
+    expect(screen.getByRole('button', { name: 'Show 1 item from Wire' })).toBeDefined()
 
-    await userEvent.setup().click(screen.getByRole('button', { name: 'Show 1 Feed Item from Wire' }))
+    await userEvent.setup().click(screen.getByRole('button', { name: 'Show 1 item from Wire' }))
     expect(titles()).toEqual(FRONT_PAGE_ORDER)
   })
 
@@ -228,9 +228,9 @@ describe('Front page (default Stories view)', () => {
     )
     open()
 
-    await screen.findByRole('heading', { level: 2, name: 'Also in your feeds' })
+    await screen.findByRole('heading', { level: 2, name: 'Also in feeds' })
     expect(titles()).toEqual(['Weir, part one'])
-    const fold = screen.getByRole('button', { name: 'Show 5 Feed Items from Harbour Post' })
+    const fold = screen.getByRole('button', { name: 'Show 5 items from Harbour Post' })
     await userEvent.setup().click(fold)
     expect(screen.getByRole('link', { name: 'Harbour dispatch 1' })).toBeDefined()
   })
@@ -268,7 +268,7 @@ describe('Front page (default Stories view)', () => {
       'Not yet sorted1',
       'Developing1',
       'Standouts1',
-      'Also in your feeds5',
+      'Also in feeds5',
     ])
 
     await user.click(sections.getByRole('button', { name: /^Standouts/ }))
@@ -284,7 +284,7 @@ describe('Front page (default Stories view)', () => {
     await frontPageReady()
 
     expect(main().querySelector('.x-legend')?.textContent).toBe(
-      'SectionOverview, briefings and italic lines by gemini-helium, sorted at 16:50; titles are the publishers’ own.',
+      'SectionOverview, briefings, and italics by gemini-helium',
     )
   })
 
@@ -348,9 +348,9 @@ describe('Topics view', () => {
     expect(rivers.textContent).toContain('(\u2060Field Notes\u2060, Wire\u2060)')
     expect(within(rivers).queryByRole('link', { name: 'Flood in the valley' })).toBeNull()
 
-    await user.click(within(rivers).getByRole('button', { name: 'Show 6 Feed Items' }))
+    await user.click(within(rivers).getByRole('button', { name: 'Show 6 items' }))
     expect(within(rivers).getByRole('link', { name: 'Flood in the valley' })).toBeDefined()
-    await user.click(within(rivers).getByRole('button', { name: 'Hide 6 Feed Items' }))
+    await user.click(within(rivers).getByRole('button', { name: 'Hide 6 items' }))
     expect(within(rivers).queryByRole('link', { name: 'Flood in the valley' })).toBeNull()
 
     await user.click(within(rivers).getByRole('link', { name: 'Field Notes' }))
@@ -385,7 +385,7 @@ describe('what Stories says of itself', () => {
 
   it.each([
     ['key-refused', 'Key refused. Check key', SETTINGS],
-    ['out-of-credits', 'Credits used up. Add credits', CREDITS],
+    ['out-of-credits', 'Out of credits. Add credits', CREDITS],
     ['model-unavailable', 'Model unavailable. Change model', SETTINGS],
     ['no-answer', 'Sort failed. Retries after 17:52', undefined],
     ['unusable-answer', 'Sort failed. Retries after 17:52', undefined],
@@ -434,7 +434,7 @@ describe('what Stories says of itself', () => {
     await frontPageReady()
 
     expect(screen.getByRole('region', { name: 'Overview' }).textContent).toContain('Sorted at 16:50')
-    expect(main().textContent).not.toMatch(/Key refused|Credits used up|Model unavailable|Sort failed/)
+    expect(main().textContent).not.toMatch(/Key refused|Out of credits|Model unavailable|Sort failed/)
   })
 
   it('asks for a key and a model without one', async () => {
@@ -442,9 +442,7 @@ describe('what Stories says of itself', () => {
     open()
 
     const settings = await within(main()).findByRole('link', { name: 'Settings' })
-    expect(settings.closest('.x-lands')?.textContent).toContain(
-      'Stories need an OpenRouter key and a model. Add them in Settings.',
-    )
+    expect(settings.closest('.x-lands')?.textContent).toContain('Stories need an OpenRouter key. Add one in Settings.')
     await userEvent.setup().click(settings)
     expect(window.location.pathname).toBe('/settings/stories')
   })
@@ -453,8 +451,8 @@ describe('what Stories says of itself', () => {
     serving(arranged()).on('GET /api/feeds', { body: { subscriptions: [] } })
     open()
 
-    expect(await screen.findByText(/No Feeds yet\./)).toBeDefined()
-    expect(screen.getByRole('link', { name: 'Add a Feed' }).getAttribute('href')).toBe('/feeds')
+    expect(await screen.findByText(/No feeds yet\./)).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Add a feed' }).getAttribute('href')).toBe('/feeds')
   })
 
   it('says so when the window is empty', async () => {
@@ -754,7 +752,7 @@ describe('the held arrangement', () => {
     open()
     const user = userEvent.setup()
     await frontPageReady()
-    const bar = within(screen.getByRole('navigation', { name: 'Places' }))
+    const bar = within(screen.getByRole('navigation', { name: 'Navigation' }))
     await user.click(bar.getByRole('link', { name: 'Library' }))
     changedMeanwhile(api)
     await user.click(bar.getByRole('link', { name: 'Digest' }))

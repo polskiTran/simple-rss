@@ -34,7 +34,7 @@ describe('the Library', () => {
     expect(screen.getByRole('link', { name: 'A June letter' })).toBeDefined()
     expect(screen.getByRole('link', { name: 'Field Notes' })).toBeDefined()
     expect(screen.getByRole('link', { name: 'The Slow Press' })).toBeDefined()
-    expect(screen.getByText('2 saved Feed Items')).toBeDefined()
+    expect(screen.getByText('2 saved')).toBeDefined()
     expect(screen.getByText('Today')).toBeDefined()
 
     for (const title of ['First light', 'A June letter']) {
@@ -54,7 +54,7 @@ describe('the Library', () => {
     await user.click(await screen.findByRole('button', { name: 'Saved First light' }))
 
     expect(await screen.findByRole('button', { name: 'Save First light' })).toBeDefined()
-    expect(screen.getByText('1 saved Feed Item')).toBeDefined()
+    expect(screen.getByText('1 saved')).toBeDefined()
     expect(screen.getByRole('link', { name: 'First light' })).toBeDefined()
     expect(api.requestsTo('DELETE /api/library/3')).toHaveLength(1)
 
@@ -76,7 +76,7 @@ describe('the Library', () => {
     const listening = screen.getAllByRole('status')
     await user.click(await screen.findByRole('button', { name: 'Save First light' }))
 
-    const said = await screen.findByText('“First light” couldn’t be saved. Try once more.')
+    const said = await screen.findByText('“First light” couldn’t be saved. Try again.')
     expect(listening.some((region) => region.contains(said))).toBe(true)
     expect(screen.getByRole('button', { name: 'Save First light' })).toBeDefined()
   })
@@ -110,10 +110,10 @@ describe('the Library', () => {
     openLibrary()
     const user = userEvent.setup()
 
-    await chooseInCell(user, 'Library', 'Oldest saved')
+    await chooseInCell(user, 'Library', 'Oldest')
 
     await waitFor(() => expect(titles()).toEqual(['A June letter', 'First light']))
-    await user.click(screen.getByRole('button', { name: 'Show older saves' }))
+    await user.click(screen.getByRole('button', { name: 'Older items' }))
     expect(api.requestsTo('GET /api/library?order=oldest&cursor=next')).toHaveLength(1)
   })
 
@@ -126,8 +126,8 @@ describe('the Library', () => {
     openLibrary()
     const user = userEvent.setup()
 
-    await user.click(await screen.findByRole('button', { name: 'Show older saves' }))
-    await chooseInCell(user, 'Library', 'Oldest saved')
+    await user.click(await screen.findByRole('button', { name: 'Older items' }))
+    await chooseInCell(user, 'Library', 'Oldest')
     await waitFor(() => expect(titles()).toEqual(['A June letter', 'First light']))
 
     stalePage.resolve({ body: library({ items: [libraryItem({ feedItemId: 9, title: 'A newer save' })] }) })
@@ -142,7 +142,7 @@ describe('the Library', () => {
     openLibrary()
     const user = userEvent.setup()
 
-    await chooseInCell(user, 'Library', 'By Feed')
+    await chooseInCell(user, 'Library', 'By feed')
 
     expect(screen.getByRole('heading', { level: 2, name: 'Field Notes' })).toBeDefined()
     expect(screen.getByRole('heading', { level: 2, name: 'The Slow Press' })).toBeDefined()
@@ -153,9 +153,7 @@ describe('the Library', () => {
     stubApi()
     openLibrary()
 
-    expect(
-      await screen.findByText('Nothing saved yet. Save a Feed Item from the Digest, a Feed or the Reader View.'),
-    ).toBeDefined()
+    expect(await screen.findByText('Nothing saved yet.')).toBeDefined()
   })
 
   it('tells a silent network apart from a refusing server, and offers the way back', async () => {
@@ -165,7 +163,7 @@ describe('the Library', () => {
     openLibrary()
     const user = userEvent.setup()
 
-    expect(await screen.findByText(/The Library can’t be reached\./)).toBeDefined()
+    expect(await screen.findByText(/Library can’t be reached\./)).toBeDefined()
 
     api.on('GET /api/library', { body: LIBRARY })
     await user.click(screen.getByRole('button', { name: 'Retry' }))
@@ -177,6 +175,6 @@ describe('the Library', () => {
     stubApi().malformed('GET /api/library')
     openLibrary()
 
-    expect(await screen.findByText(/The Library didn’t load\./)).toBeDefined()
+    expect(await screen.findByText(/Library didn’t load\./)).toBeDefined()
   })
 })

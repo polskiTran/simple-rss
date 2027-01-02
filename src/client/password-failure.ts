@@ -2,11 +2,11 @@ import { MIN_PASSWORD_LENGTH, newPasswordSchema, type ApiErrorCode } from '../sh
 import { hasOwn } from '../shared/record.js'
 import { ApiError } from './api.js'
 
-const TOO_SHORT = `A password needs at least ${MIN_PASSWORD_LENGTH} characters.`
+const TOO_SHORT = `Use at least ${MIN_PASSWORD_LENGTH} characters.`
 
 const PASSWORD_FAILURE_COPY = {
   invalid_request: TOO_SHORT,
-  invalid_credentials: 'That password isn’t right. Passwords are case-sensitive.',
+  invalid_credentials: 'Incorrect password.',
 } satisfies Partial<Record<ApiErrorCode, string>>
 
 export type Feedback<Field extends string> =
@@ -40,8 +40,8 @@ export function reasonToHold(
   confirmation: string,
 ): { readonly field: 'password' | 'confirmation'; readonly reason: string } | undefined {
   if (password.length < MIN_PASSWORD_LENGTH) return { field: 'password', reason: TOO_SHORT }
-  if (!newPasswordSchema.safeParse(password).success) return { field: 'password', reason: 'That password is too long.' }
-  if (password !== confirmation) return { field: 'confirmation', reason: 'Those two passwords aren’t the same.' }
+  if (!newPasswordSchema.safeParse(password).success) return { field: 'password', reason: 'Password is too long.' }
+  if (password !== confirmation) return { field: 'confirmation', reason: 'Passwords don’t match.' }
   return undefined
 }
 

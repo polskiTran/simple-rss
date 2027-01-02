@@ -11,7 +11,7 @@ async function openDigest(page: Page, installation: Installation): Promise<void>
   await expect(page.getByRole('heading', { level: 2, name: 'Today' })).toBeVisible()
 }
 
-async function search(page: Page, words: string, prompt = 'Search your reading'): Promise<void> {
+async function search(page: Page, words: string, prompt = 'Search'): Promise<void> {
   const field = page.getByRole('searchbox', { name: prompt })
   await field.fill(words)
   await field.press('Enter')
@@ -24,7 +24,7 @@ test.describe('the search line', () => {
 
   test('takes slash focus but yields while the User is typing in another field', async ({ page, installation }) => {
     await openDigest(page, installation)
-    const field = page.getByRole('searchbox', { name: 'Search your reading' })
+    const field = page.getByRole('searchbox', { name: 'Search' })
 
     await goTo(page, 'Settings')
     await page.keyboard.press('/')

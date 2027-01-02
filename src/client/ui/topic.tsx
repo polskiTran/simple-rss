@@ -93,7 +93,6 @@ export function Topic({
   name,
   byModel,
   coverage,
-  sublabel,
   status,
   prominent = byModel,
   briefing,
@@ -103,7 +102,6 @@ export function Topic({
   readonly name: string
   readonly byModel: boolean
   readonly coverage: string
-  readonly sublabel?: string | undefined
   readonly status?: ReactNode
   readonly prominent?: boolean
   readonly briefing?: ReactNode
@@ -117,7 +115,6 @@ export function Topic({
           {byModel ? <ModelText>{name}</ModelText> : name}
         </h2>
         <span className="x-grey x-num">{coverage}</span>
-        {sublabel ? <span className="x-grey x-num">{sublabel}</span> : null}
         {status ? <p className="x-topic-status">{status}</p> : null}
       </div>
       {briefing ? <div className="x-topic-briefing">{briefing}</div> : null}

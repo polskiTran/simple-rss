@@ -67,16 +67,16 @@ test.describe('journey of signing-in', () => {
     await capture(page, 'unclaimed')
     await claim(page, installation.url)
     await page.reload()
-    await expect(page.getByText('No Feeds yet.')).toBeVisible()
+    await expect(page.getByText('No feeds yet.')).toBeVisible()
     await capture(page, 'claimed-and-reloaded')
 
     const other = await (await browser.newContext()).newPage()
     await other.goto(installation.url)
     await signIn(other, 'not the password')
-    await expect(other.getByText('That password isn’t right.')).toBeVisible()
+    await expect(other.getByText('Incorrect password.')).toBeVisible()
     await capture(other, 'refused')
     await signIn(other, USER_PASSWORD)
-    await expect(other.getByText('No Feeds yet.')).toBeVisible()
+    await expect(other.getByText('No feeds yet.')).toBeVisible()
     expect(installation.stored('SELECT 1 FROM sessions')).toHaveLength(2)
 
     await goTo(other, 'Settings')
@@ -87,7 +87,7 @@ test.describe('journey of signing-in', () => {
     await other.context().close()
 
     await page.reload()
-    await expect(page.getByText('No Feeds yet.')).toBeVisible()
+    await expect(page.getByText('No feeds yet.')).toBeVisible()
   })
 })
 
@@ -109,18 +109,18 @@ test.describe('journey of feeds-list', () => {
     const outlines = [installation.feedUrl, installation.ledgerFeedUrl]
       .map((url) => `<outline type="rss" xmlUrl="${url}"/>`)
       .join('')
-    await importing.getByLabel('Import an OPML file').setInputFiles({
+    await importing.getByLabel('Import OPML').setInputFiles({
       name: 'subscriptions.opml',
       mimeType: 'text/x-opml',
       buffer: Buffer.from(`<opml version="2.0"><body>${outlines}</body></opml>`),
     })
-    await expect(page.getByText('Added 1 Feed, 1 already followed.')).toBeVisible()
+    await expect(page.getByText('Added 1 feed, 1 already subscribed.')).toBeVisible()
     await capture(page, 'imported')
 
     await page.reload()
     await expect(page.locator('.x-row')).toHaveCount(2)
     await expect(inMain(page, 'Field Notes')).toBeVisible()
-    await expect((await openCell(page, 'Feeds')).getByText('2 Subscriptions')).toBeVisible()
+    await expect((await openCell(page, 'Feeds')).getByText('2 feeds')).toBeVisible()
     await capture(page, 'listed')
     expect(installation.stored('SELECT 1 FROM subscriptions')).toHaveLength(2)
   })
@@ -146,8 +146,8 @@ test.describe('journey of feed', () => {
     await page.getByRole('button', { name: 'Save changes' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Morning Notes' })).toBeVisible()
     const cell = await openCell(page, 'Feed')
-    await cell.getByRole('button', { name: 'Refresh now' }).click()
-    await expect(page.getByText('Refreshed. The Feed shows 1 Feed Item.')).toBeVisible()
+    await cell.getByRole('button', { name: 'Refresh' }).click()
+    await expect(page.getByText('Refreshed.')).toBeVisible()
     await capture(page, 'managed')
 
     await page.reload()
@@ -160,7 +160,7 @@ test.describe('journey of feed', () => {
     await page.getByRole('button', { name: 'Save First light' }).click()
     await expect(page.getByRole('button', { name: 'Saved First light' })).toBeVisible()
     await unsubscribe(page, 'Morning Notes')
-    await expect(page.getByText('No Feeds yet.')).toBeVisible()
+    await expect(page.getByText('No feeds yet.')).toBeVisible()
     await goTo(page, 'Library')
     await expect(inMain(page, 'First light')).toBeVisible()
     await capture(page, 'save-kept')
@@ -181,7 +181,7 @@ test.describe('journey of digest', () => {
     await capture(page, 'index')
 
     const shown = await days.count()
-    await page.getByRole('button', { name: 'Show older days' }).click()
+    await page.getByRole('button', { name: 'Older days' }).click()
     await expect.poll(() => days.count()).toBeGreaterThan(shown)
 
     const cell = await openCell(page, 'Digest')
@@ -285,7 +285,7 @@ test.describe('journey of search-results', () => {
     await page.reload()
     await expect(page.getByRole('button', { name: 'Saved First light' })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Search only here' }).first().click()
+    await page.getByRole('button', { name: 'Only this feed' }).first().click()
     await expect(page.locator('.x-row')).toHaveCount(1)
     await capture(page, 'one-feed')
     await (await openCell(page, 'Search')).getByRole('button', { name: 'Everywhere' }).click()
@@ -304,13 +304,13 @@ test.describe('journey of stories', () => {
     await goTo(page, 'Digest')
     await (await openCell(page, 'Digest')).getByRole('button', { name: 'Stories' }).click()
     await page.keyboard.press('Escape')
-    await expect(page.getByText('Stories need an OpenRouter key and a model.')).toBeVisible()
+    await expect(page.getByText('Stories need an OpenRouter key.')).toBeVisible()
     await capture(page, 'no-key')
 
     await inMain(page, 'Settings').click()
-    await page.getByLabel('Key', { exact: true }).fill(OPENROUTER_KEY)
-    await page.getByRole('button', { name: 'Check and save' }).click()
-    await expect(page.getByText('Checked and saved.')).toBeVisible()
+    await page.getByLabel('OpenRouter key', { exact: true }).fill(OPENROUTER_KEY)
+    await page.getByRole('button', { name: 'Save', exact: true }).click()
+    await expect(page.getByText('Saved.')).toBeVisible()
     await installation.sortStories({ Rivers: [['Valley note 1', 'Harbour note 1']] }, 'Both saw the river rise.')
 
     await goTo(page, 'Digest')
@@ -354,8 +354,8 @@ test.describe('journey of settings', () => {
       ])
       return readFile(await download.path(), 'utf8')
     }
-    expect(await exported('Subscriptions as OPML')).toContain(installation.feedUrl)
-    expect(await exported('Everything as JSON')).toContain('First light')
+    expect(await exported('Export subscriptions (OPML)')).toContain(installation.feedUrl)
+    expect(await exported('Export all data (JSON)')).toContain('First light')
 
     await settingsPage(page, 'Account')
     await page.getByLabel('Current password', { exact: true }).fill(USER_PASSWORD)
@@ -366,9 +366,9 @@ test.describe('journey of settings', () => {
     await expect(page.getByRole('form', { name: 'Sign in' })).toBeVisible()
     expect(installation.stored('SELECT 1 FROM sessions')).toHaveLength(0)
     await signIn(page, USER_PASSWORD)
-    await expect(page.getByText('That password isn’t right.')).toBeVisible()
+    await expect(page.getByText('Incorrect password.')).toBeVisible()
     await signIn(page, NEW_PASSWORD)
-    await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible()
   })
 })
 
@@ -380,10 +380,10 @@ test.describe('journey of top-bar', () => {
     const bar = page.getByRole('banner')
     const held = await bar.boundingBox()
     for (const [place, prompt] of [
-      ['Digest', 'Search your reading'],
-      ['Library', 'Search your saves'],
-      ['Feeds', 'Search your Feeds'],
-      ['Settings', 'Search your reading'],
+      ['Digest', 'Search'],
+      ['Library', 'Search Library'],
+      ['Feeds', 'Search Feeds'],
+      ['Settings', 'Search'],
     ] as const) {
       await goTo(page, place)
       await expect(bar.getByRole('link', { name: place, exact: true })).toHaveAttribute('aria-current', 'page')

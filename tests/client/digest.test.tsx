@@ -67,7 +67,7 @@ describe('the Digest', () => {
     const user = userEvent.setup()
     await screen.findByRole('link', { name: 'First light' })
 
-    const field = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search your reading' })
+    const field = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search' })
     await user.click(field)
     await user.keyboard('.')
     expect(field.value).toBe('.')
@@ -86,12 +86,12 @@ describe('the Digest', () => {
     })
     openDigest()
 
-    expect(await screen.findByText('Loading the Digest')).toBeDefined()
+    expect(await screen.findByText('Loading Digest')).toBeDefined()
     expect(screen.queryByRole('heading', { level: 2 })).toBeNull()
 
     answer.resolve()
     expect(await screen.findByRole('heading', { level: 2, name: 'Today' })).toBeDefined()
-    expect(screen.queryByText('Loading the Digest')).toBeNull()
+    expect(screen.queryByText('Loading Digest')).toBeNull()
   })
 
   it('keeps its title for screen readers and heads each day by its name', async () => {
@@ -118,12 +118,12 @@ describe('the Digest', () => {
     const user = userEvent.setup()
 
     await screen.findByRole('heading', { level: 2, name: 'Yesterday' })
-    await user.click(screen.getByRole('button', { name: 'Show older days' }))
+    await user.click(screen.getByRole('button', { name: 'Older days' }))
 
     expect(await screen.findByRole('heading', { level: 2, name: 'Wednesday 3 June' })).toBeDefined()
     expect(screen.getByRole('heading', { level: 2, name: 'Today' })).toBeDefined()
     expect(api.requestsTo('GET /api/digest?from=2026-06-03')).toHaveLength(1)
-    expect(screen.queryByRole('button', { name: 'Show older days' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Older days' })).toBeNull()
   })
 
   it('folds a Firehose Feed’s day into one row, unfolds it, and folds it again', async () => {
@@ -146,15 +146,15 @@ describe('the Digest', () => {
     openDigest()
     const user = userEvent.setup()
 
-    const fold = await screen.findByRole('button', { name: '3 Feed Items from Wire' })
+    const fold = await screen.findByRole('button', { name: '3 items from Wire' })
     expect(screen.queryByRole('link', { name: 'Two' })).toBeNull()
 
     await user.click(fold)
 
     expect(titles.map((title) => screen.getByRole('link', { name: title }).textContent)).toEqual(titles)
-    await user.click(screen.getByRole('button', { name: 'Fold 3 Feed Items from Wire' }))
+    await user.click(screen.getByRole('button', { name: 'Fold 3 items from Wire' }))
 
-    expect(await screen.findByRole('button', { name: '3 Feed Items from Wire', expanded: false })).toBeDefined()
+    expect(await screen.findByRole('button', { name: '3 items from Wire', expanded: false })).toBeDefined()
     expect(screen.queryByRole('link', { name: 'Two' })).toBeNull()
   })
 
@@ -204,17 +204,17 @@ describe('the Digest', () => {
     stubApi().on('GET /api/digest/days', { body: { today: '2026-08-08', days: cadenceWindow(), subscriptions: 0 } })
     openDigest()
 
-    expect(await screen.findByText(/No Feeds yet\./)).toBeDefined()
-    expect(screen.getByRole('link', { name: 'Add a Feed' }).getAttribute('href')).toBe('/feeds')
+    expect(await screen.findByText(/No feeds yet\./)).toBeDefined()
+    expect(screen.getByRole('link', { name: 'Add a feed' }).getAttribute('href')).toBe('/feeds')
   })
 
   it('says Feed Items are on their way when Subscriptions have yet to publish', async () => {
     stubApi()
     openDigest()
 
-    expect(await screen.findByText(/Nothing yet\. Feed Items land here as your Feeds publish\./)).toBeDefined()
-    expect(screen.getByRole('link', { name: 'See your Feeds' }).getAttribute('href')).toBe('/feeds')
-    expect(screen.queryByRole('link', { name: 'Add a Feed' })).toBeNull()
+    expect(await screen.findByText(/No items yet\./)).toBeDefined()
+    expect(screen.getByRole('link', { name: 'View feeds' }).getAttribute('href')).toBe('/feeds')
+    expect(screen.queryByRole('link', { name: 'Add a feed' })).toBeNull()
   })
 
   it('counts a request that ran out of time as unreached', async () => {
@@ -223,14 +223,14 @@ describe('the Digest', () => {
     })
     openDigest()
 
-    expect(await screen.findByText(/The Digest can’t be reached\./)).toBeDefined()
+    expect(await screen.findByText(/Digest can’t be reached\./)).toBeDefined()
   })
 
   it('blames the reader, not the connection, when the answer fails its schema', async () => {
     stubApi().malformed('GET /api/digest')
     openDigest()
 
-    expect(await screen.findByText(/The Digest didn’t load\./)).toBeDefined()
+    expect(await screen.findByText(/Digest didn’t load\./)).toBeDefined()
   })
 
   it('names a server failure plainly and offers Retry', async () => {
@@ -240,7 +240,7 @@ describe('the Digest', () => {
     })
     openDigest()
 
-    expect(await screen.findByText(/The Digest didn’t load\./)).toBeDefined()
+    expect(await screen.findByText(/Digest didn’t load\./)).toBeDefined()
     expect(screen.getByRole('button', { name: 'Retry' })).toBeDefined()
   })
 })
@@ -269,18 +269,18 @@ describe('the Digest from a day', () => {
 
     await screen.findByRole('heading', { level: 2, name: 'Today' })
     const days = within(await openCell(user, 'Digest')).getByRole('group', { name: 'Days' })
-    expect(
-      within(days).getByRole('button', { name: '2 Feed Items on 8 August 2026' }).getAttribute('aria-current'),
-    ).toBe('date')
+    expect(within(days).getByRole('button', { name: '2 items on 8 August 2026' }).getAttribute('aria-current')).toBe(
+      'date',
+    )
 
-    await user.click(within(days).getByRole('button', { name: '4 Feed Items on 3 August 2026' }))
+    await user.click(within(days).getByRole('button', { name: '4 items on 3 August 2026' }))
 
     expect(window.location.search).toBe('?from=2026-08-03')
     expect(await screen.findByRole('link', { name: 'Four letters' })).toBeDefined()
     expect(screen.queryByRole('group', { name: 'Days' })).toBeNull()
 
     const again = await openCell(user, 'Digest')
-    await user.click(within(again).getByRole('button', { name: '2 Feed Items on 8 August 2026' }))
+    await user.click(within(again).getByRole('button', { name: '2 items on 8 August 2026' }))
 
     expect(window.location.search).toBe('')
     expect(await screen.findByRole('link', { name: 'First light' })).toBeDefined()
@@ -294,11 +294,11 @@ describe('the Digest from a day', () => {
 
     await screen.findByRole('heading', { level: 2, name: 'Today' })
     const cell = await openCell(user, 'Digest')
-    await user.click(within(cell).getByRole('button', { name: '4 Feed Items on 3 August 2026' }))
+    await user.click(within(cell).getByRole('button', { name: '4 items on 3 August 2026' }))
 
     await waitFor(() => expect(api.requestsTo('GET /api/digest?from=2026-08-03')).toHaveLength(1))
     expect(screen.getByRole('link', { name: 'First light' })).toBeDefined()
-    expect(screen.queryByText('Loading the Digest')).toBeNull()
+    expect(screen.queryByText('Loading Digest')).toBeNull()
 
     picked.resolve({ body: dayDigest('2026-08-03', ['Four letters']) })
     expect(await screen.findByRole('link', { name: 'Four letters' })).toBeDefined()

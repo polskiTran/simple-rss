@@ -25,7 +25,7 @@ test.describe('the Library', () => {
     await goTo(page, 'Library')
     await expect(titleIn(page, 'First light')).toBeVisible()
     await expect(page.getByRole('main').getByRole('link', { name: 'Field Notes' })).toBeVisible()
-    await expect((await openCell(page, 'Library')).getByText('1 saved Feed Item')).toBeVisible()
+    await expect((await openCell(page, 'Library')).getByText('1 saved')).toBeVisible()
 
     await page.reload()
     await titleIn(page, 'First light').hover()

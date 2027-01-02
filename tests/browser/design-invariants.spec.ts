@@ -143,9 +143,7 @@ test.describe('design invariants on desktop', () => {
       await expect(page.locator('main [aria-busy="true"]')).toHaveCount(0)
       seen.push(...(await expectActionsMarked(page)))
     }
-    expect(seen).toEqual(
-      expect.arrayContaining(['Check and save', 'Save priorities', 'Subscriptions as OPML', 'Sign out']),
-    )
+    expect(seen).toEqual(expect.arrayContaining(['Save', 'Save priorities', 'Export subscriptions (OPML)', 'Sign out']))
   })
 
   test('marks every action at the gate and on a Feed the same way', async ({ page, installation }) => {
@@ -200,7 +198,7 @@ test.describe('design invariants on desktop', () => {
     await claim(page, installation.url)
     await goTo(page, 'Settings')
     await settingsPage(page, 'Stories')
-    await expect(page.getByRole('button', { name: 'Show key' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Show openrouter key' })).toBeVisible()
     await expectRevealInsideFields()
   })
 
@@ -300,7 +298,7 @@ test.describe('design invariants on mobile 375px', () => {
     ).toBeVisible()
     await assertNoStraySurfacesOrOverflow(page)
 
-    await page.getByRole('searchbox', { name: 'Search your reading' }).fill('notes')
+    await page.getByRole('searchbox', { name: 'Search' }).fill('notes')
     await page.keyboard.press('Enter')
     await expect(page.getByRole('region', { name: 'Search results' }).getByRole('link').first()).toBeVisible()
     await assertNoStraySurfacesOrOverflow(page)
@@ -358,7 +356,7 @@ for (const width of [1280, 1279, 1025, 1024, 820, 761, 375, 320]) {
       await addFeed(page, installation.almanacFeedUrl)
       await expect(page.getByRole('heading', { level: 1, name: ALMANAC_TITLE })).toBeVisible()
       await expect(() => expectNoBoxPastTheSideEdge(page)).toPass()
-      await page.getByRole('searchbox', { name: 'Search this Feed' }).fill('tide')
+      await page.getByRole('searchbox', { name: 'Search this feed' }).fill('tide')
       await page.keyboard.press('Enter')
       const result = page.getByRole('link', { name: 'The last tide of the year' })
       await expect(result).toBeVisible()

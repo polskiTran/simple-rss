@@ -1,10 +1,8 @@
 import { ApiError } from './api.js'
 
 export function timezoneFailure(cause: unknown): string {
-  if (!(cause instanceof ApiError)) return 'Can’t reach simple. Check your connection and choose the timezone again.'
-  return cause.code === 'unknown_timezone'
-    ? 'That timezone isn’t recognized. Choose another.'
-    : 'The timezone couldn’t be changed. Choose it again in a moment.'
+  if (!(cause instanceof ApiError)) return 'Can’t reach simple. Check your connection and try again.'
+  return cause.code === 'unknown_timezone' ? 'Unrecognized timezone.' : 'Couldn’t save timezone. Try again.'
 }
 
 export function timezoneOptions(current: string): string[] {

@@ -137,7 +137,7 @@ function FoldCard({
     <article ref={box} className="x-card x-fold-card" data-open={open ? '' : undefined}>
       <FoldToggle
         open={open}
-        count={counted(items.length, 'Feed Item')}
+        count={counted(items.length, 'item')}
         feedTitle={latest.feedTitle}
         onToggle={() => void toggle()}
       />

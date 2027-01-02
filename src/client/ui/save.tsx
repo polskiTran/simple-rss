@@ -34,9 +34,7 @@ export function useSaveToggle({
         onSaved?.(membership.saved)
         reports.onSaved(feedItemId, membership.saved)
       } catch {
-        reports.onFailure(
-          saved ? `“${title}” is still saved. Try once more.` : `“${title}” couldn’t be saved. Try once more.`,
-        )
+        reports.onFailure(saved ? `“${title}” is still saved. Try again.` : `“${title}” couldn’t be saved. Try again.`)
       }
     })
   }

@@ -151,7 +151,7 @@ test.describe('the Digest', () => {
     installation,
   }) => {
     await openLongDigest(page, installation)
-    await page.getByRole('button', { name: 'Show older days' }).click()
+    await page.getByRole('button', { name: 'Older days' }).click()
     const older = title(page, 'Meadow note 52')
     await older.evaluate((link) => link.scrollIntoView({ block: 'center' }))
     const left = await scrolled(page)
@@ -221,7 +221,7 @@ test.describe('a Firehose Feed’s day', () => {
     await asFirehose(page)
     await openDigest(page, installation)
 
-    const fold = page.getByRole('button', { name: '40 Feed Items from Field Notes' })
+    const fold = page.getByRole('button', { name: '40 items from Field Notes' })
     await expect(title(page, 'Ledger entry 2')).toHaveCount(0)
     await fold.click()
     await expect(title(page, 'Ledger entry 40')).toBeVisible()
@@ -230,7 +230,7 @@ test.describe('a Firehose Feed’s day', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeFocused()
     await page.locator('.x-back').click()
 
-    await expect(page.getByRole('button', { name: 'Fold 40 Feed Items from Field Notes' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Fold 40 items from Field Notes' })).toBeVisible()
     await expect(title(page, 'Ledger entry 40')).toBeVisible()
   })
 
@@ -238,7 +238,7 @@ test.describe('a Firehose Feed’s day', () => {
     await asFirehose(page)
     await openDigest(page, installation)
 
-    await page.getByRole('button', { name: '40 Feed Items from Field Notes' }).click()
+    await page.getByRole('button', { name: '40 items from Field Notes' }).click()
     const row = page.locator('.x-fold-body .x-row').first()
     await expect(row).toBeVisible()
     await row.evaluate(async () => {
@@ -270,9 +270,9 @@ test.describe('a Firehose Feed’s day', () => {
       })
 
     const folded = await place()
-    await page.getByRole('button', { name: '40 Feed Items from Field Notes' }).click()
+    await page.getByRole('button', { name: '40 items from Field Notes' }).click()
     const unfolded = await place()
-    await page.getByRole('button', { name: 'Fold 40 Feed Items from Field Notes' }).click()
+    await page.getByRole('button', { name: 'Fold 40 items from Field Notes' }).click()
     await expect(title(page, 'Ledger entry 40')).toHaveCount(0)
 
     expect({ head: unfolded.head, headHeight: unfolded.headHeight }).toEqual({
@@ -286,7 +286,7 @@ test.describe('a Firehose Feed’s day', () => {
     await page.addInitScript(() => localStorage.setItem('digest-layout', 'columns'))
     await asFirehose(page)
     await openDigest(page, installation)
-    await page.getByRole('button', { name: '40 Feed Items from Field Notes' }).click()
+    await page.getByRole('button', { name: '40 items from Field Notes' }).click()
 
     const entry = title(page, 'Ledger entry 2')
     await title(page, 'Ledger entry 1').focus()
@@ -300,7 +300,7 @@ test.describe('a Firehose Feed’s day', () => {
     await page.addInitScript(() => localStorage.setItem('digest-layout', 'columns'))
     await asFirehose(page)
     await openDigest(page, installation)
-    const toggle = page.getByRole('button', { name: /40 Feed Items from Field Notes/ })
+    const toggle = page.getByRole('button', { name: /40 items from Field Notes/ })
     const card = page.locator('.x-card', { has: toggle })
     const toggleAt = (progress: number) =>
       card.evaluate(async (box, at) => {
@@ -321,7 +321,7 @@ test.describe('a Firehose Feed’s day', () => {
     })
 
     const unfolding = await toggleAt(0.5)
-    await expect(page.getByRole('button', { name: 'Fold 40 Feed Items from Field Notes' })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Fold 40 items from Field Notes' })).toBeVisible()
     const folding = await toggleAt(0.999)
     await expect(title(page, 'Ledger entry 40')).toHaveCount(0)
 
@@ -336,7 +336,7 @@ test.describe('the Digest on a phone', () => {
   test('focuses the search line at a size iOS does not zoom', async ({ page, installation }) => {
     await openDigest(page, installation)
 
-    const search = page.getByRole('searchbox', { name: 'Search your reading' })
+    const search = page.getByRole('searchbox', { name: 'Search' })
     await search.tap()
     await expect(search).toBeFocused()
     expect(

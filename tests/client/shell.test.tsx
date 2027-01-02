@@ -10,12 +10,12 @@ const PLACES = ['Digest', 'Library', 'Feeds']
 async function renderAt(path: string) {
   window.history.replaceState(null, '', path)
   const result = render(<App />)
-  await screen.findByRole('navigation', { name: 'Places' })
+  await screen.findByRole('navigation', { name: 'Navigation' })
   return result
 }
 
 function placeNames() {
-  return within(screen.getByRole('navigation', { name: 'Places' }))
+  return within(screen.getByRole('navigation', { name: 'Navigation' }))
     .getAllByRole('link')
     .map((place) => place.textContent)
 }
@@ -125,7 +125,7 @@ describe('the application shell', () => {
 
 describe('the resting state', () => {
   it.each([
-    ['/digest', /nothing yet/i],
+    ['/digest', /no items yet/i],
     ['/feeds', /No feeds yet/i],
     ['/saved', /nothing saved yet/i],
   ])('gives %s a single calm line', async (path, note) => {

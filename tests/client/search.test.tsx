@@ -26,7 +26,7 @@ const marksIn = (container: HTMLElement) =>
 
 async function search(words: string) {
   const user = userEvent.setup()
-  const field = await screen.findByRole('searchbox', { name: 'Search your reading' })
+  const field = await screen.findByRole('searchbox', { name: 'Search' })
   await user.clear(field)
   await user.type(field, `${words}{Enter}`)
   return user
@@ -69,9 +69,9 @@ describe('the search line in the top bar', () => {
 
     await search('driftwood')
 
-    expect(await screen.findByText('Searching your reading')).toBeDefined()
+    expect(await screen.findByText('Searching…')).toBeDefined()
     answer.resolve()
-    expect((await screen.findByText('Nothing in your reading matches.')).getAttribute('role')).toBe('status')
+    expect((await screen.findByText('No matches.')).getAttribute('role')).toBe('status')
   })
 
   it('keeps the last results in view while the next search is answered', async () => {
@@ -92,7 +92,7 @@ describe('the search line in the top bar', () => {
     expect(screen.getByRole('link', { name: 'Driftwood morning' })).toBeDefined()
 
     answer.resolve()
-    expect(await screen.findByText('Nothing in your reading matches.')).toBeDefined()
+    expect(await screen.findByText('No matches.')).toBeDefined()
   })
 
   it('tells a silent network apart from a refusing server for a search too', async () => {
@@ -101,14 +101,14 @@ describe('the search line in the top bar', () => {
     })
     window.history.replaceState(null, '', '/search?q=drift')
     render(<App />)
-    expect(await screen.findByText(/The search can’t be reached\./)).toBeDefined()
+    expect(await screen.findByText(/Search can’t be reached\./)).toBeDefined()
 
     api.on('GET /api/search?q=driftless', {
       status: 503,
       body: { error: { code: 'unavailable', message: 'Unavailable' } },
     })
     await search('driftless')
-    expect(await screen.findByText(/The search didn’t load\./)).toBeDefined()
+    expect(await screen.findByText(/Search didn’t load\./)).toBeDefined()
   })
 
   it('answers a shared search address with the results it names, and holds its words in the line', async () => {
@@ -119,7 +119,7 @@ describe('the search line in the top bar', () => {
     render(<App />)
 
     expect(await screen.findByRole('link', { name: 'Morning chronology' })).toBeDefined()
-    const field = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search your reading' })
+    const field = screen.getByRole<HTMLInputElement>('searchbox', { name: 'Search' })
     expect(field.value).toBe('chronology')
   })
 
@@ -166,7 +166,7 @@ describe('the search line in the top bar', () => {
     window.history.replaceState(null, '', '/search?q=field&in=subscriptions')
     render(<App />)
 
-    expect(await screen.findByText('Nothing in your Feeds matches.')).toBeDefined()
+    expect(await screen.findByText('No matches in Feeds.')).toBeDefined()
     expect(screen.queryByRole('button', { name: 'Newest', hidden: true })).toBeNull()
   })
 
@@ -245,11 +245,11 @@ describe('the search line in the top bar', () => {
     const user = userEvent.setup()
 
     const group = await screen.findByRole('region', { name: 'The Slow Press' })
-    await user.click(within(group).getByRole('button', { name: 'Search only here' }))
+    await user.click(within(group).getByRole('button', { name: 'Only this feed' }))
 
     await waitFor(() => expect(api.requestsTo('GET /api/search?q=light&feed=2')).toHaveLength(1))
     expect(await screen.findByRole('button', { name: 'The Slow Press', pressed: true, hidden: true })).toBeDefined()
     expect(screen.queryByRole('link', { name: 'Morning light' })).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Search only here' })).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Only this feed' })).toBeNull()
   })
 })

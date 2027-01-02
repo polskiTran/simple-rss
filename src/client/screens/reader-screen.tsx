@@ -80,7 +80,7 @@ function ArticleBody({ markdown }: { readonly markdown: string }) {
     )
   }
   return (
-    <Suspense fallback={<ArticleWaiting label="Loading the article" />}>
+    <Suspense fallback={<ArticleWaiting label="Loading article" />}>
       <div className="x-reader-body">
         <ArticleMarkdown markdown={markdown} />
       </div>
@@ -184,12 +184,12 @@ export function ReaderScreen({
         <div className="x-reader-main">
           {failed ? (
             <p>
-              <LoadFailure subject="The Feed Item" kind={state.kind} onRetry={retry} />
+              <LoadFailure subject="Item" kind={state.kind} onRetry={retry} />
             </p>
           ) : (
             <>
               <div className="x-reader-title">
-                <Skeleton shape="text" lines={2} label="Opening the Feed Item" />
+                <Skeleton shape="text" lines={2} label="Loading item" />
               </div>
               <div className="x-reader-excerpt">
                 <Skeleton shape="text" lines={3} />
@@ -376,7 +376,7 @@ function OpenReader({
       ? [
           {
             kind: 'link',
-            label: 'Open the Original webpage',
+            label: 'Open original webpage',
             shortLabel: 'Web',
             icon: 'external',
             href: link,
@@ -401,7 +401,7 @@ function OpenReader({
   const readingSourceChoice =
     item.link && item.feedContent
       ? cellChoice(
-          'Reading Source',
+          'Reading source',
           READING_SOURCE_OPTIONS.map((option) => ({
             ...option,
             shortLabel: READING_SOURCE_SHORT[option.value],
@@ -445,12 +445,12 @@ function OpenReader({
         <ReaderAbout item={item} onOpenFeed={onOpenFeed} failure={phone ? undefined : failure}>
           {shown ? (
             <span className="x-reader-settle">
-              {shown.source === source ? '' : `${READING_SOURCE_LABELS[shown.source]} for now, `}
+              {shown.source === source ? '' : `${READING_SOURCE_LABELS[shown.source]} · `}
               {shown.content.readingTimeMinutes} min read
-              {shown.source === 'feed-content' && shown.content.truncated ? ', shortened' : ''}
+              {shown.source === 'feed-content' && shown.content.truncated ? ', truncated' : ''}
             </span>
           ) : sourceState.kind === 'loading' && source === 'original-webpage' ? (
-            <span className="x-waiting">{stage ? STAGE_NOTES[stage] : 'Reading the Original webpage'}</span>
+            <span className="x-waiting">{stage ? STAGE_NOTES[stage] : 'Loading webpage'}</span>
           ) : null}
         </ReaderAbout>
       </div>

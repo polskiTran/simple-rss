@@ -102,9 +102,9 @@ function layoutChoice(layout: DigestLayout) {
 function NoFeeds({ onShowFeeds }: { onShowFeeds(): void }) {
   return (
     <>
-      No Feeds yet.{' '}
+      No feeds yet.{' '}
       <ActionLink href={sectionPath('feeds')} onNavigate={onShowFeeds}>
-        Add a Feed
+        Add a feed
       </ActionLink>
     </>
   )
@@ -161,16 +161,16 @@ function PagedDigest({ layout, start, onStart, onOpenItem, onOpenFeed, onShowFee
     ) : empty ? (
       start.from === undefined ? (
         <>
-          Nothing yet. Feed Items land here as your Feeds publish.{' '}
+          No items yet.{' '}
           <ActionLink href={sectionPath('feeds')} onNavigate={onShowFeeds}>
-            See your Feeds
+            View feeds
           </ActionLink>
         </>
       ) : (
         'Nothing on or before this day.'
       )
     ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
-      <LoadFailure subject="The Digest" kind={state.kind} onRetry={retry} />
+      <LoadFailure subject="Digest" kind={state.kind} onRetry={retry} />
     ) : null
 
   const shownDay = start.from ?? today
@@ -192,7 +192,7 @@ function PagedDigest({ layout, start, onStart, onOpenItem, onOpenFeed, onShowFee
               onPick={(date) => onStart({ from: date === days.today ? undefined : date })}
             />
           ) : (
-            <span className="x-grey">Loading the days</span>
+            <span className="x-grey">Loading…</span>
           ),
       }}
       view={[
@@ -214,7 +214,7 @@ function PagedDigest({ layout, start, onStart, onOpenItem, onOpenFeed, onShowFee
     return (
       <div key="waiting" className="x-digest">
         {cell}
-        <Skeleton shape="rows" label="Loading the Digest" />
+        <Skeleton shape="rows" label="Loading Digest" />
       </div>
     )
   }
@@ -285,7 +285,7 @@ function Day({
   const laneAside =
     lane.length > 0 ? (
       <aside className="x-lane" aria-label={`Firehose, ${dayTitle(group.date, today)}`}>
-        <p className="x-lane-head">Firehose, {counted(lane.length, 'Feed Item')}</p>
+        <p className="x-lane-head">Firehose, {counted(lane.length, 'item')}</p>
         {lane.map((item) => (
           <div key={item.feedItemId} className="x-lane-item">
             <TitleLink item={item} onOpen={actions.onOpenItem} />
@@ -350,7 +350,7 @@ function Fold({
         main={
           <FoldToggle
             open={open}
-            count={counted(items.length, 'Feed Item')}
+            count={counted(items.length, 'item')}
             feedTitle={latest.feedTitle}
             latest={latest.title}
             onToggle={() => void toggle()}

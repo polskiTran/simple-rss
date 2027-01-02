@@ -67,7 +67,7 @@ test.describe('Reader View', () => {
       await expect(page).toHaveURL(/\/reader\/\d+$/)
 
       await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
-      await expect(page.getByText('Reading the Original webpage')).toBeVisible()
+      await expect(page.getByText('Loading webpage')).toBeVisible()
       await expect(page.getByText('A clear morning.')).toHaveCount(0)
     } finally {
       held.resolve()
@@ -75,7 +75,7 @@ test.describe('Reader View', () => {
     const meta = label(page)
     await expect(meta).toContainText('Field Notes')
     await expect(meta).toContainText(/\d+ min read/)
-    const original = (await openCell(page, 'Reader View')).getByRole('link', { name: 'Open the Original webpage' })
+    const original = (await openCell(page, 'Reader View')).getByRole('link', { name: 'Open original webpage' })
     await expect(original).toHaveAttribute('href', 'https://publisher.example/first-light')
     await expect(original).toHaveAttribute('rel', 'noopener noreferrer')
     await expect(original).toHaveAttribute('target', '_blank')
@@ -210,7 +210,7 @@ test.describe('Reader View', () => {
     try {
       await title(page, 'First light').click()
       await expect(page.getByRole('heading', { level: 1, name: 'First light' })).toBeVisible()
-      await expect(page.getByText('Reading the Original webpage')).toBeVisible()
+      await expect(page.getByText('Loading webpage')).toBeVisible()
     } finally {
       held.resolve()
     }
@@ -326,7 +326,7 @@ test.describe('Reader View at phone width', () => {
     await title(page, 'Slow water').click()
     await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible()
     await expect(page.getByRole('heading', { name: 'Coastal notes' })).toBeVisible()
-    await expect(label(page)).toContainText('shortened')
+    await expect(label(page)).toContainText('truncated')
     await expect(label(page)).toContainText('Feed content')
     await expect(page.getByRole('link', { name: 'the coastal notebook' })).toHaveAttribute(
       'href',
@@ -397,11 +397,11 @@ test.describe('Reader View at phone width', () => {
     })
 
     await title(page, 'First light').click()
-    await expect(page.getByText('Reading the Original webpage', { exact: true })).toBeVisible()
+    await expect(page.getByText('Loading webpage', { exact: true })).toBeVisible()
     const top = await mainTop(page)
 
     deadline.resolve()
-    await expect(page.getByText('Still reading the Original webpage', { exact: true })).toBeVisible()
+    await expect(page.getByText('Still loading webpage', { exact: true })).toBeVisible()
     expect(await mainTop(page)).toBe(top)
 
     article.resolve()
@@ -427,15 +427,15 @@ test.describe('Reader View at phone width', () => {
     })
 
     await title(page, 'First light').click()
-    await expect(page.getByText('Reading the Original webpage', { exact: true })).toBeVisible()
+    await expect(page.getByText('Loading webpage', { exact: true })).toBeVisible()
     const top = await mainTop(page)
 
     failure.resolve()
     const body = page.getByRole('heading', { name: 'From the field' })
     await expect(body).toBeVisible()
     expect(await mainTop(page)).toBe(top)
-    await expect(label(page)).toContainText('Feed content for now, 1 min read')
-    await expect(page.getByText('Wait 30 seconds, then retry.')).toBeVisible()
+    await expect(label(page)).toContainText('Feed content · 1 min read')
+    await expect(page.getByText('Wait 30 seconds.')).toBeVisible()
     const retry = page.getByRole('button', { name: 'Retry' })
     expect((await retry.boundingBox())?.y).toBeLessThan((await body.boundingBox())?.y ?? 0)
     await expectNoHorizontalOverflow(page)
@@ -456,7 +456,7 @@ test.describe('Reader View at phone width', () => {
     })
 
     await page.goto(`${installation.url}${address}`)
-    await expect(page.getByText('Opening the Feed Item')).toBeAttached()
+    await expect(page.getByText('Loading item')).toBeAttached()
     const top = await mainTop(page)
 
     item.resolve()

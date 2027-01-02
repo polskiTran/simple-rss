@@ -34,5 +34,5 @@ export function cadenceGrid(days: readonly CadenceObservation[]): CadenceGrid {
 }
 
 export function cadenceDayLabel(cell: CadenceCell): string {
-  return `${counted(cell.count, 'Feed Item')} on ${fullDate(cell.date)}`
+  return `${counted(cell.count, 'item')} on ${fullDate(cell.date)}`
 }

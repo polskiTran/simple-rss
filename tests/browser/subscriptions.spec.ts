@@ -24,7 +24,7 @@ async function subscribeFromSite(page: Page, installation: Installation): Promis
   const field = await openAddFeed(page)
   await field.fill(installation.siteUrl)
 
-  const choices = page.getByRole('group', { name: 'Feeds named by publisher.example' })
+  const choices = page.getByRole('group', { name: 'Feeds from publisher.example' })
   await expect(choices.getByRole('button', { name: 'Field Notes' })).toHaveAttribute('aria-pressed', 'true')
   await expect(page.getByText('First light')).toBeVisible()
   await choices.getByRole('button', { name: 'Long Meadow' }).click()
@@ -47,7 +47,7 @@ async function openFeed(page: Page, title = 'Field Notes'): Promise<void> {
 
 async function expectOpenFeed(page: Page): Promise<void> {
   await openFeed(page)
-  const grid = page.getByRole('group', { name: '26 weeks of Cadence for Field Notes' })
+  const grid = page.getByRole('group', { name: '26-week cadence for Field Notes' })
   await expect(grid).toBeVisible()
 
   const offScreen = await grid.locator('> *').evaluateAll(
@@ -73,10 +73,10 @@ async function expectOpenFeed(page: Page): Promise<void> {
   await page.getByRole('button', { name: 'Save changes' }).click()
 
   const cell = await openCell(page, 'Feed')
-  await cell.getByRole('button', { name: 'Refresh now' }).click()
-  await expect(page.getByText('Refreshed. The Feed shows 1 Feed Item.')).toBeVisible()
-  await cell.getByRole('button', { name: 'Refresh now' }).click()
-  await expect(page.getByText('Checked a moment ago. Wait a little before retrying.')).toBeVisible()
+  await cell.getByRole('button', { name: 'Refresh' }).click()
+  await expect(page.getByText('Refreshed.')).toBeVisible()
+  await cell.getByRole('button', { name: 'Refresh' }).click()
+  await expect(page.getByText('Checked a moment ago. Try again shortly.')).toBeVisible()
   await page.keyboard.press('Escape')
 }
 
@@ -91,7 +91,7 @@ test.describe('desktop Feeds and Feed', () => {
     await openFeed(page)
 
     await pressInFeed(page, 'Edit')
-    const choice = page.getByRole('group', { name: 'Reading Source' })
+    const choice = page.getByRole('group', { name: 'Reading source' })
     const original = choice.getByRole('button', { name: 'Original webpage' })
     await expect(original).toHaveAttribute('aria-pressed', 'true')
     await original.focus()
@@ -103,7 +103,7 @@ test.describe('desktop Feeds and Feed', () => {
     await openFeed(page)
     await pressInFeed(page, 'Edit')
     await expect(
-      page.getByRole('group', { name: 'Reading Source' }).getByRole('button', {
+      page.getByRole('group', { name: 'Reading source' }).getByRole('button', {
         name: 'Feed content',
       }),
     ).toHaveAttribute('aria-pressed', 'true')
@@ -171,10 +171,10 @@ test.describe('an opened Feed on the narrowest phone', () => {
 
   test('fits its actions and its Cadence inside the screen', async ({ page, installation }) => {
     await subscribe(page, installation)
-    await expect(page.getByRole('group', { name: '26 weeks of Cadence for Field Notes' })).toBeVisible()
+    await expect(page.getByRole('group', { name: '26-week cadence for Field Notes' })).toBeVisible()
 
     const cell = await openCell(page, 'Feed')
-    await expectOnScreen(cell.getByRole('button', { name: 'Refresh now', exact: true }))
+    await expectOnScreen(cell.getByRole('button', { name: 'Refresh', exact: true }))
     await expectOnScreen(cell.getByRole('button', { name: 'Copy feed URL', exact: true }))
     await expectOnScreen(cell.getByRole('button', { name: 'Edit', exact: true }))
     await expectOnScreen(cell.getByRole('button', { name: 'Unsubscribe', exact: true }))

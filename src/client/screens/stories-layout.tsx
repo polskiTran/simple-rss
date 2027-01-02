@@ -149,7 +149,7 @@ function StoriesPage({
   if (stories.kind === 'unconfigured') {
     return (
       <StoriesNotice>
-        Stories need an OpenRouter key and a model. Add them in <SettingsLink onShow={actions.onShowSettings} />.
+        Stories need an OpenRouter key. Add one in <SettingsLink onShow={actions.onShowSettings} />.
       </StoriesNotice>
     )
   }
@@ -238,7 +238,7 @@ function SortingFailure({
     case 'out-of-credits':
       return (
         <>
-          Credits used up.{' '}
+          Out of credits.{' '}
           <ActionLink href={OPENROUTER_CREDITS} external>
             Add credits
           </ActionLink>
@@ -289,7 +289,7 @@ function jumpSectionsOf(stories: Stories, view: StoriesView, also: AlsoPartition
       ? [{ id: 'standouts', name: 'Standouts', byModel: false, count: stories.standouts.length }]
       : []),
     ...(also.all.length > 0
-      ? [{ id: 'also-in-your-feeds', name: 'Also in your feeds', byModel: false, count: also.all.length }]
+      ? [{ id: 'also-in-feeds', name: 'Also in feeds', byModel: false, count: also.all.length }]
       : []),
   ]
 }
@@ -311,12 +311,14 @@ function Arrangement({
   const phone = usePhone()
   const { model, sortedAt, today, overview, developing, standouts, notYetSorted, topics } = stories
   const when = sortedAt ? sortedWhen(sortedAt.date, sortedAt.displayTime, today) : null
-  const sorted = when ? `, sorted ${when}` : ''
   const modelName = unprefixed(model)
-  const attribution = (
+  const attribution = overview ? (
     <>
-      Overview, briefings and <ModelText>italic lines</ModelText> by <bdi>{modelName}</bdi>
-      {sorted}; titles are the publishers’ own.
+      Overview, briefings, and <ModelText>italics</ModelText> by <bdi>{modelName}</bdi>
+    </>
+  ) : (
+    <>
+      <ModelText>Italics</ModelText> by <bdi>{modelName}</bdi>
     </>
   )
   const hasSorted = topics.length > 0 || developing.length > 0 || standouts.length > 0
@@ -332,11 +334,7 @@ function Arrangement({
           {overview}
         </OverviewBand>
       ) : (
-        <p className={phone ? 'x-stories-note x-grey' : 'visually-hidden'}>
-          {coverageOf(entries)}
-          {sorted}. <ModelText>Italic</ModelText> lines are written by <bdi>{modelName}</bdi>; titles are the
-          publishers’ own.
-        </p>
+        <p className={phone ? 'x-stories-note x-grey' : 'visually-hidden'}>{attribution}</p>
       )}
       {hasSorted ? (
         <StoriesLensBar options={VIEW_OPTIONS} value={view} meta="Last 36 hours" onChange={STORIES_VIEW.choose} />
@@ -422,13 +420,7 @@ function FrontPageSections({
         </Topic>
       ) : null}
       {also.all.length > 0 ? (
-        <Topic
-          id="also-in-your-feeds"
-          name="Also in your feeds"
-          byModel={false}
-          coverage={coverageOf(also.all)}
-          sublabel={also.folded.length > 0 ? `${also.direct.length} shown, ${also.folded.length} folded` : undefined}
-        >
+        <Topic id="also-in-feeds" name="Also in feeds" byModel={false} coverage={coverageOf(also.all)}>
           {also.direct.map((entry) => (
             <Entry key={entry.feedItemId} entry={entry} {...actions} />
           ))}
@@ -442,7 +434,7 @@ function FrontPageSections({
                 open={openFolds.has(group.feedId)}
                 feedTitle={group.feedTitle}
                 rhythm={rhythmOf(group.feedId)}
-                count={counted(group.entries.length, 'Feed Item')}
+                count={counted(group.entries.length, 'item')}
                 latest={latest.title}
                 onToggle={() => toggleFold(group.feedId)}
               >
@@ -469,7 +461,7 @@ function DevelopingCluster({
   onExpand(): void
 }) {
   const publishers = new Set(cluster.entries.map((entry) => entry.feedId)).size
-  const coverage = `${counted(publishers, 'publisher')}, ${counted(cluster.entries.length, 'Feed Item')}`
+  const coverage = `${counted(publishers, 'publisher')}, ${counted(cluster.entries.length, 'item')}`
   const visible = expanded ? cluster.entries : representativeEntries(cluster.entries, MAX_CLUSTER_VISIBLE)
   const hiddenCount = cluster.entries.length - visible.length
   return (
@@ -546,7 +538,7 @@ function TopicSectionView({
   const entries = topicEntriesOf(topic)
   const byId = useMemo(() => new Map(entries.map((entry) => [entry.feedItemId, entry])), [entries])
   const rows = entries.map((entry) => <Entry key={entry.feedItemId} entry={entry} {...actions} />)
-  const countLabel = counted(entries.length, 'Feed Item')
+  const countLabel = counted(entries.length, 'item')
 
   return (
     <Topic
@@ -611,7 +603,7 @@ function Entry({
 
 function coverageOf(entries: readonly StoryEntry[]): string {
   const feeds = new Set(entries.map(({ feedId }) => feedId))
-  return `${counted(entries.length, 'Feed Item')} from ${counted(feeds.size, 'Feed')}`
+  return `${counted(entries.length, 'item')} from ${counted(feeds.size, 'feed')}`
 }
 
 function unprefixed(model: string): string {

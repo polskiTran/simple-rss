@@ -39,11 +39,7 @@ function Unanswered({ kind, onRetry }: { readonly kind: 'unreachable' | 'unavail
   return (
     <>
       <h1 className="x-grey">{title}</h1>
-      <p className="x-grey">
-        {kind === 'unreachable'
-          ? 'Check the connection. simple retries once it’s back.'
-          : 'Its server answered with an error. simple keeps retrying.'}
-      </p>
+      <p className="x-grey">{kind === 'unreachable' ? 'Check your connection.' : 'The server returned an error.'}</p>
       <div className="x-gate-body">
         <ActionRow>
           <Action look="tonal" busy={retrying} onClick={() => startRetry(onRetry)}>
@@ -89,7 +85,7 @@ function SignIn({ onSignedIn }: { onSignedIn(status: AuthStatus): void }) {
 
   return (
     <>
-      <h1 className="x-grey">Enter the password for this installation.</h1>
+      <h1 className="x-grey">Sign in</h1>
       <form aria-label="Sign in" className="x-gate-body" noValidate onSubmit={submit}>
         <PasswordField
           ref={input}
@@ -135,7 +131,7 @@ function SetUp({ onClaimed, onAlreadyClaimed }: { onClaimed(status: AuthStatus):
     event.preventDefault()
     if (claiming) return
     if (values.secret === '') {
-      refuse('secret', 'Enter the setup secret this installation was deployed with.')
+      refuse('secret', 'Enter the setup secret.')
       return
     }
     const hold = reasonToHold(values.password, values.confirmation)
@@ -150,10 +146,10 @@ function SetUp({ onClaimed, onAlreadyClaimed }: { onClaimed(status: AuthStatus):
       } catch (failure) {
         if (!(failure instanceof ApiError)) setFeedback({ note: describeFailure(failure) })
         else if (failure.code === 'already_claimed') onAlreadyClaimed()
-        else if (failure.code === 'invalid_credentials') refuse('secret', 'That setup secret isn’t right.')
+        else if (failure.code === 'invalid_credentials') refuse('secret', 'Incorrect setup secret.')
         else if (failure.code === 'setup_unavailable')
           setFeedback({
-            note: `Setup needs SETUP_SECRET set to at least ${MIN_SETUP_SECRET_LENGTH} characters. Set it, then restart simple.`,
+            note: `Set SETUP_SECRET to at least ${MIN_SETUP_SECRET_LENGTH} characters and restart simple.`,
           })
         else setFeedback({ note: describeFailure(failure) })
       }
@@ -178,7 +174,7 @@ function SetUp({ onClaimed, onAlreadyClaimed }: { onClaimed(status: AuthStatus):
 
   return (
     <>
-      <h1 className="x-grey">Claim this installation with the setup secret it was deployed with.</h1>
+      <h1 className="x-grey">Set up</h1>
       <form aria-label="Claim this installation" className="x-gate-body" noValidate onSubmit={submit}>
         {field('secret', 'Setup secret', 'off')}
         {field('password', 'Password', 'new-password')}

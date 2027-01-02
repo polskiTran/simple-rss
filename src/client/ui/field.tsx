@@ -236,7 +236,7 @@ export function TextAreaField({
     <p className="x-grey" id={hintId}>
       {hint}
     </p>
-  ) : undefined
+  ) : null
   return (
     <Labelled label={label} htmlFor={id} note={note} longNote>
       <span className="x-control">

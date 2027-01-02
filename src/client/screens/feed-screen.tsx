@@ -104,7 +104,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
             <div className="x-feed-group x-feed-identity">
               <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
                 <div className="x-feed-head">
-                  <Skeleton shape="label" of="feed" label="Loading the Feed" />
+                  <Skeleton shape="label" of="feed" label="Loading feed" />
                   <Skeleton shape="label" of="site" />
                 </div>
               </LedgerRow>
@@ -139,9 +139,9 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
           <LedgerRow label={<BackLink origin={origin} onBack={onBack} />}>
             <h1 className="visually-hidden">Feed</h1>{' '}
             {missing ? (
-              'That Feed isn’t among your Subscriptions.'
+              'Feed not found.'
             ) : state.kind === 'unavailable' || state.kind === 'unreachable' ? (
-              <LoadFailure subject="The Feed" kind={state.kind} onRetry={retry} />
+              <LoadFailure subject="Feed" kind={state.kind} onRetry={retry} />
             ) : null}
           </LedgerRow>
         </Ledger>
@@ -171,8 +171,8 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
     setNotice('')
     startRefresh(async () => {
       try {
-        const { observedItems } = await refreshFeed(feedId)
-        setNotice(`Refreshed. The Feed shows ${counted(observedItems, 'Feed Item')}.`)
+        await refreshFeed(feedId)
+        setNotice('Refreshed.')
       } catch (error) {
         setNotice(retryFailure(error))
       }
@@ -189,7 +189,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
         onUnsubscribed()
       } catch {
         setConfirming(false)
-        setNotice('The Feed couldn’t be unsubscribed. Try again in a moment.')
+        setNotice('Couldn’t unsubscribe. Try again.')
       }
     })
   }
@@ -199,7 +199,6 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
   const today = detail.cadence.at(-1)?.date ?? detail.subscribedDate
   const days = items ? Map.groupBy(items.items, (item) => item.date) : undefined
   const recentCount = recent.reduce((sum, count) => sum + count, 0)
-  const activeDays = recent.filter((count) => count > 0).length
 
   return (
     <div data-rhythm={rhythm}>
@@ -208,8 +207,8 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
         actions={[
           {
             kind: 'action',
-            label: refreshing ? 'Refreshing' : 'Refresh now',
-            shortLabel: refreshing ? 'Checking' : 'Refresh',
+            label: refreshing ? 'Refreshing' : 'Refresh',
+            shortLabel: refreshing ? 'Refreshing' : 'Refresh',
             icon: 'refresh',
             busy: refreshing,
             onPress: refresh,
@@ -234,7 +233,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
           {
             kind: 'action',
             label: 'Unsubscribe',
-            shortLabel: 'Leave',
+            shortLabel: 'Remove',
             icon: 'unsubscribe',
             closes: true,
             destructive: true,
@@ -278,9 +277,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
           <LedgerRow label="">
             <div className="x-feed-meta">
               <span className="x-tinted">{RHYTHM_LABELS[rhythm]}</span>
-              <span className="x-grey">
-                {counted(recentCount, 'Feed Item')} across {activeDays} of the last 30 days
-              </span>
+              <span className="x-grey">{counted(recentCount, 'item')} in the last 30 days</span>
               <span className={detail.availability.state === 'unavailable' ? undefined : 'x-grey'}>
                 {availabilitySummary(detail.availability)}
               </span>
@@ -298,7 +295,7 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
         <div className="x-feed-group">
           {confirming ? (
             <Confirmation
-              consequence="Its Feed Items leave the Digest. Saved ones stay in the Library."
+              consequence="Saved items stay in Library."
               busy={unsubscribing}
               onConfirm={unsubscribe}
               onCancel={() => setConfirming(false)}
@@ -315,11 +312,11 @@ export function FeedScreen({ feedId, origin, onBack, onOpenItem, onRenamed, onUn
           <FeedItemsWaiting />
         ) : itemsState.kind === 'loaded' ? null : (
           <Notice grey>
-            <LoadFailure subject="The Feed Items" kind={itemsState.kind} onRetry={pages.retry} />
+            <LoadFailure subject="Items" kind={itemsState.kind} onRetry={pages.retry} />
           </Notice>
         )
       ) : days.size === 0 ? (
-        <Notice grey>Nothing retained from this Feed yet.</Notice>
+        <Notice grey>No items yet.</Notice>
       ) : (
         <div className="x-plain x-feed-items x-lands">
           {[...days].map(([date, dayItems]) => (
@@ -395,14 +392,14 @@ function IdentityForm({
         onSaved(updated)
         onDone()
       } catch {
-        setFailure('The changes couldn’t be saved.')
+        setFailure('Couldn’t save changes.')
       }
     })
   }
 
   return (
     <form
-      aria-label="Edit Feed settings"
+      aria-label="Edit feed"
       onSubmit={(event) => {
         event.preventDefault()
         if (changed) save()
@@ -446,7 +443,7 @@ function IdentityForm({
         />
       </LedgerRow>
       <LedgerRow
-        label="Reading Source"
+        label="Reading source"
         actions={
           <ActionRow>
             <Action look="filled" type="submit" busy={saving} disabled={!changed}>
@@ -459,7 +456,7 @@ function IdentityForm({
         }
       >
         <Options
-          label="Reading Source"
+          label="Reading source"
           look="words"
           options={READING_SOURCE_OPTIONS}
           value={readingSource}
@@ -480,7 +477,7 @@ function availabilitySummary(availability: FeedAvailability): string {
   switch (availability.state) {
     case 'available':
       return availability.lastCheckedAt
-        ? `Available · checked ${instantAgo(availability.lastCheckedAt).toLowerCase()}`
+        ? `Checked ${instantAgo(availability.lastCheckedAt).toLowerCase()}`
         : 'Available'
     case 'unchecked':
       return 'Not checked yet'
@@ -508,7 +505,7 @@ function dayAnchor(date: string): string {
 function FeedItemsWaiting() {
   return (
     <div className="x-plain x-feed-items">
-      <Skeleton shape="rows" label="Loading the Feed Items" plain />
+      <Skeleton shape="rows" label="Loading items" plain />
     </div>
   )
 }

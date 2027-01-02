@@ -224,7 +224,7 @@ function TopBar({ navigation }: { readonly navigation: Navigation }) {
   )
   return (
     <header className="x-grid x-top">
-      <nav className="x-c-label x-places" aria-label="Places">
+      <nav className="x-c-label x-places" aria-label="Navigation">
         {PLACES.map((route) => (
           <span key={route}>{place(route)}</span>
         ))}

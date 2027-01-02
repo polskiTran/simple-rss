@@ -51,7 +51,7 @@ describe('the Settings timezone', () => {
     })
     openSettings()
 
-    expect(await screen.findByText('The timezone didn’t load.')).toBeDefined()
+    expect(await screen.findByText('Timezone didn’t load.')).toBeDefined()
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
     expect(await screen.findByLabelText('Timezone')).toHaveProperty('value', 'Pacific/Auckland')
@@ -104,7 +104,7 @@ describe('the Settings timezone', () => {
     const select = await screen.findByLabelText('Timezone')
     await user.selectOptions(select, 'Pacific/Auckland')
 
-    expect(await screen.findByText('That timezone isn’t recognized. Choose another.')).toBeDefined()
+    expect(await screen.findByText('Unrecognized timezone.')).toBeDefined()
     expect(select).toHaveProperty('value', 'UTC')
   })
 })
@@ -113,10 +113,7 @@ const MODEL_ACCESS = '/api/settings/model-access'
 const HELD: ModelAccess = { kind: 'configured', keyEnding: '4f2a', model: DEFAULT_MODEL }
 const KEY = 'sk-or-v1-secret-9c1d'
 
-const PRIVACY =
-  'Once a key is set, the title, opening text and Feed of each new Feed Item go to OpenRouter and the model you name. Set a credit limit on the key at OpenRouter.'
-
-const KEEPS_HELD_KEY = 'Leave the key empty to keep the one ending 4f2a.'
+const PRIVACY = 'Item titles, opening text, and feed names are sent to OpenRouter.'
 
 describe('the Settings Stories key and model', () => {
   async function openForm(access: ModelAccess = { kind: 'unconfigured' }) {
@@ -128,9 +125,9 @@ describe('the Settings Stories key and model', () => {
       api,
       user,
       form,
-      key: form.getByLabelText('Key'),
+      key: form.getByLabelText('OpenRouter key'),
       model: form.getByLabelText('Model'),
-      submit: () => user.click(form.getByRole('button', { name: 'Check and save' })),
+      submit: () => user.click(form.getByRole('button', { name: 'Save' })),
     }
   }
 
@@ -140,7 +137,7 @@ describe('the Settings Stories key and model', () => {
     expect(form.getByText(PRIVACY)).toBeDefined()
     expect(key).toHaveProperty('value', '')
     expect(key.getAttribute('placeholder')).toBeNull()
-    expect(key.getAttribute('aria-describedby')).toBe(form.getByText('Stories need a key from OpenRouter.').id)
+    expect(key.getAttribute('aria-describedby')).toBeNull()
     expect(model).toHaveProperty('value', DEFAULT_MODEL)
     expect(screen.queryByRole('button', { name: 'Remove key' })).toBeNull()
   })
@@ -155,10 +152,10 @@ describe('the Settings Stories key and model', () => {
     })
     openSettings('/settings/stories')
 
-    expect(await screen.findByText('The OpenRouter key and model didn’t load.')).toBeDefined()
+    expect(await screen.findByText('OpenRouter settings didn’t load.')).toBeDefined()
     await userEvent.click(screen.getByRole('button', { name: 'Retry' }))
 
-    expect(await screen.findByText(KEEPS_HELD_KEY)).toBeDefined()
+    expect((await screen.findByLabelText('OpenRouter key')).getAttribute('placeholder')).toContain('4f2a')
   })
 
   it('holds both fields while they load', async () => {
@@ -169,8 +166,8 @@ describe('the Settings Stories key and model', () => {
     })
     openSettings('/settings/stories')
 
-    expect(await screen.findByLabelText('Loading the OpenRouter key')).toBeDefined()
-    expect(screen.getByLabelText('Loading the model')).toBeDefined()
+    expect(await screen.findByLabelText('Loading OpenRouter key')).toBeDefined()
+    expect(screen.getByLabelText('Loading model')).toBeDefined()
     reply.resolve()
     expect(await screen.findByRole('button', { name: 'Remove key' })).toBeDefined()
   })
@@ -190,7 +187,7 @@ describe('the Settings Stories key and model', () => {
     const { user, form, key } = await openForm()
     expect(key.className).toContain('x-masked')
 
-    await user.click(form.getByRole('button', { name: 'Show key' }))
+    await user.click(form.getByRole('button', { name: 'Show openrouter key' }))
 
     expect(key.className).not.toContain('x-masked')
   })
@@ -208,31 +205,28 @@ describe('the Settings Stories key and model', () => {
     expect(screen.getByRole('button', { name: 'Checking' }).getAttribute('aria-busy')).toBe('true')
     reply.resolve()
 
-    expect(await screen.findByText('Checked and saved.')).toBeDefined()
+    expect(await screen.findByText('Saved.')).toBeDefined()
     expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ key: KEY, model: DEFAULT_MODEL })
     expect(key).toHaveProperty('value', '')
     expect(key.getAttribute('placeholder')).toContain('9c1d')
     expect(document.documentElement.outerHTML).not.toContain(KEY)
-    expect(document.activeElement).toBe(await screen.findByRole('button', { name: 'Check and save' }))
+    expect(document.activeElement).toBe(await screen.findByRole('button', { name: 'Save' }))
 
     await user.type(key, 'x')
-    expect(screen.queryByText('Checked and saved.')).toBeNull()
+    expect(screen.queryByText('Saved.')).toBeNull()
   })
 
-  it('replaces only the model when the key is left empty, and says it keeps the key', async () => {
-    const { api, user, form, key, model, submit } = await openForm({ ...HELD, model: 'publisher/current' })
+  it('replaces only the model when the key is left empty, and keeps the key', async () => {
+    const { api, user, key, model, submit } = await openForm({ ...HELD, model: 'publisher/current' })
     api.on(`PUT ${MODEL_ACCESS}`, { body: { ...HELD, model: 'publisher/other' } })
 
-    expect(form.getByText('Leave the key empty to keep the one ending 4f2a.')).toBeDefined()
-    expect(key.getAttribute('aria-describedby')).toBe(
-      form.getByText('Leave the key empty to keep the one ending 4f2a.').id,
-    )
+    expect(key.getAttribute('placeholder')).toContain('4f2a')
     expect(model).toHaveProperty('value', 'publisher/current')
     await user.clear(model)
     await user.type(model, 'publisher/other')
     await submit()
 
-    expect(await screen.findByText('Checked and saved.')).toBeDefined()
+    expect(await screen.findByText('Saved.')).toBeDefined()
     expect(model).toHaveProperty('value', 'publisher/other')
     expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ model: 'publisher/other' })
   })
@@ -244,17 +238,17 @@ describe('the Settings Stories key and model', () => {
     await user.type(key, KEY)
     await submit()
 
-    expect(await screen.findByText('Leave the key empty to keep the one ending 9c1d.')).toBeDefined()
+    await waitFor(() => expect(key.getAttribute('placeholder')).toContain('9c1d'))
     expect(api.requestsTo(`PUT ${MODEL_ACCESS}`)[0]?.body).toEqual({ key: KEY, model: DEFAULT_MODEL })
   })
 
   it.each([
-    ['invalid_model_key', 'Key', 'A key has no spaces, line breaks or accented letters. Copy it again.'],
-    ['model_key_required', 'Key', 'Enter an OpenRouter key.'],
-    ['model_key_refused', 'Key', 'OpenRouter refused the key. Copy it again, or make a new one there.'],
-    ['invalid_model_id', 'Model', `Write the publisher and the model, such as ${DEFAULT_MODEL}.`],
-    ['model_not_found', 'Model', 'OpenRouter has no model with this ID. Copy the ID from its page there.'],
-    ['model_unsuitable', 'Model', 'This model can’t return the structured answers Stories need. Choose another.'],
+    ['invalid_model_key', 'OpenRouter key', 'Invalid key format.'],
+    ['model_key_required', 'OpenRouter key', 'Enter an OpenRouter key.'],
+    ['model_key_refused', 'OpenRouter key', 'OpenRouter rejected this key.'],
+    ['invalid_model_id', 'Model', `Use provider/model format, like ${DEFAULT_MODEL}.`],
+    ['model_not_found', 'Model', 'Model not found on OpenRouter.'],
+    ['model_unsuitable', 'Model', 'This model doesn’t support structured output. Choose another.'],
   ] satisfies readonly [ApiErrorCode, string, string][])(
     'explains %s beside its field and keeps what was typed',
     async (code, label, reason) => {
@@ -276,7 +270,7 @@ describe('the Settings Stories key and model', () => {
     [
       'OpenRouter gives no answer',
       { status: 502, body: { error: { code: 'openrouter_no_answer', message: 'No answer' } } },
-      'OpenRouter didn’t answer, so nothing was saved. Try again in a moment.',
+      'OpenRouter didn’t respond. Try again.',
     ],
     [
       'the installation fails',
@@ -302,18 +296,19 @@ describe('the Settings Stories key and model', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Remove key' }))
-    expect(screen.queryByRole('button', { name: 'Check and save' })).toBeNull()
-    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove the key ending 4f2a' }))
+    expect(screen.queryByRole('button', { name: 'Save' })).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove key' }))
+    expect(screen.getByText('Deletes the key from simple, not OpenRouter.')).toBeDefined()
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
-    expect(screen.queryByRole('button', { name: 'Remove the key ending 4f2a' })).toBeNull()
+    expect(screen.queryByText('Deletes the key from simple, not OpenRouter.')).toBeNull()
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Remove key' }))
     expect(api.requestsTo(`DELETE ${MODEL_ACCESS}`)).toHaveLength(0)
 
     await user.click(screen.getByRole('button', { name: 'Remove key' }))
-    await user.click(screen.getByRole('button', { name: 'Remove the key ending 4f2a' }))
+    await user.click(screen.getByRole('button', { name: 'Remove key' }))
 
     expect(await screen.findByText('Key removed.')).toBeDefined()
-    expect(document.activeElement).toBe(screen.getByLabelText('Key'))
+    expect(document.activeElement).toBe(screen.getByLabelText('OpenRouter key'))
     expect(screen.queryByRole('button', { name: 'Remove key' })).toBeNull()
     expect(document.documentElement.outerHTML).not.toContain('4f2a')
     expect(api.requestsTo(`DELETE ${MODEL_ACCESS}`)).toHaveLength(1)
@@ -325,10 +320,10 @@ describe('the Settings Stories key and model', () => {
     const user = userEvent.setup()
 
     await user.click(await screen.findByRole('button', { name: 'Remove key' }))
-    await user.click(screen.getByRole('button', { name: 'Remove the key ending 4f2a' }))
+    await user.click(screen.getByRole('button', { name: 'Remove key' }))
 
-    expect(await screen.findByText('The key couldn’t be removed. Try again in a moment.')).toBeDefined()
-    expect(screen.getByText(KEEPS_HELD_KEY)).toBeDefined()
+    expect(await screen.findByText('Couldn’t remove key. Try again.')).toBeDefined()
+    expect(screen.getByLabelText('OpenRouter key').getAttribute('placeholder')).toContain('4f2a')
   })
 })
 
@@ -403,11 +398,11 @@ describe('the Settings export actions', () => {
     stubApi()
     openSettings('/settings/export')
 
-    const opml = await screen.findByRole('link', { name: 'Subscriptions as OPML' })
+    const opml = await screen.findByRole('link', { name: 'Export subscriptions (OPML)' })
     expect(opml.getAttribute('href')).toBe('/api/subscriptions/export')
     expect(opml.getAttribute('download')).toBe('subscriptions.opml')
 
-    const json = screen.getByRole('link', { name: 'Everything as JSON' })
+    const json = screen.getByRole('link', { name: 'Export all data (JSON)' })
     expect(json.getAttribute('href')).toBe('/api/export')
     expect(json.getAttribute('download')).toBe('simple-rss-export.json')
   })

@@ -35,7 +35,7 @@ export function DayCalendar({
       {cells.map((date) => {
         if (date > today) return <span key={date} aria-hidden="true" />
         const count = counts.get(date) ?? 0
-        const described = `${counted(count, 'Feed Item')} on ${fullDate(date)}`
+        const described = `${counted(count, 'item')} on ${fullDate(date)}`
         return (
           <button
             key={date}
@@ -67,7 +67,7 @@ export function CadenceGrid({
 }) {
   const grid = cadenceGrid(cadence)
   return (
-    <div className="x-cadence" role="group" aria-label={`26 weeks of Cadence for ${feedTitle}`}>
+    <div className="x-cadence" role="group" aria-label={`26-week cadence for ${feedTitle}`}>
       {grid.columns.flatMap((column) =>
         column.cells.map((cell) =>
           cell.count > 0 ? (

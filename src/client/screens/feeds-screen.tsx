@@ -58,7 +58,7 @@ export function FeedsScreen({
   const retry = async (feedId: number) => {
     try {
       await refreshFeed(feedId)
-      setNotice('The Feed answered.')
+      setNotice('Refreshed.')
     } catch (error) {
       setNotice(retryFailure(error))
     }
@@ -80,10 +80,12 @@ export function FeedsScreen({
       }
       setNotice(
         answered === 0
-          ? 'None of the unavailable Feeds answered.'
+          ? 'None of the unavailable feeds responded.'
           : answered === unavailableFeeds.length
-            ? `Retried ${counted(unavailableFeeds.length, 'unavailable Feed')}. All answered.`
-            : `${counted(answered, 'Feed')} answered out of ${unavailableFeeds.length}.`,
+            ? unavailableFeeds.length === 1
+              ? '1 feed responded.'
+              : `All ${unavailableFeeds.length.toLocaleString('en-GB')} feeds responded.`
+            : `${answered.toLocaleString('en-GB')} of ${unavailableFeeds.length.toLocaleString('en-GB')} feeds responded.`,
       )
       onReload()
     })
@@ -118,11 +120,11 @@ export function FeedsScreen({
     <div>
       <ActionCell
         name="Feeds"
-        note={list && list.length > 0 ? counted(list.length, 'Subscription') : undefined}
+        note={list && list.length > 0 ? counted(list.length, 'feed') : undefined}
         actions={[
           {
             kind: 'action',
-            label: 'Add a Feed',
+            label: 'Add feed',
             shortLabel: 'Add',
             icon: 'plus',
             closes: true,
@@ -130,7 +132,7 @@ export function FeedsScreen({
           },
           {
             kind: 'file',
-            label: importing ? 'Importing' : 'Import an OPML file',
+            label: importing ? 'Importing' : 'Import OPML',
             shortLabel: importing ? 'Importing' : 'Import',
             icon: 'upload',
             accept: '.opml,.xml,text/x-opml,text/xml,application/xml',
@@ -155,17 +157,17 @@ export function FeedsScreen({
       {list === undefined && failure ? (
         <Ledger>
           <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>
-            <LoadFailure subject="The Feeds" kind={failure} onRetry={onReload} />
+            <LoadFailure subject="Feeds" kind={failure} onRetry={onReload} />
           </LedgerRow>
         </Ledger>
       ) : list === undefined ? (
         <>
           <h1 className="visually-hidden">Feeds</h1>
-          <Skeleton shape="rows" of="feeds" label="Loading the Feeds" />
+          <Skeleton shape="rows" of="feeds" label="Loading Feeds" />
         </>
       ) : empty ? (
         <Ledger>
-          <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>No Feeds yet.</LedgerRow>
+          <LedgerRow label={<h1 className="visually-hidden">Feeds</h1>}>No feeds yet.</LedgerRow>
           <AddFeedRows onSubscribed={({ subscription }) => onSubscribed(subscription.feedId)} />
         </Ledger>
       ) : (
@@ -182,7 +184,7 @@ export function FeedsScreen({
         </>
       )}
       <Notice aria-live="polite">
-        {list && failure && !asking ? <LoadFailure subject="The Feeds" kind={failure} onRetry={onReload} /> : notice}
+        {list && failure && !asking ? <LoadFailure subject="Feeds" kind={failure} onRetry={onReload} /> : notice}
       </Notice>
 
       {tiers.map(({ rhythm, members }) => (
@@ -211,7 +213,7 @@ function Availability({
 }) {
   const [retrying, startRetry] = useTransition()
   const { availability } = feed
-  if (availability.state === 'unchecked') return <span className="x-feed-status x-grey">Waiting for first check</span>
+  if (availability.state === 'unchecked') return <span className="x-feed-status x-grey">Not checked yet</span>
   if (availability.state !== 'unavailable') return null
   return (
     <span className="x-feed-status">
@@ -232,9 +234,9 @@ function Availability({
 }
 
 function importNote({ added, alreadySubscribed, unusable }: OpmlImportReport): string {
-  if (added === 0 && alreadySubscribed === 0 && unusable.length === 0) return 'That OPML file lists no Feeds.'
-  const parts = [`Added ${counted(added, 'Feed')}`]
-  if (alreadySubscribed > 0) parts.push(`${alreadySubscribed.toLocaleString('en-GB')} already followed`)
-  if (unusable.length > 0) parts.push(`${unusable.length.toLocaleString('en-GB')} not usable`)
+  if (added === 0 && alreadySubscribed === 0 && unusable.length === 0) return 'No feeds found in that file.'
+  const parts = [`Added ${counted(added, 'feed')}`]
+  if (alreadySubscribed > 0) parts.push(`${alreadySubscribed.toLocaleString('en-GB')} already subscribed`)
+  if (unusable.length > 0) parts.push(`${unusable.length.toLocaleString('en-GB')} skipped`)
   return `${parts.join(', ')}.`
 }

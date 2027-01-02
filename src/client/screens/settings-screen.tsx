@@ -197,24 +197,18 @@ function ReadingTextSize() {
 
 function Export() {
   return (
-    <>
-      <div className="x-settings-form">
-        <ActionRow>
-          <ActionLink look="tonal" href="/api/subscriptions/export" download="subscriptions.opml">
-            Subscriptions as OPML
-          </ActionLink>
-        </ActionRow>
-        <p className="x-grey">Opens in another RSS reader.</p>
-      </div>
-      <div className="x-settings-form">
-        <ActionRow>
-          <ActionLink look="tonal" href="/api/export" download="simple-rss-export.json">
-            Everything as JSON
-          </ActionLink>
-        </ActionRow>
-        <p className="x-grey">Every Feed and Feed Item, and what you saved.</p>
-      </div>
-    </>
+    <div className="x-settings-form">
+      <ActionRow>
+        <ActionLink look="tonal" href="/api/subscriptions/export" download="subscriptions.opml">
+          Export subscriptions (OPML)
+        </ActionLink>
+      </ActionRow>
+      <ActionRow>
+        <ActionLink look="tonal" href="/api/export" download="simple-rss-export.json">
+          Export all data (JSON)
+        </ActionLink>
+      </ActionRow>
+    </div>
   )
 }
 
@@ -230,7 +224,7 @@ function SignOut({ onLeft }: { onLeft(status: AuthStatus): void }) {
         await signOut()
         onLeft({ claimed: true, authenticated: false })
       } catch {
-        setFailure('Couldn’t sign out. Try again in a moment.')
+        setFailure('Couldn’t sign out. Try again.')
       }
     })
   }
@@ -242,7 +236,7 @@ function SignOut({ onLeft }: { onLeft(status: AuthStatus): void }) {
           Sign out
         </Action>
       </ActionRow>
-      <InlineStatus grey={failure === ''} message={failure || 'Other devices stay signed in.'} />
+      <InlineStatus message={failure} />
     </div>
   )
 }
@@ -257,10 +251,10 @@ function Timezone({ onChanged }: { onChanged(): void }) {
     return (
       <Labelled label="Timezone" note="">
         {preferences.kind === 'loading' ? (
-          <Skeleton shape="field" label="Loading the timezone" />
+          <Skeleton shape="field" label="Loading timezone" />
         ) : (
           <p>
-            <LoadFailure subject="The timezone" kind={preferences.kind} onRetry={retry} />
+            <LoadFailure subject="Timezone" kind={preferences.kind} onRetry={retry} />
           </p>
         )}
       </Labelled>
@@ -297,8 +291,7 @@ function Timezone({ onChanged }: { onChanged(): void }) {
   )
 }
 
-const PRIVACY =
-  'Once a key is set, the title, opening text and Feed of each new Feed Item go to OpenRouter and the model you name. Set a credit limit on the key at OpenRouter.'
+const PRIVACY = 'Item titles, opening text, and feed names are sent to OpenRouter.'
 
 function Stories({ onChanged }: { onChanged(): void }) {
   const [access, { set, retry }] = useResource('model-access', fetchModelAccess)
@@ -322,16 +315,16 @@ function Stories({ onChanged }: { onChanged(): void }) {
           <p className="x-grey">{PRIVACY}</p>
           {access.kind === 'loading' ? (
             <>
-              <Labelled label="Key" note="" longNote>
-                <Skeleton shape="field" label="Loading the OpenRouter key" />
+              <Labelled label="OpenRouter key" note="" longNote>
+                <Skeleton shape="field" label="Loading OpenRouter key" />
               </Labelled>
               <Labelled label="Model" note="" longNote>
-                <Skeleton shape="field" label="Loading the model" />
+                <Skeleton shape="field" label="Loading model" />
               </Labelled>
             </>
           ) : (
             <p>
-              <LoadFailure subject="The OpenRouter key and model" kind={access.kind} onRetry={retry} />
+              <LoadFailure subject="OpenRouter settings" kind={access.kind} onRetry={retry} />
             </p>
           )}
         </div>
@@ -344,13 +337,13 @@ function Stories({ onChanged }: { onChanged(): void }) {
       ) : priorities.kind === 'loading' ? (
         <div className="x-settings-form">
           <Labelled label="Priorities" note="" longNote>
-            <Skeleton shape="field" label="Loading your Stories priorities" />
+            <Skeleton shape="field" label="Loading priorities" />
           </Labelled>
         </div>
       ) : (
         <div className="x-settings-form">
           <p>
-            <LoadFailure subject="Your Stories priorities" kind={priorities.kind} onRetry={retryPriorities} />
+            <LoadFailure subject="Priorities" kind={priorities.kind} onRetry={retryPriorities} />
           </p>
         </div>
       )}
@@ -386,7 +379,7 @@ function StoriesPrioritiesForm({
         if (cause instanceof ApiError && cause.code === 'invalid_request') {
           setReason(`Keep priorities under ${MAX_STORIES_PRIORITIES_LENGTH.toLocaleString('en-GB')} characters.`)
         } else {
-          setOutcome('Couldn’t save priorities. Try again in a moment.')
+          setOutcome('Couldn’t save priorities. Try again.')
         }
       }
     })
@@ -397,8 +390,7 @@ function StoriesPrioritiesForm({
       <TextAreaField
         label="Priorities"
         value={draft}
-        placeholder="e.g. Surface long essays from quiet blogs, distributed systems, and security research; downplay funding rounds."
-        hint="Plain English guidance for Overview and Standouts. Applied on the next sort."
+        placeholder="What to highlight or downplay in Stories"
         reason={reason}
         rows={3}
         maxLength={MAX_STORIES_PRIORITIES_LENGTH}
@@ -447,7 +439,7 @@ function ModelAccessForm({ held, onSettled }: { readonly held: ModelAccess; onSe
     setOutcome('')
     startSaving(async () => {
       try {
-        settle(await saveModelAccess(model, key.trim() === '' ? undefined : key), 'Checked and saved.')
+        settle(await saveModelAccess(model, key.trim() === '' ? undefined : key), 'Saved.')
       } catch (cause) {
         const failure = modelAccessFailure(cause)
         setFeedback(failure)
@@ -468,7 +460,7 @@ function ModelAccessForm({ held, onSettled }: { readonly held: ModelAccess; onSe
         settle(updated, 'Key removed.')
         inputs.key.current?.focus()
       } catch {
-        setOutcome('The key couldn’t be removed. Try again in a moment.')
+        setOutcome('Couldn’t remove key. Try again.')
         keep()
       }
     })
@@ -487,14 +479,9 @@ function ModelAccessForm({ held, onSettled }: { readonly held: ModelAccess; onSe
       </p>
       <KeyField
         ref={inputs.key}
-        label="Key"
+        label="OpenRouter key"
         value={key}
         placeholder={held.kind === 'configured' ? `•••••••• ${held.keyEnding}` : undefined}
-        hint={
-          held.kind === 'configured'
-            ? `Leave the key empty to keep the one ending ${held.keyEnding}.`
-            : 'Stories need a key from OpenRouter.'
-        }
         reason={reasonOn(feedback, 'key')}
         onChange={(value) => {
           setKey(value)
@@ -505,7 +492,7 @@ function ModelAccessForm({ held, onSettled }: { readonly held: ModelAccess; onSe
         ref={inputs.model}
         label="Model"
         value={model}
-        hint={`The publisher and the model, such as ${DEFAULT_MODEL}.`}
+        placeholder={DEFAULT_MODEL}
         reason={reasonOn(feedback, 'model')}
         onChange={(value) => {
           setModel(value)
@@ -514,19 +501,19 @@ function ModelAccessForm({ held, onSettled }: { readonly held: ModelAccess; onSe
       />
       {confirming && held.kind === 'configured' ? (
         <Confirmation
-          consequence="This deletes the key here, not at OpenRouter. OpenRouter shows a key only once, so you may need a new one to use Stories again."
+          consequence="Deletes the key from simple, not OpenRouter."
           layout="form"
           busy={removing}
           busyLabel="Removing"
           onConfirm={remove}
           onCancel={keep}
         >
-          Remove the key ending {held.keyEnding}
+          Remove key
         </Confirmation>
       ) : (
         <ActionRow>
           <Action look="filled" type="submit" busy={saving} busyLabel="Checking">
-            Check and save
+            Save
           </Action>
           {held.kind === 'configured' ? (
             <Action
@@ -610,7 +597,7 @@ function PasswordForm({ onChanged }: { onChanged(status: AuthStatus): void }) {
 
   return (
     <form className="x-settings-form" aria-label="Change password" noValidate onSubmit={submit}>
-      <p className="x-grey">Changing your password signs out every device, including this one.</p>
+      <p className="x-grey">Signs out all devices.</p>
       {field('current', 'Current password', 'current-password')}
       {field('password', 'New password', 'new-password')}
       {field('confirmation', 'Confirm new password', 'new-password')}

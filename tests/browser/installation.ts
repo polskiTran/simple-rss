@@ -78,7 +78,7 @@ export async function claim(page: Page, url: string): Promise<void> {
   await page.getByLabel('Password', { exact: true }).fill(USER_PASSWORD)
   await page.getByLabel('Confirm password', { exact: true }).fill(USER_PASSWORD)
   await page.getByRole('button', { name: 'Claim installation' }).click()
-  await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+  await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible()
 }
 
 export async function goTo(page: Page, place: 'Digest' | 'Library' | 'Feeds' | 'Settings'): Promise<void> {
@@ -117,17 +117,17 @@ export async function openCell(page: Page, name: CellName): Promise<Locator> {
 
 export async function openFeeds(page: Page): Promise<Locator> {
   await goTo(page, 'Feeds')
-  await expect(page.getByText('Loading the Feeds')).toHaveCount(0)
+  await expect(page.getByText('Loading Feeds')).toHaveCount(0)
   return openCell(page, 'Feeds')
 }
 
 export async function openAddFeed(page: Page): Promise<Locator> {
   await goTo(page, 'Feeds')
-  await expect(page.getByText('Loading the Feeds')).toHaveCount(0)
-  const field = page.getByRole('textbox', { name: 'Add a Feed' })
+  await expect(page.getByText('Loading Feeds')).toHaveCount(0)
+  const field = page.getByRole('textbox', { name: 'Add feed' })
   if ((await field.count()) === 0) {
     const cell = await openCell(page, 'Feeds')
-    await cell.getByRole('button', { name: 'Add a Feed', exact: true }).click()
+    await cell.getByRole('button', { name: 'Add feed', exact: true }).click()
   }
   await expect(field).toBeVisible()
   return field
@@ -139,7 +139,7 @@ export async function saveFromReader(page: Page): Promise<void> {
   await expect(cell.getByRole('button', { name: 'Saved', exact: true })).toHaveAttribute('aria-pressed', 'true')
 }
 
-export async function pressInFeed(page: Page, action: 'Refresh now' | 'Edit' | 'Unsubscribe'): Promise<void> {
+export async function pressInFeed(page: Page, action: 'Refresh' | 'Edit' | 'Unsubscribe'): Promise<void> {
   const cell = await openCell(page, 'Feed')
   await cell.getByRole('button', { name: action, exact: true }).click()
 }

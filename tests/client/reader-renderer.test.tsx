@@ -18,13 +18,13 @@ it('draws the first article without a placeholder when the renderer has already 
     })
   window.history.replaceState(null, '', '/reader/3')
   render(<App />)
-  expect(await screen.findByText('Reading the Original webpage')).toBeDefined()
+  expect(await screen.findByText('Loading webpage')).toBeDefined()
   await import('../../src/client/components/article-markdown.js')
   await act(() => new Promise((resolve) => setTimeout(resolve)))
 
   let placeholders = 0
   const observer = new MutationObserver(() => {
-    if (screen.queryByText('Loading the article')) placeholders += 1
+    if (screen.queryByText('Loading article')) placeholders += 1
   })
   observer.observe(document.body, { childList: true, subtree: true })
   answer.resolve()

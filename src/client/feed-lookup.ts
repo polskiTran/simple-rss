@@ -120,22 +120,20 @@ function found(preview: FeedPreviewResponse, host: string): Lookup {
   }
   const [first] = preview.feeds
   if (!first) {
-    return { kind: 'failed', reason: `${preview.host} doesn’t name a feed. Try the feed’s own address.`, retry: false }
+    return { kind: 'failed', reason: `No feed found at ${preview.host}. Try the feed URL directly.`, retry: false }
   }
   return { kind: 'found', host: preview.host, feeds: preview.feeds, chosen: first, refused: undefined }
 }
 
 const IMPORT_FAILURE_COPY = {
-  malformed_opml: 'That file is malformed XML.',
-  unsupported_opml: 'That file isn’t an OPML subscription list.',
-  too_many_feeds: 'That file lists more feeds than one import can take.',
-  invalid_request: 'That file is too large to import.',
+  malformed_opml: 'Malformed XML.',
+  unsupported_opml: 'Not an OPML file.',
+  too_many_feeds: 'Too many feeds in one import.',
+  invalid_request: 'File is too large.',
 } as const satisfies Partial<Record<ApiErrorCode, string>>
 
 export function importFailure(cause: unknown): string {
-  if (!(cause instanceof ApiError)) return 'Can’t reach simple. Check your connection and import the file again.'
+  if (!(cause instanceof ApiError)) return 'Can’t reach simple. Check your connection and try again.'
   const code = cause.code
-  return hasOwn(IMPORT_FAILURE_COPY, code)
-    ? IMPORT_FAILURE_COPY[code]
-    : 'That file couldn’t be imported. Import it again in a moment.'
+  return hasOwn(IMPORT_FAILURE_COPY, code) ? IMPORT_FAILURE_COPY[code] : 'Couldn’t import that file. Try again.'
 }

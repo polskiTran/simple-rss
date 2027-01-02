@@ -27,7 +27,7 @@ test.describe('the screens and the top bar', () => {
     await expect(form.getByLabel('Password', { exact: true })).toBeFocused()
     await page.keyboard.insertText('not the password')
     await form.getByRole('button', { name: 'Sign in' }).click()
-    await expect(form.getByText('That password isn’t right. Passwords are case-sensitive.')).toBeVisible()
+    await expect(form.getByText('Incorrect password.')).toBeVisible()
 
     const field = form.getByLabel('Password', { exact: true })
     const settled = () =>
@@ -43,7 +43,7 @@ test.describe('the screens and the top bar', () => {
 
     await form.getByLabel('Password', { exact: true }).fill(USER_PASSWORD)
     await form.getByRole('button', { name: 'Sign in' }).click()
-    await expect(page.getByRole('navigation', { name: 'Places' })).toBeVisible()
+    await expect(page.getByRole('navigation', { name: 'Navigation' })).toBeVisible()
   })
 
   test('the empty Digest leads to Add a Feed, and the Feed screen renames and unsubscribes it', async ({
@@ -51,10 +51,10 @@ test.describe('the screens and the top bar', () => {
     installation,
   }) => {
     await claim(page, installation.url)
-    await page.getByRole('navigation', { name: 'Places' }).getByRole('link', { name: 'Digest' }).click()
+    await page.getByRole('navigation', { name: 'Navigation' }).getByRole('link', { name: 'Digest' }).click()
 
-    await page.getByRole('main').getByRole('link', { name: 'Add a Feed' }).click()
-    await expect(page.getByRole('textbox', { name: 'Add a Feed' })).toBeFocused()
+    await page.getByRole('main').getByRole('link', { name: 'Add a feed' }).click()
+    await expect(page.getByRole('textbox', { name: 'Add feed' })).toBeFocused()
     await page.keyboard.insertText(installation.feedUrl)
     await page.getByRole('button', { name: 'Subscribe to Field Notes' }).click()
     await expect(page.getByRole('heading', { level: 1, name: 'Field Notes' })).toBeVisible()
@@ -66,7 +66,7 @@ test.describe('the screens and the top bar', () => {
     await expect(page.getByRole('heading', { level: 1, name: 'Morning Notes' })).toBeVisible()
 
     await unsubscribe(page, 'Morning Notes')
-    await expect(page.getByText('No Feeds yet.')).toBeVisible()
+    await expect(page.getByText('No feeds yet.')).toBeVisible()
   })
 })
 

@@ -5,23 +5,23 @@ const DEADLINE_REFETCH_DELAY_MS = 2_000
 const DEADLINE_REFETCH_ATTEMPTS = 2
 
 export const STAGE_NOTES = {
-  publisher: 'Waiting on the publisher',
-  parsing: 'Still reading the Original webpage',
+  publisher: 'Waiting on publisher',
+  parsing: 'Still loading webpage',
 } as const satisfies Record<ReaderDeadlineStage, string>
 
 const DEFAULT_WAIT_SECONDS = 30
 
 const STAGE_FAILURES = {
-  publisher: 'The publisher didn’t answer in time.',
-  parsing: 'Reading the Original webpage took too long.',
+  publisher: 'Publisher timed out.',
+  parsing: 'Page took too long to load.',
 } as const satisfies Record<ReaderDeadlineStage, string>
 
 export function articleFailure(cause: unknown): string {
   const stage = deadlineStage(cause)
   if (stage) return STAGE_FAILURES[stage]
   if (cause instanceof ApiError && cause.status === 429)
-    return `The Original webpage couldn’t be read yet. Wait ${cause.retryAfterSeconds ?? DEFAULT_WAIT_SECONDS} seconds, then retry.`
-  return 'The Original webpage couldn’t be read.'
+    return `Couldn’t load webpage yet. Wait ${cause.retryAfterSeconds ?? DEFAULT_WAIT_SECONDS} seconds.`
+  return 'Couldn’t load webpage.'
 }
 
 function deadlineStage(cause: unknown): ReaderDeadlineStage | undefined {
