@@ -47,7 +47,7 @@ export async function tryStories(options: StoriesTrialOptions): Promise<StoriesT
 
     const arranged = stories.read()
     if (outcome !== 'sorted' || arranged.kind !== 'arranged') {
-      const failure = arranged.kind === 'arranged' ? arranged.failure : null
+      const failure = arranged.kind === 'arranged' ? arranged.failure?.reason : undefined
       return { succeeded: false, report: `Nothing was sorted: ${failure ?? outcome}.\n${cost}` }
     }
     return { succeeded: true, report: `${printed(arranged)}\n\n${cost}` }

@@ -13,11 +13,11 @@ import { SaveButton, useSaveToggle } from './save.js'
 
 export function OverviewBand({
   coverage,
-  colophon,
+  status,
   children,
 }: {
   readonly coverage: string
-  readonly colophon: string
+  readonly status: ReactNode
   readonly children: string
 }) {
   return (
@@ -27,10 +27,10 @@ export function OverviewBand({
           Overview
         </h2>
         <span className="x-grey x-num">{coverage}</span>
+        <p className="x-topic-status">{status}</p>
       </div>
       <div className="x-rows">
         <p className="x-prose">{children}</p>
-        <p className="x-overview-colophon">{colophon}</p>
       </div>
     </section>
   )
@@ -94,6 +94,7 @@ export function Topic({
   byModel,
   coverage,
   sublabel,
+  status,
   prominent = byModel,
   briefing,
   children,
@@ -103,6 +104,7 @@ export function Topic({
   readonly byModel: boolean
   readonly coverage: string
   readonly sublabel?: string | undefined
+  readonly status?: ReactNode
   readonly prominent?: boolean
   readonly briefing?: ReactNode
   readonly children: ReactNode
@@ -116,6 +118,7 @@ export function Topic({
         </h2>
         <span className="x-grey x-num">{coverage}</span>
         {sublabel ? <span className="x-grey x-num">{sublabel}</span> : null}
+        {status ? <p className="x-topic-status">{status}</p> : null}
       </div>
       {briefing ? <div className="x-topic-briefing">{briefing}</div> : null}
       <div className="x-rows x-topic-stories">{children}</div>

@@ -5,12 +5,12 @@ const WIDTHS = [
   {
     name: 'desktop',
     viewport: { width: 1280, height: 800 },
-    kept: ['.x-overview-band', '.x-overview-band .x-topic-head'],
+    kept: ['.x-overview-band', '.x-overview-band .x-topic-head', '.x-overview-band .x-prose'],
   },
   {
     name: 'phone',
     viewport: { width: 390, height: 844 },
-    kept: ['.x-overview-band', '.x-overview-band .x-topic-head'],
+    kept: ['.x-overview-band', '.x-overview-band .x-topic-head', '.x-overview-band .x-prose'],
   },
 ] as const
 
@@ -104,6 +104,25 @@ for (const { name, viewport, kept } of WIDTHS) {
       await expect(page.locator('.x-skeleton .x-story').first()).toBeVisible()
       release()
       await expect(page.locator('.x-lands .x-story').first()).toBeVisible()
+
+      expect(await Promise.all(kept.map((selector) => topOf(page, selector)))).toEqual(drawn)
+    })
+
+    test('lands Stories where its skeleton drew them when the last sort failed', async ({ page, installation }) => {
+      await openStories(page, installation)
+      const release = Promise.withResolvers<void>()
+      await page.route(/\/api\/stories$/, async (route) => {
+        const response = await route.fetch()
+        const stories = await response.json()
+        await release.promise
+        await route.fulfill({ response, json: { ...stories, failure: { reason: 'no-answer', retryAfter: null } } })
+      })
+      await page.reload()
+      await expect(page.locator('.x-skeleton .x-story').first()).toBeVisible()
+      await page.evaluate(() => document.fonts.ready)
+      const drawn = await Promise.all(kept.map((selector) => topOf(page, selector)))
+      release.resolve()
+      await expect(page.getByText('Sort failed.')).toBeVisible()
 
       expect(await Promise.all(kept.map((selector) => topOf(page, selector)))).toEqual(drawn)
     })

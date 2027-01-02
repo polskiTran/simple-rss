@@ -550,17 +550,17 @@ describe('a failure shown on the page', () => {
       stories.openRouter.answers(openRouterError(code, 'No'))
       await stories.subscribe('journal', titled(['First']))
       await stories.service.wakeStories()
-      expect((await stories.open()).failure).toBe(failure)
+      expect((await stories.open()).failure?.reason).toBe(failure)
 
       await stories.service.restart()
-      expect((await stories.open()).failure).toBe(failure)
+      expect((await stories.open()).failure?.reason).toBe(failure)
       stories.openRouter.answers(gistAnswer('Argues.'))
       expect(await wakeAfter(stories, HOUR_MS - 1)).toBe(0)
       expect(stories.openRouter.asked).toHaveLength(1)
 
       stories.openRouter.sorts(noAnswer)
       expect(await wakeAfter(stories, 1)).toBe(1)
-      expect((await stories.open()).failure).toBe('no-answer')
+      expect((await stories.open()).failure?.reason).toBe('no-answer')
     },
   )
 
@@ -570,7 +570,7 @@ describe('a failure shown on the page', () => {
     await stories.subscribe('journal', titled(['First']))
     await stories.service.wakeStories()
     await stories.service.restart()
-    expect((await stories.open()).failure).toBe(failure)
+    expect((await stories.open()).failure?.reason).toBe(failure)
 
     await stories.subscribe('other', titled(['Second']))
     await wakeAfter(stories, HOUR_MS - 1)
@@ -590,13 +590,13 @@ describe('a failure shown on the page', () => {
     stories.openRouter.sorts(openRouterError(402, 'No credits'))
     await stories.subscribe('journal', titled(['First']))
     await stories.service.wakeStories()
-    expect((await stories.open()).failure).toBe('out-of-credits')
+    expect((await stories.open()).failure?.reason).toBe('out-of-credits')
 
     stories.openRouter.sorts(answer)
     expect(await wakeAfter(stories, HOUR_MS)).toBe(2)
 
     expect(stories.openRouter.asked).toHaveLength(1)
-    expect((await stories.open()).failure).toBe(shown)
+    expect((await stories.open()).failure?.reason ?? null).toBe(shown)
   })
 
   it.each([
@@ -611,11 +611,28 @@ describe('a failure shown on the page', () => {
     await stories.subscribe('other', titled(['Second']))
     await wakeAfter(stories, MINUTE_MS)
     expect(stories.openRouter.asked).toHaveLength(2)
-    expect((await stories.open()).failure).toBe(failure)
+    expect((await stories.open()).failure?.reason).toBe(failure)
 
     stories.openRouter.sorts(arranging({ Rivers: [['First']] }))
     expect(await wakeAfter(stories, wait)).toBe(2)
     expect((await stories.open()).failure).toBeNull()
+  })
+
+  it.each([
+    ['no answer', noAnswer, HOUR_MS, '10:00'],
+    ['an unusable answer', cutOff, 6 * HOUR_MS, '15:00'],
+    ['an account failure', openRouterError(402, 'No credits'), HOUR_MS, '10:00'],
+  ])('after %s names when sorting may be tried again, until that passes', async (_, answer, wait, displayTime) => {
+    const stories = await startStories()
+    stories.openRouter.sorts(answer)
+    await stories.subscribe('journal', titled(['First']))
+    await stories.service.wakeStories()
+
+    stories.service.clock.advance(wait - 1)
+    await stories.user.signIn()
+    expect((await stories.open()).failure?.retryAfter).toEqual({ date: '2026-08-08', displayTime })
+    stories.service.clock.advance(1)
+    expect((await stories.open()).failure).toMatchObject({ retryAfter: null })
   })
 
   it.each([

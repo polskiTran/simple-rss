@@ -1,5 +1,5 @@
 import { eq, isNotNull } from 'drizzle-orm'
-import type { AccountFailure, SortFailure } from '../../shared/api.js'
+import type { AccountFailure, SortFailure, StoriesFailure } from '../../shared/api.js'
 import type { DatabaseTransaction, DrizzleDatabase } from '../persistence/database.js'
 import { storySorting } from '../persistence/schema.js'
 
@@ -47,6 +47,14 @@ export class SortingState {
   accountWait(now: Date): AccountFailure | null {
     const { accountFailure, accountHeldUntil } = this.read()
     return accountHeldUntil !== null && now.toISOString() < accountHeldUntil ? accountFailure : null
+  }
+
+  failure(now: Date): { readonly reason: StoriesFailure['reason']; readonly retryAfter: Date | null } | null {
+    const { accountFailure, accountHeldUntil, sortFailure, heldUntil } = this.read()
+    const reason = accountFailure ?? sortFailure
+    if (reason === null) return null
+    const until = accountFailure === null ? heldUntil : accountHeldUntil
+    return { reason, retryAfter: until !== null && now.toISOString() < until ? new Date(until) : null }
   }
 
   opened(now: Date): void {

@@ -1,5 +1,5 @@
 import { asc, eq, inArray } from 'drizzle-orm'
-import type { DevelopingStory, Standout, Stories, Story, StoryEntry, Topic } from '../../shared/api.js'
+import type { DevelopingStory, Standout, Stories, StoriesMoment, Story, StoryEntry, Topic } from '../../shared/api.js'
 import { dateKey, dayKeysIn, timeLabel } from '../calendar.js'
 import type { Clock } from '../clock.js'
 import type { DrizzleDatabase } from '../persistence/database.js'
@@ -61,7 +61,8 @@ export class StoriesService {
 
     const now = this.#clock.now()
     const timezone = this.#settings.effectiveTimezone()
-    const { arrangedAt, accountFailure, sortFailure, overview } = this.#state.read()
+    const { arrangedAt, overview } = this.#state.read()
+    const failure = this.#state.failure(now)
     const newestFirst = this.#shown(readWindow(this.#db, now), timezone)
     const placed = newestFirst.filter(isPlaced)
     const byId = new Map(newestFirst.map(({ entry }) => [entry.feedItemId, entry]))
@@ -69,8 +70,11 @@ export class StoriesService {
       kind: 'arranged',
       today: dateKey(now, timezone),
       model: access.model,
-      sortedAt: arrangedAt === null ? null : sortedAt(new Date(arrangedAt), timezone),
-      failure: accountFailure ?? sortFailure,
+      sortedAt: arrangedAt === null ? null : momentOf(new Date(arrangedAt), timezone),
+      failure: failure && {
+        reason: failure.reason,
+        retryAfter: failure.retryAfter && momentOf(failure.retryAfter, timezone),
+      },
       overview: placed.length > 0 ? overview : null,
       developing: this.#developingOf(byId),
       standouts: this.#standoutsOf(byId),
@@ -151,7 +155,7 @@ export class StoriesService {
   }
 }
 
-function sortedAt(at: Date, timezone: string) {
+function momentOf(at: Date, timezone: string): StoriesMoment {
   return { date: dateKey(at, timezone), displayTime: timeLabel(at, timezone) }
 }
 

@@ -75,6 +75,10 @@ export function sortedWhen(dateKey: DateKey, time: string, today: DateKey): stri
   return dateKey === dayBefore(today) ? `yesterday at ${time}` : `on ${dayOfYear(dateKey, today)} at ${time}`
 }
 
+export function retryWhen(dateKey: DateKey, time: string, today: DateKey): string {
+  return dateKey === today ? `after ${time}` : `after ${time} tomorrow`
+}
+
 export function dayBefore(dateKey: DateKey): DateKey {
   return utcDayKey(Date.parse(`${dateKey}T12:00:00Z`) - 86_400_000)
 }

@@ -70,24 +70,40 @@ export function EitherLabel({
 type ActionLinkProps = { readonly look?: ActionLook } & (
   | {
       readonly href: string
+      readonly external: true
+      readonly download?: never
+      readonly onNavigate?: never
+      readonly children: ReactNode
+    }
+  | {
+      readonly href: string
+      readonly external?: never
       readonly download?: never
       onNavigate(): void
       readonly children: ReactNode
     }
   | {
       readonly href: string
+      readonly external?: never
       readonly download: string
       readonly onNavigate?: never
       readonly children: ReactNode
     }
 )
 
-export function ActionLink({ href, download, onNavigate, look = 'underlined', children }: ActionLinkProps) {
+export function ActionLink({ href, external, download, onNavigate, look = 'underlined', children }: ActionLinkProps) {
   if (onNavigate) {
     return (
       <RoutedLink className={LOOK_CLASS[look]} href={href} onNavigate={onNavigate}>
         {children}
       </RoutedLink>
+    )
+  }
+  if (external) {
+    return (
+      <a className={LOOK_CLASS[look]} href={href} target="_blank" rel="noopener noreferrer">
+        {children}
+      </a>
     )
   }
   return (

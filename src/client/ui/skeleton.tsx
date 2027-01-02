@@ -82,6 +82,9 @@ export function Skeleton(props: SkeletonProps) {
               <span>
                 <Bone width="10em" />
               </span>
+              <div className="x-topic-status">
+                <Bone width="7em" />
+              </div>
             </div>
             <div className="x-rows">
               <div className="x-prose">
@@ -90,9 +93,6 @@ export function Skeleton(props: SkeletonProps) {
                     <Bone width={width} />
                   </span>
                 ))}
-              </div>
-              <div className="x-overview-colophon">
-                <Bone width="14em" />
               </div>
             </div>
           </div>

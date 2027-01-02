@@ -9,11 +9,9 @@
   --x-phone-label: 5.5rem;
   --x-cadence-gap: 3px;
   --x-size: 0.8125rem;
-  --x-size-prose: 1rem;
   --x-size-seg: 0.75rem;
   --x-size-cap: 0.6875rem;
   --x-line: 1.125rem;
-  --x-line-prose: 1.625rem;
   --x-size-field: 16px;
   --x-line-field: 21px;
   --x-code-line: 1.25rem;
@@ -60,18 +58,6 @@
 :root[data-ui-text='large'] .x {
   --x-size: 0.9375rem;
   --x-line: 1.375rem;
-}
-
-:root[data-reading-text='small'],
-:root[data-reading-text='small'] .x {
-  --x-size-prose: 0.875rem;
-  --x-line-prose: 1.4375rem;
-}
-
-:root[data-reading-text='large'],
-:root[data-reading-text='large'] .x {
-  --x-size-prose: 1.125rem;
-  --x-line-prose: 1.8125rem;
 }
 
 @font-face {

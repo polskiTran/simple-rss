@@ -1,9 +1,16 @@
 import { type ReactNode, use, useEffect, useEffectEvent, useMemo, useState } from 'react'
 import { z } from 'zod'
-import type { DevelopingStory, Stories, StoryEntry, Topic as TopicOf } from '../../shared/api.js'
+import type {
+  DateKey,
+  DevelopingStory,
+  Stories,
+  StoriesFailure,
+  StoryEntry,
+  Topic as TopicOf,
+} from '../../shared/api.js'
 import type { Rhythm } from '../../shared/rhythm.js'
 import { fetchStories } from '../api.js'
-import { counted, entryDate, sortedWhen } from '../day-names.js'
+import { counted, entryDate, retryWhen, sortedWhen } from '../day-names.js'
 import { settingsPath, useKept } from '../routing.js'
 import { useStoredChoice } from '../stored-choice.js'
 import {
@@ -50,6 +57,8 @@ const VIEW_OPTIONS = [
 ] as const satisfies readonly { readonly value: StoriesView; readonly label: string }[]
 
 const MAX_CLUSTER_VISIBLE = 4
+
+const OPENROUTER_CREDITS = 'https://openrouter.ai/settings/credits'
 
 export interface StoriesActions {
   onHold(held: HeldStories): void
@@ -146,13 +155,13 @@ function StoriesPage({
   }
   if (!rhythms || !also) return <StoriesWaiting />
   const failure = stories.failure ? (
-    <SortingFailure failure={stories.failure} onShowSettings={actions.onShowSettings} />
+    <SortingFailure failure={stories.failure} today={stories.today} onShowSettings={actions.onShowSettings} />
   ) : null
   if (entries.length === 0) {
     return (
       <StoriesNotice>
-        {failure ? <p>{failure}</p> : null}
         <p>Nothing in the last 36 hours.</p>
+        {failure ? <p>{failure}</p> : null}
       </StoriesNotice>
     )
   }
@@ -202,41 +211,50 @@ function StoriesNotice({ children }: { readonly children: ReactNode }) {
   )
 }
 
-function SettingsLink({ onShow }: { onShow(): void }) {
+function SettingsLink({ onShow, children = 'Settings' }: { onShow(): void; readonly children?: string }) {
   return (
     <ActionLink href={settingsPath('stories')} onNavigate={onShow}>
-      Settings
+      {children}
     </ActionLink>
   )
 }
 
 function SortingFailure({
-  failure,
+  failure: { reason, retryAfter },
+  today,
   onShowSettings,
 }: {
-  readonly failure: NonNullable<Arranged['failure']>
+  readonly failure: StoriesFailure
+  readonly today: DateKey
   onShowSettings(): void
 }) {
-  switch (failure) {
+  switch (reason) {
     case 'key-refused':
       return (
         <>
-          OpenRouter refused the key. Check it in <SettingsLink onShow={onShowSettings} />.
+          Key refused. <SettingsLink onShow={onShowSettings}>Check key</SettingsLink>
         </>
       )
     case 'out-of-credits':
-      return 'Your OpenRouter credits are used up. Stories resume once you add more.'
+      return (
+        <>
+          Credits used up.{' '}
+          <ActionLink href={OPENROUTER_CREDITS} external>
+            Add credits
+          </ActionLink>
+        </>
+      )
     case 'model-unavailable':
       return (
         <>
-          OpenRouter can’t offer this model right now. Pick another in <SettingsLink onShow={onShowSettings} />, or
-          wait.
+          Model unavailable. <SettingsLink onShow={onShowSettings}>Change model</SettingsLink>
         </>
       )
     case 'no-answer':
-      return 'OpenRouter didn’t answer the last sorting. It tries again in an hour.'
     case 'unusable-answer':
-      return 'The last sorting couldn’t be read. Stories try again in 6 hours.'
+      return retryAfter
+        ? `Sort failed. Retries ${retryWhen(retryAfter.date, retryAfter.displayTime, today)}`
+        : 'Sort failed.'
   }
 }
 
@@ -292,22 +310,25 @@ function Arrangement({
 }) {
   const phone = usePhone()
   const { model, sortedAt, today, overview, developing, standouts, notYetSorted, topics } = stories
-  const sorted = sortedAt ? `, sorted ${sortedWhen(sortedAt.date, sortedAt.displayTime, today)}` : ''
+  const when = sortedAt ? sortedWhen(sortedAt.date, sortedAt.displayTime, today) : null
+  const sorted = when ? `, sorted ${when}` : ''
   const modelName = unprefixed(model)
+  const attribution = (
+    <>
+      Overview, briefings and <ModelText>italic lines</ModelText> by <bdi>{modelName}</bdi>
+      {sorted}; titles are the publishers’ own.
+    </>
+  )
   const hasSorted = topics.length > 0 || developing.length > 0 || standouts.length > 0
 
   return (
     <div className="x-lands">
       <h1 className="visually-hidden">Digest</h1>
-      {failure ? (
-        <Ledger>
-          <LedgerRow label="" mobile="side">
-            <p>{failure}</p>
-          </LedgerRow>
-        </Ledger>
-      ) : null}
       {overview ? (
-        <OverviewBand coverage={coverageOf(entries)} colophon={`Summary by ${modelName}${sorted}`}>
+        <OverviewBand
+          coverage={coverageOf(entries)}
+          status={failure ?? (when ? <span className="x-grey x-num">Sorted {when}</span> : null)}
+        >
           {overview}
         </OverviewBand>
       ) : (
@@ -321,7 +342,13 @@ function Arrangement({
         <StoriesLensBar options={VIEW_OPTIONS} value={view} meta="Last 36 hours" onChange={STORIES_VIEW.choose} />
       ) : null}
       {notYetSorted.length > 0 ? (
-        <Topic id="not-yet-sorted" name="Not yet sorted" byModel={false} coverage={coverageOf(notYetSorted)}>
+        <Topic
+          id="not-yet-sorted"
+          name="Not yet sorted"
+          byModel={false}
+          coverage={coverageOf(notYetSorted)}
+          status={overview ? null : failure}
+        >
           {notYetSorted.map((entry) => (
             <Entry key={entry.feedItemId} entry={entry} {...actions} />
           ))}
@@ -332,15 +359,8 @@ function Arrangement({
       ) : (
         <TopicsSections topics={topics} {...actions} />
       )}
-      <Legend
-        label={view === 'front-page' ? 'Section' : 'Topic'}
-        title={
-          <>
-            Overview, briefings and <ModelText>italic lines</ModelText> by {modelName}
-            {sorted}; titles are the publishers’ own.
-          </>
-        }
-      />
+      {overview ? <p className={phone ? 'x-stories-note x-grey' : 'visually-hidden'}>{attribution}</p> : null}
+      <Legend label={view === 'front-page' ? 'Section' : 'Topic'} title={attribution} />
     </div>
   )
 }

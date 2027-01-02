@@ -83,11 +83,11 @@ describe('the dev worst-case mock', () => {
   })
 
   it.each([
-    ['key-refused', { kind: 'arranged', failure: 'key-refused' }],
-    ['out-of-credits', { kind: 'arranged', failure: 'out-of-credits' }],
-    ['model-unavailable', { kind: 'arranged', failure: 'model-unavailable' }],
-    ['no-answer', { kind: 'arranged', failure: 'no-answer' }],
-    ['unusable-answer', { kind: 'arranged', failure: 'unusable-answer' }],
+    ['key-refused', { kind: 'arranged', failure: { reason: 'key-refused' } }],
+    ['out-of-credits', { kind: 'arranged', failure: { reason: 'out-of-credits' } }],
+    ['model-unavailable', { kind: 'arranged', failure: { reason: 'model-unavailable' } }],
+    ['no-answer', { kind: 'arranged', failure: { reason: 'no-answer' } }],
+    ['unusable-answer', { kind: 'arranged', failure: { reason: 'unusable-answer' } }],
     ['no-key', { kind: 'unconfigured' }],
     ['nothing', { kind: 'arranged', notYetSorted: [], topics: [] }],
     ['first-run', { kind: 'arranged', sortedAt: null, topics: [] }],

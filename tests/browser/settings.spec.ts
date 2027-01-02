@@ -190,29 +190,14 @@ test.describe('Appearance on reload', () => {
     expect(refused).toEqual([])
   })
 
-  test('changes the rendered font size on .x when Interface text and Reading text change', async ({
-    page,
-    installation,
-  }) => {
+  test('changes the rendered font size on .x when Interface text changes', async ({ page, installation }) => {
     await claim(page, installation.url)
     await goTo(page, 'Settings')
 
-    const readSizes = () =>
-      page.evaluate(() => {
-        const surface = document.querySelector('.x')
-        if (!surface) throw new Error('missing .x')
-        const style = getComputedStyle(surface)
-        return {
-          ui: Number.parseFloat(style.fontSize),
-          prose: style.getPropertyValue('--x-size-prose').trim(),
-        }
-      })
-
-    const initial = await readSizes()
-    expect(initial).toEqual({ ui: 13, prose: '1rem' })
+    const surface = page.locator('.x').first()
+    await expect(surface).toHaveCSS('font-size', '13px')
 
     await page.getByRole('group', { name: 'Interface text' }).getByRole('button', { name: 'Large' }).click()
-    await page.getByRole('group', { name: 'Reading text' }).getByRole('button', { name: 'Large' }).click()
-    expect(await readSizes()).toEqual({ ui: 15, prose: '1.125rem' })
+    await expect(surface).toHaveCSS('font-size', '15px')
   })
 })

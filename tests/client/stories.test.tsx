@@ -189,7 +189,7 @@ describe('Front page (default Stories view)', () => {
 
     const heads = [...main().querySelectorAll('section > :first-child')].map((head) => head.textContent)
     expect(heads).toEqual([
-      'Overview9 Feed Items from 3 Feeds',
+      'Overview9 Feed Items from 3 FeedsSorted at 16:50',
       'Not yet sorted1 Feed Item from 1 Feed',
       'Developing1 story',
       'Standouts1 pick',
@@ -376,27 +376,56 @@ describe('Topics view', () => {
 })
 
 describe('what Stories says of itself', () => {
+  const RETRY = { date: day('2026-08-08'), displayTime: '17:52' }
+  const SETTINGS = '/settings/stories'
+  const CREDITS = 'https://openrouter.ai/settings/credits'
+
+  const statusLine = (words: string) =>
+    within(main()).getByText((_, element) => element?.tagName === 'P' && element.textContent === words)
+
   it.each([
-    ['key-refused', 'OpenRouter refused the key. Check it in Settings.', 'Settings'],
-    ['out-of-credits', 'Your OpenRouter credits are used up. Stories resume once you add more.', undefined],
-    [
-      'model-unavailable',
-      'OpenRouter can’t offer this model right now. Pick another in Settings, or wait.',
-      'Settings',
-    ],
-    ['no-answer', 'OpenRouter didn’t answer the last sorting. It tries again in an hour.', undefined],
-    ['unusable-answer', 'The last sorting couldn’t be read. Stories try again in 6 hours.', undefined],
-  ] as const)('says one line of %s above the arrangement, which stays', async (failure, words, link) => {
-    serving({ ...STORIES, failure })
+    ['key-refused', 'Key refused. Check key', SETTINGS],
+    ['out-of-credits', 'Credits used up. Add credits', CREDITS],
+    ['model-unavailable', 'Model unavailable. Change model', SETTINGS],
+    ['no-answer', 'Sort failed. Retries after 17:52', undefined],
+    ['unusable-answer', 'Sort failed. Retries after 17:52', undefined],
+  ] as const)('says %s in the Overview, in place of when it was sorted', async (reason, words, href) => {
+    serving({ ...STORIES, failure: { reason, retryAfter: RETRY } })
     open()
     await frontPageReady()
 
-    const line = within(main()).getByText((_, element) => element?.tagName === 'P' && element.textContent === words)
-    expect(line.compareDocumentPosition(screen.getByRole('heading', { level: 2, name: 'Overview' }))).toBe(
-      Node.DOCUMENT_POSITION_FOLLOWING,
-    )
-    expect(within(line).queryByRole('link')?.textContent).toBe(link)
-    if (link) expect(within(line).getByRole('link').getAttribute('href')).toBe('/settings/stories')
+    const line = statusLine(words)
+    const overview = screen.getByRole('region', { name: 'Overview' })
+    expect(overview.contains(line)).toBe(true)
+    expect(overview.textContent).not.toContain('Sorted at 16:50')
+    expect(within(line).queryByRole('link')?.getAttribute('href')).toBe(href)
+  })
+
+  it('names no time once the wait has passed, and says when it falls tomorrow', async () => {
+    serving({ ...STORIES, failure: { reason: 'no-answer', retryAfter: null } })
+    const { unmount } = open()
+    await frontPageReady()
+    expect(statusLine('Sort failed.')).toBeDefined()
+    unmount()
+
+    serving({
+      ...STORIES,
+      failure: { reason: 'no-answer', retryAfter: { date: day('2026-08-09'), displayTime: '00:20' } },
+    })
+    open()
+    await frontPageReady()
+    expect(statusLine('Sort failed. Retries after 00:20 tomorrow')).toBeDefined()
+  })
+
+  it.each([
+    ['the last sort wrote no summary', { ...STORIES, overview: null }],
+    ['nothing has been sorted', arranged({ sortedAt: null, notYetSorted: [E1] })],
+  ] as const)('says a failure under Not yet sorted when %s', async (_, stories) => {
+    serving({ ...stories, failure: { reason: 'no-answer', retryAfter: null } })
+    open()
+
+    const place = await screen.findByRole('region', { name: 'Not yet sorted' })
+    expect(place.contains(statusLine('Sort failed.'))).toBe(true)
   })
 
   it('says nothing of a failure when there is none', async () => {
@@ -404,7 +433,8 @@ describe('what Stories says of itself', () => {
     open()
     await frontPageReady()
 
-    expect(main().textContent).not.toContain('OpenRouter')
+    expect(screen.getByRole('region', { name: 'Overview' }).textContent).toContain('Sorted at 16:50')
+    expect(main().textContent).not.toMatch(/Key refused|Credits used up|Model unavailable|Sort failed/)
   })
 
   it('asks for a key and a model without one', async () => {

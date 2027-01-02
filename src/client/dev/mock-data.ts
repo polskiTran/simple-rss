@@ -674,7 +674,7 @@ export function storiesIn(state: StoriesState | undefined, dataset: Exclude<Data
     case 'unreachable':
       return arranged
     default:
-      return { ...arranged, failure: state }
+      return { ...arranged, failure: { reason: state, retryAfter: { date: TODAY, displayTime: '17:52' } } }
   }
 }
 

@@ -524,14 +524,23 @@ const topicSchema = z.object({
 })
 export type Topic = z.infer<typeof topicSchema>
 
+const storiesMomentSchema = z.object({ date: dateKeySchema, displayTime: z.string() })
+export type StoriesMoment = z.infer<typeof storiesMomentSchema>
+
+const storiesFailureSchema = z.object({
+  reason: z.enum([...ACCOUNT_FAILURES, ...SORT_FAILURES]),
+  retryAfter: storiesMomentSchema.nullable(),
+})
+export type StoriesFailure = z.infer<typeof storiesFailureSchema>
+
 export const storiesSchema = z.discriminatedUnion('kind', [
   z.object({ kind: z.literal('unconfigured') }),
   z.object({
     kind: z.literal('arranged'),
     today: dateKeySchema,
     model: z.string(),
-    sortedAt: z.object({ date: dateKeySchema, displayTime: z.string() }).nullable(),
-    failure: z.enum([...ACCOUNT_FAILURES, ...SORT_FAILURES]).nullable(),
+    sortedAt: storiesMomentSchema.nullable(),
+    failure: storiesFailureSchema.nullable(),
     overview: z.string().nullable(),
     developing: z.array(developingStorySchema),
     standouts: z.array(standoutSchema),

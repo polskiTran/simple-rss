@@ -15,7 +15,7 @@ Against neutral ink and paper, a Feed's colour conveys its Rhythm. Even an Inact
 
 ## Typography
 
-Upright titles and italic model text distinguish the publisher's words from short model-written lines without repeating a badge on every row. Longer multi-sentence model prose stays upright for readability instead of slanting whole paragraphs, relying on the Overview colophon and the page legend for attribution. The spoken label in `@src/client/ui/topic.tsx` makes the row distinction audible.
+Upright titles and italic model text distinguish the publisher's words from short model-written lines without repeating a badge on every row. Longer multi-sentence model prose stays upright for readability instead of slanting whole paragraphs, relying on the page legend for attribution. The spoken label in `@src/client/ui/topic.tsx` makes the row distinction audible.
 
 In Reader View, limit the line length and increase line spacing for sustained reading. Inside the article, italics carry the publisher's emphasis. See `@src/client/screens/screens.css`.
 
@@ -39,4 +39,4 @@ Base UI supplies keyboard and focus behaviour. Native controls stay where a phon
 
 The Cadence squares are smaller than the WCAG 2.5.8 target size so the whole Cadence fits on a phone. That relies on the same screen listing Feed Items by day. If the list goes, the squares need more room.
 
-Give delayed results a place on the page where readers can find them again. There are no toast or tooltip components. The status line in `@src/client/ui/feedback.tsx` also announces them to screen readers.
+Give delayed results a place on the page where readers can find them again. There are no toast or tooltip components. The status line in `@src/client/ui/feedback.tsx` also announces them to screen readers. A failed-sort notice above the Overview pushed the page 84px below its skeleton (1 January 2027, at 1440px and at 390px with a two-line message), so it takes the line that otherwise says when Stories were sorted. Keep it to one short sentence and an action or retry time.
